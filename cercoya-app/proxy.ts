@@ -14,11 +14,14 @@ const DISABLED_ACCOUNT_PAGES = new Set([
 export function proxy(request: Request) {
   const url = new URL(request.url);
   const path = url.pathname;
+  const previewEnvironment = process.env.VERCEL_ENV === "preview";
   const supabaseConfigured = Boolean(
+    previewEnvironment &&
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
   const stripeTestConfigured = Boolean(
+    previewEnvironment &&
     process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")
   );
 
