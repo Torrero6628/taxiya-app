@@ -1084,6 +1084,22 @@ test("Closed beta gate rejects wrong access keys without setting a session cooki
   }
 });
 
+test("Passenger account pages require Supabase and card setup requires Stripe test mode", () => {
+  configureEnv();
+  try {
+    for (const path of ["/login", "/register"]) {
+      assert.equal(closedBetaProxy(new Request("https://taxiya.test" + path)).status, 200);
+    }
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/stripe/setup-card", { method: "POST" })).status, 200);
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/trips/book", { method: "POST" })).status, 423);
+
+    process.env.STRIPE_SECRET_KEY = "sk_live_not_allowed";
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/stripe/setup-card", { method: "POST" })).status, 423);
+  } finally {
+    restoreEnv();
+  }
+});
+
 test("Browse-only preview keeps pages visible and disables interactive APIs", () => {
   const previewPage = closedBetaProxy(new Request("https://taxiya.test/"));
   assert.equal(previewPage.status, 200);
