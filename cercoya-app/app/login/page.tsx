@@ -66,7 +66,7 @@ export default function LoginPage() {
         return;
       }
       setMessage(t.success);
-      router.push("/");
+      router.push("/account");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t.error);
     } finally {
