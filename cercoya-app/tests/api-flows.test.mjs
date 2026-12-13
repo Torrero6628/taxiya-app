@@ -1086,7 +1086,7 @@ test("Closed beta gate rejects wrong access keys without setting a session cooki
   }
 });
 
-test("Passenger account pages require Supabase and card setup requires Stripe test mode", () => {
+test("Passenger authentication pages are available with Supabase configured and card setup stays preview-only", () => {
   configureEnv();
   try {
     for (const path of ["/login", "/register"]) {
@@ -1100,7 +1100,7 @@ test("Passenger account pages require Supabase and card setup requires Stripe te
 
     process.env.STRIPE_SECRET_KEY = "sk_test_allowed_only_in_preview";
     process.env.VERCEL_ENV = "production";
-    assert.equal(closedBetaProxy(new Request("https://taxiya.test/login")).status, 307);
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/login")).status, 200);
     assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/stripe/setup-card", { method: "POST" })).status, 423);
   } finally {
     restoreEnv();
@@ -1111,11 +1111,12 @@ test("Browse-only preview keeps pages visible and disables interactive APIs", ()
   const previewPage = closedBetaProxy(new Request("https://taxiya.test/"));
   assert.equal(previewPage.status, 200);
 
-  for (const path of ["/login", "/register", "/beta-access"]) {
-    const disabledPage = closedBetaProxy(new Request("https://taxiya.test" + path));
-    assert.equal(disabledPage.status, 307);
-    assert.equal(disabledPage.headers.get("location"), "https://taxiya.test/");
+  for (const path of ["/login", "/register"]) {
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test" + path)).status, 200);
   }
+  const disabledBetaPage = closedBetaProxy(new Request("https://taxiya.test/beta-access"));
+  assert.equal(disabledBetaPage.status, 307);
+  assert.equal(disabledBetaPage.headers.get("location"), "https://taxiya.test/");
 
   const disabledApi = closedBetaProxy(new Request("https://taxiya.test/api/trips/book", { method: "POST" }));
   assert.equal(disabledApi.status, 423);
