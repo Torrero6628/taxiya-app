@@ -24,9 +24,12 @@ export default function ResetPasswordPage() {
     const token = params.get("access_token") || "";
     const type = params.get("type");
     const error = params.get("error_description");
-    setAccessToken(type === "recovery" ? token : "");
-    if (error || type !== "recovery" || !token) setMessage(t.invalid);
     window.history.replaceState(null, "", window.location.pathname);
+    const timer = window.setTimeout(() => {
+      setAccessToken(type === "recovery" ? token : "");
+      if (error || type !== "recovery" || !token) setMessage(t.invalid);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [t.invalid]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
