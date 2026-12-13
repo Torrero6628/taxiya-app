@@ -14,7 +14,7 @@ import { POST as createConnectAccount } from "../app/api/stripe/connect/route.ts
 import { POST as betaAccess } from "../app/api/beta-access/route.ts";
 import { proxy as closedBetaProxy } from "../proxy.ts";
 import { GET as getConnectStatus } from "../app/api/stripe/connect/status/route.ts";
-import { launchCities, launchProvinces } from "../lib/spanish-coverage.ts";
+import { launchCities, launchProvinces, provinceMapPoints } from "../lib/spanish-coverage.ts";
 import { DRIVER_REQUIRED_DOCUMENTS, PLATFORM_COMMISSION_BPS, PUBLIC_MAP_SERVICE_TYPES } from "../lib/service-policy.ts";
 
 const passengerId = "11111111-1111-4111-8111-111111111111";
@@ -315,14 +315,15 @@ test("Stripe webhook verifies signatures and records a paid trip exactly once", 
 });
 
 
-test("Launch map has exactly the 16 approved provinces and valid Spanish city coordinates", () => {
-  assert.equal(launchProvinces.length, 16);
-  assert.equal(launchCities.length, 16);
-  assert.deepEqual(new Set(launchCities.map((city) => city.province)), new Set(launchProvinces));
-  for (const city of launchCities) {
-    const [lat, lng] = city.point;
-    assert.ok(lat >= 35 && lat <= 44, city.name + " latitude outside Spain");
-    assert.ok(lng >= -10 && lng <= 5, city.name + " longitude outside Spain");
+test("Nationwide map covers all 50 Spanish provinces plus Ceuta and Melilla", () => {
+  assert.equal(launchProvinces.length, 52);
+  assert.equal(provinceMapPoints.length, 52);
+  assert.equal(new Set(provinceMapPoints.map((province) => province.name)).size, 52);
+  assert.deepEqual(new Set(launchCities.map((city) => city.province)).size, 16);
+  for (const province of provinceMapPoints) {
+    const [lat, lng] = province.point;
+    assert.ok(lat >= 27 && lat <= 44, province.name + " latitude outside Spain");
+    assert.ok(lng >= -18 && lng <= 5, province.name + " longitude outside Spain");
   }
 });
 
@@ -658,7 +659,7 @@ test("Health endpoint only clears configuration gate when all 16 VTC tariffs and
     const result = await response.json();
     assert.equal(result.launchConfigurationComplete, true, JSON.stringify(result.launchBlockers));
     assert.deepEqual(result.launchBlockers, []);
-    assert.equal(result.configuredVtcProvinces.length, 16);
+    assert.equal(result.configuredVtcProvinces.length, 52);
   } finally {
     restoreEnv();
   }
@@ -1083,36 +1084,22 @@ test("Closed beta gate rejects wrong access keys without setting a session cooki
   }
 });
 
-test("Closed beta gate grants an HttpOnly cookie and blocks uninvited page and API requests", async () => {
-  configureEnv({ TAXIYA_BETA_ACCESS_KEY: "test-beta-access-key-with-at-least-32-characters" });
-  process.env.NODE_ENV = "test";
-  delete process.env.TAXIYA_PUBLIC_LAUNCH_APPROVED;
-  try {
-    const access = await betaAccess(request("https://taxiya.test/api/beta-access", {
-      access_key: "test-beta-access-key-with-at-least-32-characters",
-    }));
-    assert.equal(access.status, 200);
-    const cookie = access.headers.get("set-cookie");
-    assert.ok(cookie?.includes("HttpOnly"));
-    assert.ok(cookie?.includes("SameSite=Lax"));
-    const cookiePair = cookie.split(";")[0];
+test("Browse-only preview keeps pages visible and disables interactive APIs", () => {
+  const previewPage = closedBetaProxy(new Request("https://taxiya.test/"));
+  assert.equal(previewPage.status, 200);
 
-    const deniedPage = closedBetaProxy(new Request("https://taxiya.test/"));
-    assert.equal(deniedPage.status, 307);
-    assert.equal(deniedPage.headers.get("location"), "https://taxiya.test/beta-access");
-
-    const deniedApi = closedBetaProxy(new Request("https://taxiya.test/api/trips/book", { method: "POST" }));
-    assert.equal(deniedApi.status, 403);
-
-    const allowedPage = closedBetaProxy(new Request("https://taxiya.test/", {
-      headers: { cookie: cookiePair },
-    }));
-    assert.equal(allowedPage.status, 200);
-    assert.equal(allowedPage.headers.get("cache-control"), "no-store");
-
-    const signedWebhook = closedBetaProxy(new Request("https://taxiya.test/api/stripe/webhook", { method: "POST" }));
-    assert.equal(signedWebhook.status, 200);
-  } finally {
-    restoreEnv();
+  for (const path of ["/login", "/register", "/beta-access"]) {
+    const disabledPage = closedBetaProxy(new Request("https://taxiya.test" + path));
+    assert.equal(disabledPage.status, 307);
+    assert.equal(disabledPage.headers.get("location"), "https://taxiya.test/");
   }
+
+  const disabledApi = closedBetaProxy(new Request("https://taxiya.test/api/trips/book", { method: "POST" }));
+  assert.equal(disabledApi.status, 423);
+
+  const health = closedBetaProxy(new Request("https://taxiya.test/api/health"));
+  assert.equal(health.status, 200);
+
+  const stripeWebhookResponse = closedBetaProxy(new Request("https://taxiya.test/api/stripe/webhook", { method: "POST" }));
+  assert.equal(stripeWebhookResponse.status, 200);
 });
