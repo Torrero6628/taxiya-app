@@ -1108,6 +1108,8 @@ test("Passenger authentication pages are available with Supabase configured and 
 });
 
 test("Browse-only preview keeps pages visible and disables interactive APIs", () => {
+  configureEnv();
+  try {
   const previewPage = closedBetaProxy(new Request("https://taxiya.test/"));
   assert.equal(previewPage.status, 200);
 
@@ -1126,4 +1128,7 @@ test("Browse-only preview keeps pages visible and disables interactive APIs", ()
 
   const stripeWebhookResponse = closedBetaProxy(new Request("https://taxiya.test/api/stripe/webhook", { method: "POST" }));
   assert.equal(stripeWebhookResponse.status, 200);
+  } finally {
+    restoreEnv();
+  }
 });
