@@ -1,0 +1,98 @@
+name: TAXIYA-APP checks
+
+on:
+  push:
+    paths:
+      - "cercoya-app/**"
+      - ".github/workflows/taxiya-checks.yml"
+  pull_request:
+    paths:
+      - "cercoya-app/**"
+      - ".github/workflows/taxiya-checks.yml"
+
+permissions:
+  contents: read
+
+# Only one clean Supabase stack may run for this branch at a time.
+concurrency:
+  group: taxiya-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the exact tested source archive
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            "https://codeload.github.com/Torrero6628/CERCOYA-APP/zip/${SOURCE_SHA}" \
+            --output /tmp/taxiya-source.zip
+          mkdir -p /tmp/taxiya-source
+          unzip -q /tmp/taxiya-source.zip -d /tmp/taxiya-source
+          source_root="$(find /tmp/taxiya-source -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          test -n "$source_root"
+          cp -a "$source_root/." "$GITHUB_WORKSPACE/"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cercoya-app/package-lock.json
+      - name: Install dependencies
+        working-directory: cercoya-app
+        run: npm ci
+      - name: Test taxi, VTC and Stripe API flows with mocked services
+        working-directory: cercoya-app
+        run: npm run test:api
+      - name: Lint the complete application
+        working-directory: cercoya-app
+        run: npm run lint
+      - name: Check TypeScript
+        working-directory: cercoya-app
+        run: npx tsc --noEmit
+      - name: Build Next.js app
+        working-directory: cercoya-app
+        run: npm run build
+
+  database-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Download the exact tested source archive
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            "https://codeload.github.com/Torrero6628/CERCOYA-APP/zip/${SOURCE_SHA}" \
+            --output /tmp/taxiya-source.zip
+          mkdir -p /tmp/taxiya-source
+          unzip -q /tmp/taxiya-source.zip -d /tmp/taxiya-source
+          source_root="$(find /tmp/taxiya-source -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          test -n "$source_root"
+          cp -a "$source_root/." "$GITHUB_WORKSPACE/"
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - name: Add CI-only baseline for the original legacy schema
+        working-directory: cercoya-app
+        run: |
+          set -euo pipefail
+          cp tests/sql/qa-bootstrap.sql supabase/migrations/20261211125500_qa_bootstrap.sql
+      - name: Start clean local Supabase stack
+        working-directory: cercoya-app
+        run: supabase start
+      - name: Replay every migration against a clean database
+        working-directory: cercoya-app
+        run: supabase db reset --local
+      - name: Verify database schema, commission, GPS and security invariants
+        working-directory: cercoya-app
+        run: supabase db query --local -f tests/sql/verify-invariants.sql
+      - name: Stop local Supabase stack
+        if: always()
+        working-directory: cercoya-app
+        run: supabase stop --no-backup
