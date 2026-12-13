@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import ServiceWorkerRegister from "./components/ServiceWorkerRegister";
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   applicationName: "TAXIYA-APP",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "TAXIYA" },
-  icons: {
+  icons: {\n    apple: [{ url: "/taxiya-icon-512.svg", type: "image/svg+xml" }],
     icon: [
       { url: "/taxiya-icon-192.svg", sizes: "192x192", type: "image/svg+xml" },
       { url: "/taxiya-icon-512.svg", sizes: "512x512", type: "image/svg+xml" },
