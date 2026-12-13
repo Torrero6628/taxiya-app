@@ -68,7 +68,6 @@ export default function AccountPage() {
     router.replace("/");
   }
 
-  const field = "rounded-xl border border-[#F2E7E3] bg-[#FFFDFB] px-4 py-3 text-sm";
   return (
     <main className="min-h-screen bg-[#FFFDFB] px-5 py-8 text-[#28191A] sm:py-12">
       <div className="mx-auto max-w-5xl">
