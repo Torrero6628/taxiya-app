@@ -29,10 +29,10 @@ const copy = {
     android: "Abre esta página en Chrome y pulsa «Instalar aplicación» o «Añadir a pantalla de inicio».",
     desktopTitle: "Instalar en este dispositivo",
     desktop: "Usa el icono de instalación de la barra de direcciones o el menú del navegador.",
-    appStore: "App Store",
-    googlePlay: "Google Play",
-    comingSoon: "Próximamente",
-    storeNote: "Las versiones de las tiendas estarán disponibles cuando se publiquen oficialmente.",
+    appStore: "iPhone",
+    googlePlay: "Android",
+    comingSoon: "Probar instalación",
+    storeNote: "Instala TAXIYA en la pantalla de inicio para probar la versión móvil.",
     close: "Cerrar",
   },
   en: {
@@ -44,10 +44,10 @@ const copy = {
     android: "Open this page in Chrome and choose “Install app” or “Add to Home screen”.",
     desktopTitle: "Install on this device",
     desktop: "Use the install icon in the address bar or your browser menu.",
-    appStore: "App Store",
-    googlePlay: "Google Play",
-    comingSoon: "Coming soon",
-    storeNote: "Store versions will be available after their official release.",
+    appStore: "iPhone",
+    googlePlay: "Android",
+    comingSoon: "Try installing",
+    storeNote: "Install TAXIYA on your home screen to test the mobile version.",
     close: "Close",
   },
   ru: {
@@ -59,10 +59,10 @@ const copy = {
     android: "Открой эту страницу в Chrome и выбери «Установить приложение» или «Добавить на главный экран».",
     desktopTitle: "Установка на компьютер",
     desktop: "Используй значок установки в адресной строке или меню браузера.",
-    appStore: "App Store",
-    googlePlay: "Google Play",
-    comingSoon: "Скоро",
-    storeNote: "Версии для магазинов появятся после официальной публикации.",
+    appStore: "iPhone",
+    googlePlay: "Android",
+    comingSoon: "Попробовать установить",
+    storeNote: "Установи TAXIYA на главный экран и проверь мобильную версию.",
     close: "Закрыть",
   },
   fr: {
@@ -74,10 +74,10 @@ const copy = {
     android: "Ouvrez cette page dans Chrome et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».",
     desktopTitle: "Installer sur cet appareil",
     desktop: "Utilisez l’icône d’installation dans la barre d’adresse ou le menu du navigateur.",
-    appStore: "App Store",
-    googlePlay: "Google Play",
-    comingSoon: "Bientôt",
-    storeNote: "Les versions des boutiques seront disponibles après leur publication officielle.",
+    appStore: "iPhone",
+    googlePlay: "Android",
+    comingSoon: "Essayer l’installation",
+    storeNote: "Installez TAXIYA sur l’écran d’accueil pour tester la version mobile.",
     close: "Fermer",
   },
 } as const;
@@ -158,15 +158,15 @@ export default function InstallAppButton({ language }: { language: Language }) {
       </div>
 
       <div className="flex items-center gap-1.5" aria-label={t.storeNote}>
-        <div className="flex items-center gap-2 rounded-xl border border-[#E8D9D4] bg-white px-2.5 py-1.5 text-left">
+        <button type="button" onClick={handleInstall} aria-label={`${t.appStore}: ${t.install}`} className="flex min-h-11 items-center gap-2 rounded-xl border border-[#E8D9D4] bg-white px-2.5 py-1.5 text-left transition hover:border-[#AA151B] hover:bg-[#FFF9F0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#AA151B]">
           <span aria-hidden="true" className="grid h-8 w-8 place-items-center text-[#28191A]">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
               <path d="M16.37 12.26c.02 2.2 1.93 2.93 1.95 2.94-.02.05-.3 1.04-1 2.06-.6.88-1.22 1.76-2.2 1.78-.96.02-1.27-.57-2.37-.57s-1.45.55-2.36.59c-.95.04-1.67-.95-2.28-1.82-1.24-1.8-2.19-5.08-.92-7.3.63-1.1 1.75-1.8 2.97-1.82.93-.02 1.8.63 2.37.63.57 0 1.64-.78 2.77-.67.47.02 1.8.19 2.66 1.43-.07.04-1.59.93-1.59 2.75ZM14.55 5.94c.5-.6.84-1.44.75-2.27-.73.03-1.62.49-2.14 1.09-.47.54-.88 1.39-.77 2.2.81.06 1.66-.41 2.16-1.02Z" />
             </svg>
           </span>
           <span className="text-[11px] font-extrabold leading-tight text-[#28191A]">{t.appStore}<span className="block text-[9px] font-semibold text-[#AA151B]">{t.comingSoon}</span></span>
-        </div>
-        <div className="flex items-center gap-2 rounded-xl border border-[#E8D9D4] bg-white px-2.5 py-1.5 text-left">
+        </button>
+        <button type="button" onClick={handleInstall} aria-label={`${t.googlePlay}: ${t.install}`} className="flex min-h-11 items-center gap-2 rounded-xl border border-[#E8D9D4] bg-white px-2.5 py-1.5 text-left transition hover:border-[#AA151B] hover:bg-[#FFF9F0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#AA151B]">
           <span aria-hidden="true" className="grid h-8 w-8 place-items-center">
             <svg viewBox="0 0 24 24" className="h-5 w-5">
               <path d="M4 3.5v17l9-8.5z" fill="#34A853" />
@@ -176,7 +176,7 @@ export default function InstallAppButton({ language }: { language: Language }) {
             </svg>
           </span>
           <span className="text-[11px] font-extrabold leading-tight text-[#28191A]">{t.googlePlay}<span className="block text-[9px] font-semibold text-[#AA151B]">{t.comingSoon}</span></span>
-        </div>
+        </button>
       </div>
       <p className="basis-full text-center text-[10px] font-semibold leading-4 text-[#625B5B]">{t.storeNote}</p>
     </div>
