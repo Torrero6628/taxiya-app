@@ -137,7 +137,7 @@ export default function InstallAppButton({ language }: { language: Language }) {
       <div className="relative">
         <button
           type="button"
-          onClick={handleInstall}
+          onClick={() => void handleInstall()}
           aria-expanded={helpOpen}
           aria-controls="taxiya-install-help"
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-[#AA151B] bg-[#AA151B] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#870F16] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#AA151B]"
