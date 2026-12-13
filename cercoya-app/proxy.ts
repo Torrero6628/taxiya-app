@@ -15,20 +15,21 @@ export function proxy(request: Request) {
   const url = new URL(request.url);
   const path = url.pathname;
   const previewEnvironment = process.env.VERCEL_ENV === "preview";
-  const supabaseConfigured = Boolean(
+  const accountPreviewEnabled = Boolean(
     previewEnvironment &&
+    process.env.TAXIYA_ACCOUNT_PREVIEW_ENABLED === "true" &&
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
   const stripeTestConfigured = Boolean(
-    previewEnvironment &&
+    accountPreviewEnabled &&
     process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")
   );
 
   // Account pages are available only when Supabase Auth is configured.
   // This does not enable ride booking or any other interactive API.
   if (DISABLED_ACCOUNT_PAGES.has(path)) {
-    if ((path === "/login" || path === "/register") && supabaseConfigured) {
+    if ((path === "/login" || path === "/register") && accountPreviewEnabled) {
       return NextResponse.next();
     }
     return NextResponse.redirect(new URL("/", request.url));
