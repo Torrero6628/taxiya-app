@@ -1,4 +1,4 @@
-const CACHE_NAME = "taxiya-shell-v2";
+const CACHE_NAME = "taxiya-shell-v3";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/taxiya-icon-192.svg", "/taxiya-icon-512.svg"];
 
 self.addEventListener("install", (event) => {
