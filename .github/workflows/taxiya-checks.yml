@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --location --silent --show-error \
-            "https://codeload.github.com/Torrero6628/CERCOYA-APP/zip/${SOURCE_SHA}" \
+            "https://codeload.github.com/Torrero6628/taxiya-app/zip/${SOURCE_SHA}" \
             --output /tmp/taxiya-source.zip
           mkdir -p /tmp/taxiya-source
           unzip -q /tmp/taxiya-source.zip -d /tmp/taxiya-source
@@ -67,7 +67,7 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --location --silent --show-error \
-            "https://codeload.github.com/Torrero6628/CERCOYA-APP/zip/${SOURCE_SHA}" \
+            "https://codeload.github.com/Torrero6628/taxiya-app/zip/${SOURCE_SHA}" \
             --output /tmp/taxiya-source.zip
           mkdir -p /tmp/taxiya-source
           unzip -q /tmp/taxiya-source.zip -d /tmp/taxiya-source
