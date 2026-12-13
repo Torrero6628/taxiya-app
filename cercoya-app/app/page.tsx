@@ -6,6 +6,7 @@ import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
+import InstallAppButton from "./components/InstallAppButton";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type Service = "taxi" | "vtc";
@@ -285,6 +286,7 @@ export default function Home() {
         <button onClick={() => { setTab(tab === "ride" ? "driver" : "ride"); setNotice(""); }} className="rounded-full border border-[#E8D9D4] bg-white px-4 py-2.5 text-sm font-bold hover:border-[#AA151B]">
           {tab === "ride" ? t.switchDriver : t.switchPassenger}
         </button>
+        <InstallAppButton language={language} />
       </header>
 
       <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-9 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:pb-28 lg:pt-16">
