@@ -86,7 +86,19 @@ export default function TripsPage() {
     }
   }, [t]);
 
-  useEffect(() => { void Promise.resolve().then(() => loadTrips()); }, [loadTrips]);
+  useEffect(() => {
+    void Promise.resolve().then(() => loadTrips());
+    // Keep passenger status and driver GPS fresh while the trip screen is open.
+    const refresh = () => {
+      if (document.visibilityState === "visible") void loadTrips(false);
+    };
+    const interval = window.setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [loadTrips]);
 
 
   async function cancelTrip(trip: Trip) {
