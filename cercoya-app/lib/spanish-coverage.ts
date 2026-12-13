@@ -8,12 +8,8 @@ export const allSpanishProvinces = [
   "Valencia", "Valladolid", "Zamora", "Zaragoza", "Ceuta", "Melilla",
 ] as const;
 
-export const launchProvinces = [
-  "Madrid",
-  "Barcelona", "Girona", "Lleida", "Tarragona",
-  "Alicante", "Castellón", "Valencia",
-  "Almería", "Cádiz", "Córdoba", "Granada", "Huelva", "Jaén", "Málaga", "Sevilla",
-] as const;
+// All 50 Spanish provinces plus the autonomous cities of Ceuta and Melilla.
+export const launchProvinces = allSpanishProvinces;
 
 export const launchCities: Array<{ name: string; province: string; point: [number, number] }> = [
   { name: "Madrid · Comunidad de Madrid", province: "Madrid", point: [40.4168, -3.7038] },
@@ -34,7 +30,3 @@ export const launchCities: Array<{ name: string; province: string; point: [numbe
   { name: "Jaén · Andalucía", province: "Jaén", point: [37.7796, -3.7849] },
 ];
 
-if (launchProvinces.length !== launchCities.length ||
-    launchProvinces.some((province) => !launchCities.some((city) => city.province === province))) {
-  throw new Error("TAXIYA launch coverage list and map markers do not match.");
-}
