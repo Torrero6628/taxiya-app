@@ -106,7 +106,7 @@ export default function AccountPage() {
     if (cardState === "cancelled") { window.setTimeout(() => setMessage(t.cardCancelled), 0); return; }
     if (cardState !== "ready") return;
     let cancelled = false;
-    let timer: ReturnType<typeof window.setTimeout> | undefined;
+    let timer: number | undefined;
     let attempts = 0;
     timer = window.setTimeout(() => setMessage(t.cardPending), 0);
     const confirmCard = async () => {
