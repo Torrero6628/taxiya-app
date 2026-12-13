@@ -37,7 +37,18 @@ self.addEventListener("fetch", (event) => {
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
-        if (response.ok && !response.headers.has("set-cookie") && !/private|no-store/i.test(response.headers.get("cache-control") || "")) {
+        const cacheControl = response.headers.get("cache-control") || "";
+        const vary = response.headers.get("vary") || "";
+        const isExplicitlyPublic = /(?:^|,)\s*public\b|s-maxage=/i.test(cacheControl);
+        const variesByIdentity = /\b(cookie|authorization)\b/i.test(vary);
+        if (
+          response.ok &&
+          response.headers.get("content-type")?.includes("text/html") &&
+          !response.headers.has("set-cookie") &&
+          isExplicitlyPublic &&
+          !/(?:^|,)\s*(private|no-store)\b/i.test(cacheControl) &&
+          !variesByIdentity
+        ) {
           await (await caches.open(CACHE_NAME)).put("/", response.clone());
         }
         return response;
