@@ -45,11 +45,14 @@ export default function LoginPage() {
       if (!response.ok || !result.access_token || !result.user?.id) {
         throw new Error(result.msg || result.message || result.error_description || t.error);
       }
+      const expiresAt = typeof result.expires_at === "number"
+        ? result.expires_at
+        : Math.floor(Date.now() / 1000) + (result.expires_in || 3600);
       localStorage.setItem("taxiya_session", JSON.stringify({
         access_token: result.access_token,
         refresh_token: result.refresh_token,
         user_id: result.user.id,
-        expires_at: result.expires_at,
+        expires_at: expiresAt,
       }));
       setMessage(t.success);
       router.push("/account");
