@@ -75,6 +75,7 @@ export default function RegisterPage() {
         refresh_token?: string;
         user?: { id?: string; [key: string]: unknown };
         expires_at?: number;
+        expires_in?: number;
       };
       if (!response.ok) {
         const diagnostic = [
@@ -92,7 +93,10 @@ export default function RegisterPage() {
       }
 
       if (result.access_token && result.user?.id) {
-        localStorage.setItem("taxiya_session", JSON.stringify({ access_token: result.access_token, refresh_token: result.refresh_token, user_id: result.user.id, expires_at: result.expires_at }));
+        const expiresAt = typeof result.expires_at === "number"
+          ? result.expires_at
+          : Math.floor(Date.now() / 1000) + (result.expires_in || 3600);
+        localStorage.setItem("taxiya_session", JSON.stringify({ access_token: result.access_token, refresh_token: result.refresh_token, user_id: result.user.id, expires_at: expiresAt }));
         router.push(role === "passenger" ? "/account" : "/");
         return;
       }
