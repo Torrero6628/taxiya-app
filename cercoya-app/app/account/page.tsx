@@ -108,7 +108,7 @@ export default function AccountPage() {
     let cancelled = false;
     let timer: ReturnType<typeof window.setTimeout> | undefined;
     let attempts = 0;
-    setMessage(t.cardPending);
+    timer = window.setTimeout(() => setMessage(t.cardPending), 0);
     const confirmCard = async () => {
       const loaded = await loadProfile();
       if (cancelled) return;
