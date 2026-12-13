@@ -29,17 +29,16 @@ export function proxy(request: Request) {
     process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")
   );
 
-  // Passenger sign-in and registration use Supabase Auth directly.
-  // Allow these pages in production only when the public Supabase client
-  // configuration exists. This does not enable trip booking or app APIs.
+  // Keep the sign-in and registration pages reachable even when Supabase
+  // is not configured. The pages themselves show a clear configuration error
+  // instead of silently redirecting visitors back to the homepage.
   if (DISABLED_ACCOUNT_PAGES.has(path)) {
     if (path === "/beta-access") {
       return NextResponse.redirect(new URL("/", request.url));
     }
-    if ((path === "/login" || path === "/register") && supabaseAuthConfigured) {
+    if (path === "/login" || path === "/register") {
       return NextResponse.next();
     }
-    return NextResponse.redirect(new URL("/", request.url));
   }
 
   // Card setup remains preview-only and requires a Stripe test secret.
