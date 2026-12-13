@@ -5,6 +5,7 @@ import { provinceMapPoints } from "@/lib/spanish-coverage";
 
 type LeafletMap = {
   setView(center: [number, number], zoom: number): LeafletMap;
+  fitBounds(bounds: [[number, number], [number, number]], options?: { padding?: [number, number]; maxZoom?: number }): LeafletMap;
   remove(): void;
 };
 type LeafletMarker = { addTo(map: LeafletMap): LeafletMarker; bindPopup(text: string): LeafletMarker; openPopup(): void; remove(): void };
@@ -62,7 +63,13 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
     const start = () => {
       if (cancelled || !element.current || !window.L || map.current) return;
       const leaflet = window.L;
-      const instance = leaflet.map(element.current, { scrollWheelZoom: false }).setView([38.5, -4.5], 4.5);
+      const instance = leaflet.map(element.current, { scrollWheelZoom: false });
+      const latitudes = provinces.map((province) => province.point[0]);
+      const longitudes = provinces.map((province) => province.point[1]);
+      instance.fitBounds([
+        [Math.min(...latitudes), Math.min(...longitudes)],
+        [Math.max(...latitudes), Math.max(...longitudes)],
+      ], { padding: [24, 24], maxZoom: 6 });
       const tileUrl = process.env.NEXT_PUBLIC_MAP_TILE_URL || "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
       const tileAttribution = process.env.NEXT_PUBLIC_MAP_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
       leaflet.tileLayer(tileUrl, {
@@ -70,7 +77,7 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
         attribution: tileAttribution,
       }).addTo(instance);
       if (showCities) provinces.forEach((province) => {
-        leaflet.circleMarker(city.point, {
+        leaflet.circleMarker(province.point, {
           radius: 7, color: "#ffffff", fillColor: "#AA151B", fillOpacity: 1,
         }).addTo(instance).bindPopup(province.name + " · " + labels.zone);
       });
