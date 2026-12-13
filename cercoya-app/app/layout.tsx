@@ -15,10 +15,10 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "TAXIYA" },
   icons: {
     icon: [
-      { url: "/taxiya-icon-192.svg", sizes: "192x192", type: "image/svg+xml" },
-      { url: "/taxiya-icon-512.svg", sizes: "512x512", type: "image/svg+xml" },
+      { url: "/taxiya-icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/taxiya-icon-512.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/apple-touch-icon.svg", sizes: "180x180", type: "image/svg+xml" }],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   title: "TAXIYA-APP | Taxi y VTC en España",
   description: "TAXIYA-APP: taxi y VTC en España.",
@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="TAXIYA" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossOrigin="anonymous" />
       </head>
       <body className="min-h-full flex flex-col">
