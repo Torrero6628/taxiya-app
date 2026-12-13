@@ -1,12 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 type Language = "es" | "en" | "ru" | "fr";
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
+
+const subscribeToStandaloneMode = (callback: () => void) => {
+  const mediaQuery = window.matchMedia("(display-mode: standalone)");
+  mediaQuery.addEventListener("change", callback);
+  return () => mediaQuery.removeEventListener("change", callback);
+};
+
+const getStandaloneSnapshot = () =>
+  window.matchMedia("(display-mode: standalone)").matches;
+
+const getServerStandaloneSnapshot = () => false;
 
 const copy = {
   es: {
@@ -58,7 +69,13 @@ const copy = {
 export default function InstallAppButton({ language }: { language: Language }) {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [installed, setInstalled] = useState(false);
+  const [installedByEvent, setInstalledByEvent] = useState(false);
+  const isStandalone = useSyncExternalStore(
+    subscribeToStandaloneMode,
+    getStandaloneSnapshot,
+    getServerStandaloneSnapshot,
+  );
+  const installed = isStandalone || installedByEvent;
 
   useEffect(() => {
     const onBeforeInstallPrompt = (event: Event) => {
@@ -66,12 +83,11 @@ export default function InstallAppButton({ language }: { language: Language }) {
       setInstallPrompt(event as InstallPromptEvent);
     };
     const onInstalled = () => {
-      setInstalled(true);
+      setInstalledByEvent(true);
       setInstallPrompt(null);
       setHelpOpen(false);
     };
 
-    setInstalled(window.matchMedia("(display-mode: standalone)").matches);
     window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
