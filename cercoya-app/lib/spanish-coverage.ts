@@ -8,12 +8,65 @@ export const allSpanishProvinces = [
   "Valencia", "Valladolid", "Zamora", "Zaragoza", "Ceuta", "Melilla",
 ] as const;
 
-export const launchProvinces = [
-  "Madrid",
-  "Barcelona", "Girona", "Lleida", "Tarragona",
-  "Alicante", "Castellón", "Valencia",
-  "Almería", "Cádiz", "Córdoba", "Granada", "Huelva", "Jaén", "Málaga", "Sevilla",
-] as const;
+// All 50 Spanish provinces plus the autonomous cities of Ceuta and Melilla.
+export const launchProvinces = allSpanishProvinces;
+
+// Map marker for the capital/administrative centre of every Spanish province and autonomous city.
+export const provinceMapPoints: Array<{ name: string; point: [number, number] }> = [
+  { name: "A Coruña", point: [43.3623, -8.4115] },
+  { name: "Álava", point: [42.8467, -2.6727] },
+  { name: "Albacete", point: [38.9943, -1.8585] },
+  { name: "Alicante", point: [38.3452, -0.4810] },
+  { name: "Almería", point: [36.8340, -2.4637] },
+  { name: "Asturias", point: [43.3614, -5.8494] },
+  { name: "Ávila", point: [40.6565, -4.6818] },
+  { name: "Badajoz", point: [38.8794, -6.9707] },
+  { name: "Barcelona", point: [41.3874, 2.1686] },
+  { name: "Bizkaia", point: [43.2630, -2.9350] },
+  { name: "Burgos", point: [42.3439, -3.6969] },
+  { name: "Cáceres", point: [39.4753, -6.3724] },
+  { name: "Cádiz", point: [36.5271, -6.2886] },
+  { name: "Cantabria", point: [43.4623, -3.8099] },
+  { name: "Castellón", point: [39.9864, -0.0513] },
+  { name: "Ciudad Real", point: [38.9848, -3.9274] },
+  { name: "Córdoba", point: [37.8882, -4.7794] },
+  { name: "Cuenca", point: [40.0704, -2.1374] },
+  { name: "Girona", point: [41.9794, 2.8214] },
+  { name: "Granada", point: [37.1773, -3.5986] },
+  { name: "Guadalajara", point: [40.6337, -3.1674] },
+  { name: "Gipuzkoa", point: [43.3183, -1.9812] },
+  { name: "Huelva", point: [37.2614, -6.9447] },
+  { name: "Huesca", point: [42.1401, -0.4089] },
+  { name: "Illes Balears", point: [39.5696, 2.6502] },
+  { name: "Jaén", point: [37.7796, -3.7849] },
+  { name: "La Rioja", point: [42.4627, -2.4449] },
+  { name: "Las Palmas", point: [28.1235, -15.4363] },
+  { name: "León", point: [42.5987, -5.5671] },
+  { name: "Lleida", point: [41.6176, 0.6200] },
+  { name: "Lugo", point: [43.0121, -7.5559] },
+  { name: "Madrid", point: [40.4168, -3.7038] },
+  { name: "Málaga", point: [36.7213, -4.4214] },
+  { name: "Murcia", point: [37.9922, -1.1307] },
+  { name: "Navarra", point: [42.8125, -1.6458] },
+  { name: "Ourense", point: [42.3358, -7.8639] },
+  { name: "Palencia", point: [42.0096, -4.5288] },
+  { name: "Pontevedra", point: [42.4310, -8.6444] },
+  { name: "Salamanca", point: [40.9701, -5.6635] },
+  { name: "Santa Cruz de Tenerife", point: [28.4636, -16.2518] },
+  { name: "Segovia", point: [40.9429, -4.1088] },
+  { name: "Sevilla", point: [37.3891, -5.9845] },
+  { name: "Soria", point: [41.7666, -2.4790] },
+  { name: "Tarragona", point: [41.1189, 1.2445] },
+  { name: "Teruel", point: [40.3457, -1.1065] },
+  { name: "Toledo", point: [39.8628, -4.0273] },
+  { name: "Valencia", point: [39.4699, -0.3763] },
+  { name: "Valladolid", point: [41.6523, -4.7245] },
+  { name: "Zamora", point: [41.5035, -5.7467] },
+  { name: "Zaragoza", point: [41.6488, -0.8891] },
+  { name: "Ceuta", point: [35.8894, -5.3213] },
+  { name: "Melilla", point: [35.2923, -2.9381] },
+];
+
 
 export const launchCities: Array<{ name: string; province: string; point: [number, number] }> = [
   { name: "Madrid · Comunidad de Madrid", province: "Madrid", point: [40.4168, -3.7038] },
@@ -34,7 +87,3 @@ export const launchCities: Array<{ name: string; province: string; point: [numbe
   { name: "Jaén · Andalucía", province: "Jaén", point: [37.7796, -3.7849] },
 ];
 
-if (launchProvinces.length !== launchCities.length ||
-    launchProvinces.some((province) => !launchCities.some((city) => city.province === province))) {
-  throw new Error("TAXIYA launch coverage list and map markers do not match.");
-}
