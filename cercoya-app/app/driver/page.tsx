@@ -26,7 +26,7 @@ type Trip = {
   status: "accepted" | "driver_arriving" | "in_progress";
   requested_at: string;
 };
-type OpenTrip = { offer_id: string; id: string; vehicle_id: string; expires_at: string; service_type: "taxi" | "vtc"; pickup_address: string; destination_address: string; pickup_province: string | null; requested_at: string; };
+type OpenTrip = { offer_id: string; trip_id: string; vehicle_id: string; expires_at: string; service_type: "taxi" | "vtc"; pickup_address: string; destination_address: string; pickup_province: string | null; requested_at: string; };
 
 const words = {
   es: { title: "Panel del conductor", subtitle: "Gestiona tu vehículo y tus viajes.", login: "Inicia sesión para acceder al panel del conductor.", loading: "Cargando tus datos…", empty: "No hay vehículos asociados a esta cuenta. Registra tu vehículo primero.", error: "No se pudieron cargar los datos.", refresh: "Actualizar", available: "Disponible para recibir viajes", unavailable: "No disponible", pending: "Pendiente de verificación", approved: "Verificado", rejected: "Verificación rechazada", suspended: "Suspendido", enable: "Activar disponibilidad", disable: "Dejar de recibir viajes", saving: "Guardando…", saved: "Disponibilidad actualizada.", saveError: "No se pudo cambiar la disponibilidad.", permit: "Permiso", back: "Volver al inicio", taxi: "Taxi", vtc: "VTC", register: "Registrar vehículo", trips: "Viajes asignados", openRequests: "Solicitudes disponibles", noOpenRequests: "No hay solicitudes compatibles en este momento.", accept: "Aceptar pedido", decline: "Rechazar", offerExpires: "Responder antes de", accepting: "Aceptando…", acceptedRequest: "Pedido aceptado correctamente.", acceptError: "No se pudo aceptar el pedido.", noTrips: "No tienes viajes activos.", from: "Recogida", to: "Destino", accepted: "Pedido aceptado", driver_arriving: "En camino al pasajero", in_progress: "Viaje en curso", go: "Ir al pasajero", start: "Iniciar viaje", complete: "Completar viaje", tripSaved: "Estado del viaje actualizado.", tripError: "No se pudo actualizar el viaje.", payouts: "Configurar cobros", payoutsText: "Conecta tu cuenta bancaria de forma segura para recibir tus pagos.", payoutReady: "Cuenta de cobros activa.", payoutPending: "Completa la configuración de Stripe para recibir pagos.", payoutsBusy: "Abriendo Stripe…", payoutsError: "No se pudo iniciar la configuración de cobros.", gpsActive: "GPS activo: compartiendo tu ubicación para recibir solicitudes.", gpsWaiting: "El GPS se activa al aceptar un viaje.", gpsDenied: "Permite la ubicación en el teléfono para compartir tu posición.", gpsSyncError: "No se pudo enviar la ubicación. Comprueba tu conexión y los permisos GPS." },
@@ -176,19 +176,19 @@ export default function DriverPage() {
   }, [activeTripId, t]);
 
   useEffect(() => {
-    const currentIds = new Set(openTrips.map((trip) => trip.id));
+    const currentIds = new Set(openTrips.map((trip) => trip.trip_id));
     if (seenOpenTripIds.current === null) {
       seenOpenTripIds.current = currentIds;
       return;
     }
-    const newlyOffered = openTrips.filter((trip) => !seenOpenTripIds.current?.has(trip.id));
+    const newlyOffered = openTrips.filter((trip) => !seenOpenTripIds.current?.has(trip.trip_id));
     seenOpenTripIds.current = currentIds;
     const online = vehicles.some((vehicle) => vehicle.verification_status === "approved" && vehicle.is_online && vehicle.is_available);
     if (!online || !("Notification" in window) || Notification.permission !== "granted") return;
     for (const trip of newlyOffered) {
       new Notification("TAXIYA · " + t.openRequests, {
         body: trip.pickup_address + " → " + trip.destination_address,
-        tag: "taxiya-trip-" + trip.id,
+        tag: "taxiya-trip-" + trip.trip_id,
       });
     }
   }, [openTrips, vehicles, t]);
@@ -222,12 +222,12 @@ export default function DriverPage() {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
-    setSaving(trip.id); setMessage("");
+    setSaving(trip.trip_id); setMessage("");
     try {
       const response = await fetch(url + "/rest/v1/rpc/accept_trip_request", {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
-        body: JSON.stringify({ p_trip_id: trip.id, p_vehicle_id: trip.vehicle_id }),
+        body: JSON.stringify({ p_trip_id: trip.trip_id, p_vehicle_id: trip.vehicle_id }),
       });
       const result = await response.json().catch(() => null);
       if (!response.ok || result !== true) throw new Error(t.acceptError);
@@ -242,7 +242,7 @@ export default function DriverPage() {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
-    setSaving(trip.id); setMessage("");
+    setSaving(trip.trip_id); setMessage("");
     try {
       const response = await fetch(url + "/rest/v1/rpc/decline_trip_offer", {
         method: "POST",
@@ -367,8 +367,8 @@ export default function DriverPage() {
                   </div>
                   <p className="mt-4 text-xs font-semibold text-[#80551b]">{t.offerExpires} {new Date(trip.expires_at).toLocaleTimeString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES")}</p>
                   <div className="mt-4 flex flex-wrap gap-3">
-                    {matchingVehicle ? <button type="button" disabled={saving === trip.id || trips.length > 0} onClick={() => void acceptTrip(trip)} className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.id ? t.accepting : t.accept}</button> : <p className="self-center text-xs text-[#625B5B]">{t.unavailable}</p>}
-                    <button type="button" disabled={saving === trip.id} onClick={() => void declineTrip(trip)} className="rounded-xl border border-[#E5E5E5] px-4 py-3 text-sm font-bold text-[#625B5B] disabled:opacity-60">{t.decline}</button>
+                    {matchingVehicle ? <button type="button" disabled={saving === trip.trip_id || trips.length > 0} onClick={() => void acceptTrip(trip)} className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.trip_id ? t.accepting : t.accept}</button> : <p className="self-center text-xs text-[#625B5B]">{t.unavailable}</p>}
+                    <button type="button" disabled={saving === trip.trip_id} onClick={() => void declineTrip(trip)} className="rounded-xl border border-[#E5E5E5] px-4 py-3 text-sm font-bold text-[#625B5B] disabled:opacity-60">{t.decline}</button>
                   </div>
                 </article>;
               })}
