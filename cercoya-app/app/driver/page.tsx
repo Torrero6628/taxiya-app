@@ -242,7 +242,7 @@ export default function DriverPage() {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
-    setSaving(trip.id); setMessage("");
+    setSaving(trip.trip_id); setMessage("");
     try {
       const response = await fetch(url + "/rest/v1/rpc/decline_trip_offer", {
         method: "POST",
