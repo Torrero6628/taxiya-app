@@ -9,6 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    display_override: ["standalone", "minimal-ui"],
     orientation: "portrait-primary",
     background_color: "#FFFBF2",
     theme_color: "#AA151B",
@@ -21,18 +22,8 @@ export default function manifest(): MetadataRoute.Manifest {
       { name: "Mis viajes", short_name: "Viajes", url: "/trips", icons: [{ src: "/taxiya-icon-192.svg", sizes: "192x192", type: "image/svg+xml" }] },
     ],
     icons: [
-      {
-        src: "/taxiya-icon-192.svg",
-        sizes: "192x192",
-        type: "image/svg+xml",
-        purpose: "any",
-      },
-      {
-        src: "/taxiya-icon-512.svg",
-        sizes: "512x512",
-        type: "image/svg+xml",
-        purpose: "maskable",
-      },
+      { src: "/taxiya-icon-192.svg", sizes: "192x192", type: "image/svg+xml", purpose: "any" },
+      { src: "/taxiya-icon-512.svg", sizes: "512x512", type: "image/svg+xml", purpose: "any" },
     ],
   };
 }
