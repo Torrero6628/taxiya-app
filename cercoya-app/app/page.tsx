@@ -15,10 +15,10 @@ type Language = "es" | "en" | "ru" | "fr";
 
 const copy = {
   es: {
-    navHow: "Cómo funciona", navDrivers: "Conductores", switchDriver: "Soy conductor", switchPassenger: "Soy pasajero",
+    navHow: "Cómo funciona", navDrivers: "Conductores", switchDriver: "Aceptar pedido", switchPassenger: "Soy pasajero",
     eyebrow: "Movilidad inteligente en España", heroA: "Tu camino.", heroB: "A tu manera.",
     intro: "Encuentra un taxi o un VTC cuando lo necesites. Conectamos pasajeros y conductores para que moverse por España sea más sencillo.",
-    rideTab: "Necesito un viaje", driverTab: "Quiero conducir", serviceLabel: "Selecciona el servicio",
+    rideTab: "Necesito un viaje", driverTab: "Aceptar pedido", serviceLabel: "Selecciona el servicio",
     taxiSub: "Servicio de taxi", vtcSub: "Vehículo con conductor", pickup: "Punto de recogida", pickupPh: "¿Dónde te recogemos?", pickupProvince: "Provincia de recogida", pickupProvincePh: "Ej. Madrid, Alicante, Valencia",
     destination: "Destino", destinationPh: "¿A dónde vamos?", search: "Buscar vehículo",
     fillFields: "Completa el punto de recogida y el destino.", pickupGpsRequired: "Indica la provincia y confirma el punto de recogida con GPS antes de solicitar el vehículo.",
@@ -35,10 +35,10 @@ const copy = {
     noticeDriver: "Ya puedes crear tu cuenta de conductor y registrar tu vehículo aquí.",
   },
   en: {
-    navHow: "How it works", navDrivers: "Drivers", switchDriver: "I'm a driver", switchPassenger: "I'm a passenger",
+    navHow: "How it works", navDrivers: "Drivers", switchDriver: "Accept a ride", switchPassenger: "I'm a passenger",
     eyebrow: "Smart mobility in Spain", heroA: "Your journey.", heroB: "Your way.",
     intro: "Find a taxi or VTC whenever you need one. We connect passengers and drivers to make getting around Spain easier.",
-    rideTab: "I need a ride", driverTab: "I want to drive", serviceLabel: "Choose your service",
+    rideTab: "I need a ride", driverTab: "Accept a ride", serviceLabel: "Choose your service",
     taxiSub: "Taxi service", vtcSub: "Private hire vehicle", pickup: "Pickup location", pickupPh: "Where should we pick you up?", pickupProvince: "Pickup province", pickupProvincePh: "e.g. Madrid, Alicante, Valencia",
     destination: "Destination", destinationPh: "Where are you going?", search: "Find a vehicle",
     fillFields: "Please enter your pickup location and destination.", pickupGpsRequired: "Select the province and confirm the pickup point with GPS before requesting a vehicle.",
@@ -55,10 +55,10 @@ const copy = {
     noticeDriver: "You can create your driver account and register your vehicle here now.",
   },
   ru: {
-    navHow: "Как это работает", navDrivers: "Водителям", switchDriver: "Я водитель", switchPassenger: "Я пассажир",
+    navHow: "Как это работает", navDrivers: "Водителям", switchDriver: "Принять заказ", switchPassenger: "Я пассажир",
     eyebrow: "Умная мобильность в Испании", heroA: "Твой маршрут.", heroB: "Твои правила.",
     intro: "Найди такси или VTC, когда это нужно. Мы соединяем пассажиров и водителей, чтобы поездки по Испании стали проще.",
-    rideTab: "Мне нужна поездка", driverTab: "Хочу водить", serviceLabel: "Выберите услугу",
+    rideTab: "Мне нужна поездка", driverTab: "Принять заказ", serviceLabel: "Выберите услугу",
     taxiSub: "Такси", vtcSub: "Автомобиль с водителем", pickup: "Место подачи", pickupPh: "Откуда вас забрать?", pickupProvince: "Провинция подачи", pickupProvincePh: "Например: Madrid, Alicante, Valencia",
     destination: "Куда едем", destinationPh: "Укажите пункт назначения", search: "Найти машину",
     fillFields: "Укажите место подачи и пункт назначения.", pickupGpsRequired: "Выбери провинцию и подтверди точку подачи через GPS перед заказом машины.",
@@ -75,10 +75,10 @@ const copy = {
     noticeDriver: "Уже можно создать аккаунт водителя и зарегистрировать автомобиль здесь.",
   },
   fr: {
-    navHow: "Comment ça marche", navDrivers: "Chauffeurs", switchDriver: "Je suis chauffeur", switchPassenger: "Je suis passager",
+    navHow: "Comment ça marche", navDrivers: "Chauffeurs", switchDriver: "Accepter une course", switchPassenger: "Je suis passager",
     eyebrow: "Mobilité intelligente en Espagne", heroA: "Votre trajet.", heroB: "À votre façon.",
     intro: "Trouvez un taxi ou un VTC quand vous en avez besoin. Nous mettons en relation passagers et chauffeurs pour faciliter vos déplacements en Espagne.",
-    rideTab: "Je veux un trajet", driverTab: "Je veux conduire", serviceLabel: "Choisissez votre service",
+    rideTab: "Je veux un trajet", driverTab: "Accepter une course", serviceLabel: "Choisissez votre service",
     taxiSub: "Service de taxi", vtcSub: "Voiture avec chauffeur", pickup: "Lieu de prise en charge", pickupPh: "Où venir vous chercher ?", pickupProvince: "Province de prise en charge", pickupProvincePh: "Ex. Madrid, Alicante, Valencia",
     destination: "Destination", destinationPh: "Où souhaitez-vous aller ?", search: "Trouver un véhicule",
     fillFields: "Veuillez indiquer le lieu de prise en charge et la destination.", pickupGpsRequired: "Sélectionnez la province et confirmez le lieu de prise en charge par GPS avant de demander un véhicule.",
@@ -283,9 +283,9 @@ export default function Home() {
           <a href="#como-funciona" className="hover:text-[#AA151B]">{t.navHow}</a>
           <a href="#conductores" className="hover:text-[#AA151B]">{t.navDrivers}</a>
         </nav>
-        <button onClick={() => { setTab(tab === "ride" ? "driver" : "ride"); setNotice(""); }} className="rounded-full border border-[#E8D9D4] bg-white px-4 py-2.5 text-sm font-bold hover:border-[#AA151B]">
-          {tab === "ride" ? t.switchDriver : t.switchPassenger}
-        </button>
+        <a href="/driver" className="rounded-full border border-[#E8D9D4] bg-white px-4 py-2.5 text-sm font-bold hover:border-[#AA151B]">
+          {t.switchDriver}
+        </a>
         <InstallAppButton language={language} />
       </header>
 
@@ -302,7 +302,7 @@ export default function Home() {
           <div className="mt-9 max-w-xl rounded-[2rem] border border-[#F2E7E3] bg-white p-5 shadow-[0_24px_70px_-35px_rgba(170,21,27,0.22)] sm:p-7">
             <div className="mb-6 flex rounded-2xl bg-[#F1BF00] p-1.5">
               <button onClick={() => { setTab("ride"); setNotice(""); }} className={`flex-1 rounded-xl px-3 py-3 text-sm font-bold transition ${tab === "ride" ? "bg-[#F1BF00] text-[#AA151B] shadow" : "text-[#625B5B]"}`}>{t.rideTab}</button>
-              <button onClick={() => { setTab("driver"); setNotice(""); }} className={`flex-1 rounded-xl px-3 py-3 text-sm font-bold transition ${tab === "driver" ? "bg-[#F1BF00] text-[#AA151B] shadow" : "text-[#625B5B]"}`}>{t.driverTab}</button>
+              <a href="/driver" className="flex-1 rounded-xl px-3 py-3 text-center text-sm font-bold text-[#625B5B] transition hover:bg-white hover:text-[#AA151B]">{t.driverTab}</a>
             </div>
 
             {tab === "ride" ? (
