@@ -93,28 +93,7 @@ export default function RegisterPage() {
 
       if (result.access_token && result.user?.id) {
         localStorage.setItem("taxiya_session", JSON.stringify({ access_token: result.access_token, refresh_token: result.refresh_token, user_id: result.user.id, expires_at: result.expires_at }));
-        if (role === "passenger") {
-          try {
-            const card = await fetch("/api/stripe/setup-card", {
-              method: "POST",
-              headers: { Authorization: "Bearer " + result.access_token },
-            });
-            const cardResult = await card.json().catch(() => ({})) as { url?: string; card_ready?: boolean; error?: string };
-            if (card.ok && cardResult.url) {
-              window.location.assign(cardResult.url);
-              return;
-            }
-            if (card.ok && cardResult.card_ready) {
-              router.push("/");
-              return;
-            }
-          } catch {
-            // Account creation has already succeeded; card setup must not undo registration.
-          }
-          setMessage(t.cardLater);
-          return;
-        }
-        router.push("/");
+        router.push(role === "passenger" ? "/account" : "/");
         return;
       }
       setMessage(role === "driver" ? t.signed : t.success);

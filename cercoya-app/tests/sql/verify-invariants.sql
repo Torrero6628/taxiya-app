@@ -121,5 +121,44 @@ begin
      or has_function_privilege('anon', 'public.find_nearest_available_drivers(uuid,integer,integer)', 'execute') then
     raise exception 'Internal GPS dispatch RPC is exposed to client roles';
   end if;
+
+  if to_regclass('public.passenger_saved_places') is null then
+    raise exception 'Passenger saved places table is missing';
+  end if;
+
+  if not (select relrowsecurity from pg_class where oid = 'public.passenger_saved_places'::regclass) then
+    raise exception 'Passenger saved places table must have RLS enabled';
+  end if;
+
+  if not has_column_privilege('authenticated', 'public.profiles', 'full_name', 'update')
+     or not has_column_privilege('authenticated', 'public.profiles', 'phone', 'update')
+     or not has_column_privilege('authenticated', 'public.profiles', 'city', 'update') then
+    raise exception 'Passengers must be able to update their basic profile fields';
+  end if;
+
+  if has_column_privilege('authenticated', 'public.profiles', 'role', 'update')
+     or has_column_privilege('authenticated', 'public.profiles', 'stripe_customer_id', 'update')
+     or has_column_privilege('authenticated', 'public.profiles', 'stripe_default_payment_method_id', 'update') then
+    raise exception 'Client users must not update profile roles or Stripe identifiers';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'passenger_saved_places'
+      and policyname = 'Passengers can read their saved places'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'passenger_saved_places'
+      and policyname = 'Passengers can add their saved places'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'passenger_saved_places'
+      and policyname = 'Passengers can delete their saved places'
+  ) then
+    raise exception 'Passenger saved places owner-scoped RLS policies are incomplete';
+  end if;
 end;
 $$;

@@ -33,6 +33,8 @@ function configureEnv(extra = {}) {
     STRIPE_SECRET_KEY: "sk_test_taxiya",
     STRIPE_WEBHOOK_SECRET: "whsec_taxiya_test",
     NEXT_PUBLIC_APP_URL: "https://taxiya.test",
+    VERCEL_ENV: "preview",
+    TAXIYA_ACCOUNT_PREVIEW_ENABLED: "true",
     TAXIYA_QUOTE_SIGNING_SECRET: "test-quote-signing-secret-with-at-least-32-characters",
     GOOGLE_MAPS_SERVER_API_KEY: "maps_test",
     VTC_TARIFFS_JSON: JSON.stringify({
@@ -1079,6 +1081,27 @@ test("Closed beta gate rejects wrong access keys without setting a session cooki
     const response = await betaAccess(request("https://taxiya.test/api/beta-access", { access_key: "wrong-key" }));
     assert.equal(response.status, 401);
     assert.equal(response.headers.get("set-cookie"), null);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Passenger account pages require Supabase and card setup requires Stripe test mode", () => {
+  configureEnv();
+  try {
+    for (const path of ["/login", "/register"]) {
+      assert.equal(closedBetaProxy(new Request("https://taxiya.test" + path)).status, 200);
+    }
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/stripe/setup-card", { method: "POST" })).status, 200);
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/trips/book", { method: "POST" })).status, 423);
+
+    process.env.STRIPE_SECRET_KEY = "sk_live_not_allowed";
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/stripe/setup-card", { method: "POST" })).status, 423);
+
+    process.env.STRIPE_SECRET_KEY = "sk_test_allowed_only_in_preview";
+    process.env.VERCEL_ENV = "production";
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/login")).status, 307);
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/stripe/setup-card", { method: "POST" })).status, 423);
   } finally {
     restoreEnv();
   }

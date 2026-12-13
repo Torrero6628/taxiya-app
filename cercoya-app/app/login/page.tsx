@@ -51,22 +51,8 @@ export default function LoginPage() {
         user_id: result.user.id,
         expires_at: result.expires_at,
       }));
-      const cardResponse = await fetch("/api/stripe/setup-card", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + result.access_token },
-      });
-      if (cardResponse.ok) {
-        const cardResult = await cardResponse.json() as { url?: string };
-        if (cardResult.url) {
-          window.location.assign(cardResult.url);
-          return;
-        }
-      } else if (cardResponse.status !== 403) {
-        setMessage(t.cardLater);
-        return;
-      }
       setMessage(t.success);
-      router.push("/");
+      router.push("/account");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t.error);
     } finally {
