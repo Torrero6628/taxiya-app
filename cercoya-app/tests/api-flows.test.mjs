@@ -1096,6 +1096,11 @@ test("Passenger account pages require Supabase and card setup requires Stripe te
 
     process.env.STRIPE_SECRET_KEY = "sk_live_not_allowed";
     assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/stripe/setup-card", { method: "POST" })).status, 423);
+
+    process.env.STRIPE_SECRET_KEY = "sk_test_allowed_only_in_preview";
+    process.env.VERCEL_ENV = "production";
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/login")).status, 307);
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/stripe/setup-card", { method: "POST" })).status, 423);
   } finally {
     restoreEnv();
   }
