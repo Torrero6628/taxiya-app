@@ -13,6 +13,13 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#FFFBF2",
     theme_color: "#AA151B",
     lang: "es",
+    prefer_related_applications: false,
+    categories: ["travel", "navigation"],
+    shortcuts: [
+      { name: "Mi cuenta", short_name: "Cuenta", url: "/account", icons: [{ src: "/taxiya-icon-192.svg", sizes: "192x192", type: "image/svg+xml" }] },
+      { name: "Panel del conductor", short_name: "Conductor", url: "/driver", icons: [{ src: "/taxiya-icon-192.svg", sizes: "192x192", type: "image/svg+xml" }] },
+      { name: "Mis viajes", short_name: "Viajes", url: "/trips", icons: [{ src: "/taxiya-icon-192.svg", sizes: "192x192", type: "image/svg+xml" }] },
+    ],
     icons: [
       {
         src: "/taxiya-icon-192.svg",
