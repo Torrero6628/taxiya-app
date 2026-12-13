@@ -33,6 +33,7 @@ function configureEnv(extra = {}) {
     STRIPE_SECRET_KEY: "sk_test_taxiya",
     STRIPE_WEBHOOK_SECRET: "whsec_taxiya_test",
     NEXT_PUBLIC_APP_URL: "https://taxiya.test",
+    VERCEL_ENV: "preview",
     TAXIYA_QUOTE_SIGNING_SECRET: "test-quote-signing-secret-with-at-least-32-characters",
     GOOGLE_MAPS_SERVER_API_KEY: "maps_test",
     VTC_TARIFFS_JSON: JSON.stringify({
