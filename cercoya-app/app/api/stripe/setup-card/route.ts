@@ -10,6 +10,7 @@ export async function POST(request: Request) {
   const stripeKey = process.env.STRIPE_SECRET_KEY;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
   if (!supabaseUrl || !anonKey || !serviceKey || !stripeKey || !appUrl) return fail("Card setup is not configured.", 503);
+  if (!stripeKey.startsWith("sk_test_")) return fail("Passenger card setup is available only with a Stripe test key.", 503);
   const authorization = request.headers.get("authorization") || "";
   const token = authorization.replace(/^Bearer\s+/i, "");
   if (!token || token === authorization) return fail("Authentication required.", 401);
@@ -60,8 +61,8 @@ export async function POST(request: Request) {
       "payment_method_types[0]": "card",
       "setup_intent_data[usage]": "off_session",
       "setup_intent_data[metadata][taxiya_passenger_id]": user.id,
-      success_url: appUrl + "/?card=ready",
-      cancel_url: appUrl + "/register?card=cancelled",
+      success_url: appUrl + "/account?card=ready",
+      cancel_url: appUrl + "/account?card=cancelled",
     });
     const checkoutResponse = await fetch(stripeApi + "/checkout/sessions", {
       method: "POST",
