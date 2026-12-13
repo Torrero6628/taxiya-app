@@ -103,7 +103,7 @@ export default function AccountPage() {
     const cardState = params.get("card");
     if (!cardState) return;
     window.history.replaceState(null, "", window.location.pathname);
-    if (cardState === "cancelled") { setMessage(t.cardCancelled); return; }
+    if (cardState === "cancelled") { window.setTimeout(() => setMessage(t.cardCancelled), 0); return; }
     if (cardState !== "ready") return;
     let cancelled = false;
     let timer: ReturnType<typeof window.setTimeout> | undefined;
