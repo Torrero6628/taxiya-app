@@ -20,10 +20,10 @@ type SavedPlace = { id: string; label: string; address: string; created_at: stri
 type Session = NonNullable<Awaited<ReturnType<typeof getTaxiyaSession>>>;
 
 const copy = {
-  es: { title:"Mi cuenta", subtitle:"Tu espacio personal TAXIYA.", profile:"Datos personales", name:"Nombre completo", email:"Correo electrónico", phone:"Teléfono", city:"Ciudad", role:"Tipo de cuenta", passenger:"Pasajero", driver:"Conductor", save:"Guardar cambios", saving:"Guardando…", saved:"Tus datos se han actualizado.", saveError:"No se pudieron guardar los cambios.", places:"Direcciones guardadas", placesHint:"Guarda tu casa, trabajo y otros destinos habituales.", label:"Nombre del lugar", address:"Dirección completa", add:"Añadir dirección", adding:"Añadiendo…", delete:"Eliminar", placeError:"No se pudo guardar la dirección.", noPlaces:"Todavía no has guardado direcciones.", payments:"Método de pago", cardSaved:"Tarjeta configurada", noCard:"No hay ninguna tarjeta configurada.", cardPreview:"La configuración segura de tarjetas se habilitará al activar los pagos de prueba.", addCard:"Añadir tarjeta de forma segura", cardStarting:"Abriendo formulario seguro…", cardError:"No se pudo abrir la configuración de la tarjeta.", rides:"Mis viajes", ridesText:"Consulta el historial y el estado de tus solicitudes.", openRides:"Ver mis viajes", logout:"Cerrar sesión", loading:"Cargando tu cuenta…", signIn:"Inicia sesión para ver tu cuenta.", signInLink:"Iniciar sesión", register:"Crear cuenta", error:"No se pudo cargar tu perfil.", home:"Volver al inicio", verified:"Cuenta autenticada", notAvailable:"No disponible", passengerOnly:"Esta sección está preparada para cuentas de pasajero." },
-  en: { title:"My account", subtitle:"Your personal TAXIYA space.", profile:"Personal details", name:"Full name", email:"Email address", phone:"Phone", city:"City", role:"Account type", passenger:"Passenger", driver:"Driver", save:"Save changes", saving:"Saving…", saved:"Your details have been updated.", saveError:"Could not save your changes.", places:"Saved addresses", placesHint:"Save your home, work and other frequent destinations.", label:"Place name", address:"Full address", add:"Add address", adding:"Adding…", delete:"Delete", placeError:"Could not save the address.", noPlaces:"You have no saved addresses yet.", payments:"Payment method", cardSaved:"Card configured", noCard:"No card is configured.", cardPreview:"Secure card setup will be enabled when test payments are activated.", addCard:"Add card securely", cardStarting:"Opening secure form…", cardError:"Could not open card setup.", rides:"My rides", ridesText:"View your ride history and request status.", openRides:"View my rides", logout:"Sign out", loading:"Loading your account…", signIn:"Sign in to view your account.", signInLink:"Sign in", register:"Create account", error:"Could not load your profile.", home:"Back to home", verified:"Authenticated account", notAvailable:"Unavailable", passengerOnly:"This area is designed for passenger accounts." },
-  ru: { title:"Личный кабинет пассажира", subtitle:"Твоё личное пространство TAXIYA.", profile:"Личные данные", name:"Имя и фамилия", email:"Электронная почта", phone:"Телефон", city:"Город", role:"Тип аккаунта", passenger:"Пассажир", driver:"Водитель", save:"Сохранить изменения", saving:"Сохраняю…", saved:"Личные данные обновлены.", saveError:"Не удалось сохранить изменения.", places:"Сохранённые адреса", placesHint:"Добавь дом, работу и другие часто используемые адреса.", label:"Название места", address:"Полный адрес", add:"Добавить адрес", adding:"Добавляю…", delete:"Удалить", placeError:"Не удалось сохранить адрес.", noPlaces:"Сохранённых адресов пока нет.", payments:"Банковская карта", cardSaved:"Карта настроена", noCard:"Банковская карта ещё не добавлена.", cardPreview:"Безопасное добавление карты включим после активации тестовых платежей.", addCard:"Безопасно добавить карту", cardStarting:"Открываю защищённую форму…", cardError:"Не удалось открыть форму добавления карты.", rides:"Мои поездки", ridesText:"История поездок и статусы заказов.", openRides:"Открыть поездки", logout:"Выйти из аккаунта", loading:"Загружаю личный кабинет…", signIn:"Войди, чтобы открыть личный кабинет.", signInLink:"Войти", register:"Регистрация", error:"Не удалось загрузить профиль.", home:"На главную", verified:"Аккаунт авторизован", notAvailable:"Недоступно", passengerOnly:"Этот раздел предназначен для пассажиров." },
-  fr: { title:"Mon compte", subtitle:"Votre espace personnel TAXIYA.", profile:"Informations personnelles", name:"Nom complet", email:"Adresse e-mail", phone:"Téléphone", city:"Ville", role:"Type de compte", passenger:"Passager", driver:"Chauffeur", save:"Enregistrer", saving:"Enregistrement…", saved:"Vos informations ont été mises à jour.", saveError:"Impossible d’enregistrer les modifications.", places:"Adresses enregistrées", placesHint:"Enregistrez votre domicile, votre travail et vos destinations fréquentes.", label:"Nom du lieu", address:"Adresse complète", add:"Ajouter une adresse", adding:"Ajout…", delete:"Supprimer", placeError:"Impossible d’enregistrer l’adresse.", noPlaces:"Aucune adresse enregistrée pour le moment.", payments:"Moyen de paiement", cardSaved:"Carte configurée", noCard:"Aucune carte configurée.", cardPreview:"La configuration sécurisée sera activée avec les paiements de test.", addCard:"Ajouter une carte en toute sécurité", cardStarting:"Ouverture du formulaire sécurisé…", cardError:"Impossible d’ouvrir la configuration de la carte.", rides:"Mes trajets", ridesText:"Consultez l’historique et le statut de vos demandes.", openRides:"Voir mes trajets", logout:"Se déconnecter", loading:"Chargement de votre compte…", signIn:"Connectez-vous pour consulter votre compte.", signInLink:"Se connecter", register:"Créer un compte", error:"Impossible de charger votre profil.", home:"Retour à l’accueil", verified:"Compte authentifié", notAvailable:"Indisponible", passengerOnly:"Cette section est réservée aux comptes passagers." },
+  es: { title:"Mi cuenta", subtitle:"Tu espacio personal TAXIYA.", profile:"Datos personales", name:"Nombre completo", email:"Correo electrónico", phone:"Teléfono", city:"Ciudad", role:"Tipo de cuenta", passenger:"Pasajero", driver:"Conductor", save:"Guardar cambios", saving:"Guardando…", saved:"Tus datos se han actualizado.", saveError:"No se pudieron guardar los cambios.", places:"Direcciones guardadas", placesHint:"Guarda tu casa, trabajo y otros destinos habituales.", label:"Nombre del lugar", address:"Dirección completa", add:"Añadir dirección", adding:"Añadiendo…", delete:"Eliminar", placeError:"No se pudo guardar la dirección.", noPlaces:"Todavía no has guardado direcciones.", payments:"Método de pago", cardSaved:"Tarjeta configurada", noCard:"No hay ninguna tarjeta configurada.", cardPreview:"La configuración segura de tarjetas se habilitará al activar los pagos de prueba.", addCard:"Añadir tarjeta de forma segura", cardStarting:"Abriendo formulario seguro…", cardError:"No se pudo abrir la configuración de la tarjeta.", cardReady:"Tarjeta verificada y guardada.", cardPending:"El pago seguro se ha completado. Estamos confirmando la tarjeta; actualiza en unos segundos.", cardCancelled:"No se añadió ninguna tarjeta.", placesLoadError:"No se pudieron cargar las direcciones guardadas.", bookRide:"Solicitar un viaje", rides:"Mis viajes", ridesText:"Consulta el historial y el estado de tus solicitudes.", openRides:"Ver mis viajes", logout:"Cerrar sesión", loading:"Cargando tu cuenta…", signIn:"Inicia sesión para ver tu cuenta.", signInLink:"Iniciar sesión", register:"Crear cuenta", error:"No se pudo cargar tu perfil.", home:"Volver al inicio", verified:"Cuenta autenticada", notAvailable:"No disponible", passengerOnly:"Esta sección está preparada para cuentas de pasajero." },
+  en: { title:"My account", subtitle:"Your personal TAXIYA space.", profile:"Personal details", name:"Full name", email:"Email address", phone:"Phone", city:"City", role:"Account type", passenger:"Passenger", driver:"Driver", save:"Save changes", saving:"Saving…", saved:"Your details have been updated.", saveError:"Could not save your changes.", places:"Saved addresses", placesHint:"Save your home, work and other frequent destinations.", label:"Place name", address:"Full address", add:"Add address", adding:"Adding…", delete:"Delete", placeError:"Could not save the address.", noPlaces:"You have no saved addresses yet.", payments:"Payment method", cardSaved:"Card configured", noCard:"No card is configured.", cardPreview:"Secure card setup will be enabled when test payments are activated.", addCard:"Add card securely", cardStarting:"Opening secure form…", cardError:"Could not open card setup.", cardReady:"Your card has been verified and saved.", cardPending:"Secure setup completed. We are confirming your card; refresh in a few seconds.", cardCancelled:"No card was added.", placesLoadError:"Saved addresses could not be loaded.", bookRide:"Book a ride", rides:"My rides", ridesText:"View your ride history and request status.", openRides:"View my rides", logout:"Sign out", loading:"Loading your account…", signIn:"Sign in to view your account.", signInLink:"Sign in", register:"Create account", error:"Could not load your profile.", home:"Back to home", verified:"Authenticated account", notAvailable:"Unavailable", passengerOnly:"This area is designed for passenger accounts." },
+  ru: { title:"Личный кабинет пассажира", subtitle:"Твоё личное пространство TAXIYA.", profile:"Личные данные", name:"Имя и фамилия", email:"Электронная почта", phone:"Телефон", city:"Город", role:"Тип аккаунта", passenger:"Пассажир", driver:"Водитель", save:"Сохранить изменения", saving:"Сохраняю…", saved:"Личные данные обновлены.", saveError:"Не удалось сохранить изменения.", places:"Сохранённые адреса", placesHint:"Добавь дом, работу и другие часто используемые адреса.", label:"Название места", address:"Полный адрес", add:"Добавить адрес", adding:"Добавляю…", delete:"Удалить", placeError:"Не удалось сохранить адрес.", noPlaces:"Сохранённых адресов пока нет.", payments:"Банковская карта", cardSaved:"Карта настроена", noCard:"Банковская карта ещё не добавлена.", cardPreview:"Безопасное добавление карты включим после активации тестовых платежей.", addCard:"Безопасно добавить карту", cardStarting:"Открываю защищённую форму…", cardError:"Не удалось открыть форму добавления карты.", cardReady:"Карта проверена и сохранена.", cardPending:"Защищённая настройка завершена. Подтверждаем карту; обнови страницу через несколько секунд.", cardCancelled:"Карта не добавлена.", placesLoadError:"Не удалось загрузить сохранённые адреса.", bookRide:"Заказать поездку", rides:"Мои поездки", ridesText:"История поездок и статусы заказов.", openRides:"Открыть поездки", logout:"Выйти из аккаунта", loading:"Загружаю личный кабинет…", signIn:"Войди, чтобы открыть личный кабинет.", signInLink:"Войти", register:"Регистрация", error:"Не удалось загрузить профиль.", home:"На главную", verified:"Аккаунт авторизован", notAvailable:"Недоступно", passengerOnly:"Этот раздел предназначен для пассажиров." },
+  fr: { title:"Mon compte", subtitle:"Votre espace personnel TAXIYA.", profile:"Informations personnelles", name:"Nom complet", email:"Adresse e-mail", phone:"Téléphone", city:"Ville", role:"Type de compte", passenger:"Passager", driver:"Chauffeur", save:"Enregistrer", saving:"Enregistrement…", saved:"Vos informations ont été mises à jour.", saveError:"Impossible d’enregistrer les modifications.", places:"Adresses enregistrées", placesHint:"Enregistrez votre domicile, votre travail et vos destinations fréquentes.", label:"Nom du lieu", address:"Adresse complète", add:"Ajouter une adresse", adding:"Ajout…", delete:"Supprimer", placeError:"Impossible d’enregistrer l’adresse.", noPlaces:"Aucune adresse enregistrée pour le moment.", payments:"Moyen de paiement", cardSaved:"Carte configurée", noCard:"Aucune carte configurée.", cardPreview:"La configuration sécurisée sera activée avec les paiements de test.", addCard:"Ajouter une carte en toute sécurité", cardStarting:"Ouverture du formulaire sécurisé…", cardError:"Impossible d’ouvrir la configuration de la carte.", cardReady:"Votre carte a été vérifiée et enregistrée.", cardPending:"La configuration sécurisée est terminée. Nous confirmons votre carte ; actualisez dans quelques secondes.", cardCancelled:"Aucune carte n’a été ajoutée.", placesLoadError:"Impossible de charger les adresses enregistrées.", bookRide:"Commander un trajet", rides:"Mes trajets", ridesText:"Consultez l’historique et le statut de vos demandes.", openRides:"Voir mes trajets", logout:"Se déconnecter", loading:"Chargement de votre compte…", signIn:"Connectez-vous pour consulter votre compte.", signInLink:"Se connecter", register:"Créer un compte", error:"Impossible de charger votre profil.", home:"Retour à l’accueil", verified:"Compte authentifié", notAvailable:"Indisponible", passengerOnly:"Cette section est réservée aux comptes passagers." },
 } as const;
 
 const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10";
@@ -35,6 +35,8 @@ export default function AccountPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [email, setEmail] = useState("");
   const [places, setPlaces] = useState<SavedPlace[]>([]);
+  const [placesLoading, setPlacesLoading] = useState(false);
+  const [placesError, setPlacesError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -59,7 +61,7 @@ export default function AccountPage() {
   const loadProfile = useCallback(async () => {
     try {
       const current = await getTaxiyaSession();
-      if (!current) { setProfile(null); setLoading(false); return; }
+      if (!current) { setProfile(null); setLoading(false); return null; }
       setSession(current);
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
       const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -69,21 +71,55 @@ export default function AccountPage() {
         fetch(url + "/rest/v1/profiles?select=id,role,full_name,phone,city,stripe_customer_id,stripe_default_payment_method_id,stripe_card_setup_at&id=eq." + encodeURIComponent(current.user_id) + "&limit=1", { headers, cache:"no-store" }),
         fetch(url + "/auth/v1/user", { headers, cache:"no-store" }),
       ]);
-      if (!profileResponse.ok) throw new Error(t.error);
+      if (!profileResponse.ok || !authResponse.ok) throw new Error(t.error);
       const rows = await profileResponse.json() as Profile[];
       if (!rows[0]) throw new Error(t.error);
       setProfile(rows[0]);
-      if (authResponse.ok) { const user = await authResponse.json() as {email?:string}; setEmail(user.email || ""); }
+      const authUser = await authResponse.json() as {email?:string};
+      setEmail(authUser.email || "");
       if (rows[0].role === "passenger") {
-        const placesResponse = await fetch(url + "/rest/v1/passenger_saved_places?select=id,label,address,created_at&order=created_at.desc", { headers, cache:"no-store" });
-        if (placesResponse.ok) setPlaces(await placesResponse.json() as SavedPlace[]);
-      }
+        setPlacesLoading(true);
+        setPlacesError("");
+        try {
+          const placesResponse = await fetch(url + "/rest/v1/passenger_saved_places?select=id,label,address,created_at&order=created_at.desc", { headers, cache:"no-store" });
+          if (!placesResponse.ok) throw new Error(t.placesLoadError);
+          setPlaces(await placesResponse.json() as SavedPlace[]);
+        } catch {
+          setPlaces([]);
+          setPlacesError(t.placesLoadError);
+        } finally { setPlacesLoading(false); }
+      } else { setPlaces([]); }
+      return rows[0];
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t.error);
+      return null;
     } finally { setLoading(false); }
-  }, [t.error]);
+  }, [t.error, t.placesLoadError]);
 
   useEffect(() => { void Promise.resolve().then(loadProfile); }, [loadProfile]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const cardState = params.get("card");
+    if (!cardState) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    if (cardState === "cancelled") { setMessage(t.cardCancelled); return; }
+    if (cardState !== "ready") return;
+    let cancelled = false;
+    let timer: ReturnType<typeof window.setTimeout> | undefined;
+    let attempts = 0;
+    setMessage(t.cardPending);
+    const confirmCard = async () => {
+      const loaded = await loadProfile();
+      if (cancelled) return;
+      if (loaded?.stripe_default_payment_method_id) { setMessage(t.cardReady); return; }
+      attempts += 1;
+      if (attempts < 8) timer = window.setTimeout(() => { void confirmCard(); }, 1500);
+      else setMessage(t.cardPending);
+    };
+    void confirmCard();
+    return () => { cancelled = true; if (timer) window.clearTimeout(timer); };
+  }, [loadProfile, t.cardCancelled, t.cardPending, t.cardReady]);
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -195,7 +231,7 @@ export default function AccountPage() {
                   <h2 className="text-lg font-black">{t.places}</h2>
                   <p className="mt-2 text-sm leading-6 text-[#756B6B]">{t.placesHint}</p>
                   <div className="mt-4 space-y-3">
-                    {places.length === 0 ? <p className="rounded-xl bg-[#FFF8DC] p-3 text-sm text-[#756B6B]">{t.noPlaces}</p> : places.map((place) => <div key={place.id} className="flex items-start justify-between gap-3 rounded-xl border border-[#F2E7E3] p-3"><div className="min-w-0"><p className="text-sm font-extrabold">{place.label}</p><p className="mt-1 break-words text-xs text-[#756B6B]">{place.address}</p></div><button type="button" onClick={() => void deletePlace(place.id)} className="shrink-0 text-xs font-bold text-[#AA151B] hover:underline">{t.delete}</button></div>)}
+                    {placesLoading ? <p className="rounded-xl bg-[#FFF8DC] p-3 text-sm text-[#756B6B]">{t.loading}</p> : placesError ? <p role="alert" className="rounded-xl bg-[#FFF1D6] p-3 text-sm text-[#80551b]">{placesError}</p> : places.length === 0 ? <p className="rounded-xl bg-[#FFF8DC] p-3 text-sm text-[#756B6B]">{t.noPlaces}</p> : places.map((place) => <div key={place.id} className="flex items-start justify-between gap-3 rounded-xl border border-[#F2E7E3] p-3"><div className="min-w-0"><p className="text-sm font-extrabold">{place.label}</p><p className="mt-1 break-words text-xs text-[#756B6B]">{place.address}</p></div><button type="button" onClick={() => void deletePlace(place.id)} className="shrink-0 text-xs font-bold text-[#AA151B] hover:underline">{t.delete}</button></div>)}
                   </div>
                   <form onSubmit={addPlace} className="mt-4 space-y-3 border-t border-[#F2E7E3] pt-4">
                     <input className={field} name="label" placeholder={t.label} maxLength={40} required />
@@ -203,17 +239,17 @@ export default function AccountPage() {
                     <button disabled={adding} className="w-full rounded-xl border border-[#F1BF00] px-4 py-3 text-sm font-extrabold text-[#AA151B] disabled:opacity-60">{adding ? t.adding : t.add}</button>
                   </form>
                 </section>}
-                <section className="rounded-3xl border border-[#F2E7E3] bg-white p-6">
+                {profile.role === "passenger" && <section className="rounded-3xl border border-[#F2E7E3] bg-white p-6">
                   <h2 className="text-lg font-black">{t.payments}</h2>
                   <p className="mt-3 text-sm font-bold">{profile.stripe_default_payment_method_id ? t.cardSaved : t.noCard}</p>
                   <p className="mt-2 text-xs leading-5 text-[#756B6B]">{t.cardPreview}</p>
                   {!profile.stripe_default_payment_method_id && <button type="button" onClick={() => void startCardSetup()} disabled={cardBusy || !session} className="mt-4 w-full rounded-xl border border-[#F1BF00] px-4 py-3 text-sm font-extrabold text-[#AA151B] disabled:opacity-60">{cardBusy ? t.cardStarting : t.addCard}</button>}
-                </section>
-                <section className="rounded-3xl border border-[#F2E7E3] bg-white p-6">
+                </section>}
+                {profile.role === "passenger" && <section className="rounded-3xl border border-[#F2E7E3] bg-white p-6">
                   <h2 className="text-lg font-black">{t.rides}</h2>
                   <p className="mt-2 text-sm leading-6 text-[#756B6B]">{t.ridesText}</p>
-                  <Link href="/trips" className="mt-4 inline-flex rounded-xl bg-[#AA151B] px-5 py-3 text-sm font-extrabold text-white">{t.openRides} →</Link>
-                </section>
+                  <div className="mt-4 flex flex-wrap gap-2"><Link href="/trips" className="inline-flex rounded-xl bg-[#AA151B] px-5 py-3 text-sm font-extrabold text-white">{t.openRides} →</Link><Link href="/" className="inline-flex rounded-xl border border-[#F1BF00] px-5 py-3 text-sm font-extrabold text-[#AA151B]">{t.bookRide}</Link></div>
+                </section>}
               </div>
             </div>
             <div className="mt-6 flex justify-end"><button type="button" onClick={signOut} className="rounded-xl border border-[#E5E5E5] bg-white px-5 py-3 text-sm font-bold text-[#AA151B]">{t.logout}</button></div>
