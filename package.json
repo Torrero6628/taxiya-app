@@ -8,14 +8,21 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Torrero6628/CERCOYA-APP.git"
+    "url": "git+https://github.com/Torrero6628/taxiya-app.git"
   },
-  "keywords": ["taxiya-app", "taxiya.es", "taxi", "vtc", "espana", "movilidad"],
+  "keywords": [
+    "taxiya-app",
+    "taxiya.es",
+    "taxi",
+    "vtc",
+    "espana",
+    "movilidad"
+  ],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/Torrero6628/CERCOYA-APP/issues"
+    "url": "https://github.com/Torrero6628/taxiya-app/issues"
   },
-  "homepage": "https://github.com/Torrero6628/CERCOYA-APP#readme"
+  "homepage": "https://github.com/Torrero6628/taxiya-app#readme"
 }
