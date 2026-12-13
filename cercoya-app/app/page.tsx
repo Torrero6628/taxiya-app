@@ -283,9 +283,14 @@ export default function Home() {
           <a href="#como-funciona" className="hover:text-[#AA151B]">{t.navHow}</a>
           <a href="#conductores" className="hover:text-[#AA151B]">{t.navDrivers}</a>
         </nav>
-        <a href="/driver" className="rounded-full border border-[#E8D9D4] bg-white px-4 py-2.5 text-sm font-bold hover:border-[#AA151B]">
-          {t.switchDriver}
-        </a>
+        <div className="flex items-center gap-2">
+          <a href="/account" className="rounded-full border border-[#AA151B] bg-white px-4 py-2.5 text-sm font-bold text-[#AA151B] hover:bg-[#FFF7E0]">
+            {language === "ru" ? "Кабинет пассажира" : language === "fr" ? "Espace passager" : language === "en" ? "Passenger account" : "Mi cuenta"}
+          </a>
+          <a href="/driver" className="rounded-full border border-[#E8D9D4] bg-white px-4 py-2.5 text-sm font-bold hover:border-[#AA151B]">
+            {t.switchDriver}
+          </a>
+        </div>
         <InstallAppButton language={language} />
       </header>
 
