@@ -1108,22 +1108,27 @@ test("Passenger authentication pages are available with Supabase configured and 
 });
 
 test("Browse-only preview keeps pages visible and disables interactive APIs", () => {
-  const previewPage = closedBetaProxy(new Request("https://taxiya.test/"));
-  assert.equal(previewPage.status, 200);
+  configureEnv();
+  try {
+    const previewPage = closedBetaProxy(new Request("https://taxiya.test/"));
+    assert.equal(previewPage.status, 200);
 
-  for (const path of ["/login", "/register"]) {
-    assert.equal(closedBetaProxy(new Request("https://taxiya.test" + path)).status, 200);
+    for (const path of ["/login", "/register"]) {
+      assert.equal(closedBetaProxy(new Request("https://taxiya.test" + path)).status, 200);
+    }
+    const disabledBetaPage = closedBetaProxy(new Request("https://taxiya.test/beta-access"));
+    assert.equal(disabledBetaPage.status, 307);
+    assert.equal(disabledBetaPage.headers.get("location"), "https://taxiya.test/");
+
+    const disabledApi = closedBetaProxy(new Request("https://taxiya.test/api/trips/book", { method: "POST" }));
+    assert.equal(disabledApi.status, 423);
+
+    const health = closedBetaProxy(new Request("https://taxiya.test/api/health"));
+    assert.equal(health.status, 200);
+
+    const stripeWebhookResponse = closedBetaProxy(new Request("https://taxiya.test/api/stripe/webhook", { method: "POST" }));
+    assert.equal(stripeWebhookResponse.status, 200);
+  } finally {
+    restoreEnv();
   }
-  const disabledBetaPage = closedBetaProxy(new Request("https://taxiya.test/beta-access"));
-  assert.equal(disabledBetaPage.status, 307);
-  assert.equal(disabledBetaPage.headers.get("location"), "https://taxiya.test/");
-
-  const disabledApi = closedBetaProxy(new Request("https://taxiya.test/api/trips/book", { method: "POST" }));
-  assert.equal(disabledApi.status, 423);
-
-  const health = closedBetaProxy(new Request("https://taxiya.test/api/health"));
-  assert.equal(health.status, 200);
-
-  const stripeWebhookResponse = closedBetaProxy(new Request("https://taxiya.test/api/stripe/webhook", { method: "POST" }));
-  assert.equal(stripeWebhookResponse.status, 200);
 });
