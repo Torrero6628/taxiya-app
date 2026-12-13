@@ -1,5 +1,10 @@
-const CACHE_NAME = "taxiya-shell-v3";
-const APP_SHELL = ["/manifest.webmanifest", "/taxiya-icon-192.svg", "/taxiya-icon-512.svg"];
+const CACHE_NAME = "taxiya-shell-v4";
+const APP_SHELL = [
+  "/manifest.webmanifest",
+  "/apple-touch-icon.png",
+  "/taxiya-icon-192.png",
+  "/taxiya-icon-512.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
