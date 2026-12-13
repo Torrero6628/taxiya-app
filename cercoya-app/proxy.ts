@@ -14,21 +14,39 @@ const DISABLED_ACCOUNT_PAGES = new Set([
 export function proxy(request: Request) {
   const url = new URL(request.url);
   const path = url.pathname;
+  const supabaseConfigured = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
+  const stripeTestConfigured = Boolean(
+    process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")
+  );
 
-  // Preview pages are viewable, but account creation and sign-in stay unavailable.
+  // Account pages are available only when Supabase Auth is configured.
+  // This does not enable ride booking or any other interactive API.
   if (DISABLED_ACCOUNT_PAGES.has(path)) {
+    if ((path === "/login" || path === "/register") && supabaseConfigured) {
+      return NextResponse.next();
+    }
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  // Keep external payment/device callbacks reachable, but disable app APIs
-  // so visitors cannot register, sign in, book trips, or trigger payments.
+  // The passenger card-setup endpoint is the only interactive API exposed
+  // in preview, and only when a Stripe test secret is configured. The route
+  // independently validates the Supabase user and passenger role.
+  if (path === "/api/stripe/setup-card" && request.method === "POST" && stripeTestConfigured) {
+    return NextResponse.next();
+  }
+
+  // Keep external payment/device callbacks reachable, but disable all other
+  // app APIs so preview visitors cannot book trips or trigger live operations.
   if (path.startsWith("/api/") && !WEBHOOK_PATHS.has(path)) {
     if (path === "/api/health" && request.method === "GET") {
       return NextResponse.next();
     }
 
     return NextResponse.json(
-      { error: "TAXIYA is currently in private preview. Interactive features are disabled." },
+      { error: "TAXIYA is currently in private preview. This interactive feature is disabled." },
       {
         status: 423,
         headers: { "Cache-Control": "no-store" },
