@@ -95,7 +95,7 @@ export default function AccountPage() {
     if (full_name.length < 2 || full_name.length > 100 || phone.length > 30 || !city || city.length > 100) { setMessage(t.saveError); return; }
     setSaving(true); setMessage("");
     try {
-      await request("/rest/v1/profiles?id=eq." + encodeURIComponent(profile.id), { method:"PATCH", headers:{Prefer:"return=representation"}, body:JSON.stringify({full_name,phone:phone || null,city,updated_at:new Date().toISOString()}) });
+      await request("/rest/v1/profiles?id=eq." + encodeURIComponent(profile.id), { method:"PATCH", headers:{Prefer:"return=representation"}, body:JSON.stringify({full_name,phone:phone || null,city}) });
       setProfile({...profile,full_name,phone:phone || null,city});
       setMessage(t.saved);
     } catch (error) { setMessage(error instanceof Error ? error.message : t.saveError); }
