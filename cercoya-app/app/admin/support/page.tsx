@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 type RequestRow = {
@@ -50,7 +50,7 @@ export default function AdminSupportPage() {
     return () => { active = false; };
   }, []);
 
-  async function saveResponse(event: React.FormEvent<HTMLFormElement>, row: RequestRow) {
+  async function saveResponse(event: FormEvent<HTMLFormElement>, row: RequestRow) {
     event.preventDefault();
     if (!token || busy) return;
     const data = new FormData(event.currentTarget);
