@@ -12,7 +12,20 @@ type BookingInput = {
   pickup_latitude?: number;
   pickup_longitude?: number;
   quote_token?: string;
+  selection_token?: string;
   request_id?: string;
+};
+
+type ServiceSelectionPayload = {
+  selection_id: string;
+  passenger_id: string;
+  service_type: "vtc";
+  pickup_address: string;
+  destination_address: string;
+  pickup_province: string;
+  pickup_latitude: number;
+  pickup_longitude: number;
+  expires_at: number;
 };
 
 type QuotePayload = {
@@ -43,9 +56,28 @@ function sign(value: string, secret: string) {
   return createHmac("sha256", secret).update(value).digest("base64url");
 }
 
-function makeToken(payload: QuotePayload, secret: string) {
+function makeToken(payload: object, secret: string) {
   const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return encoded + "." + sign(encoded, secret);
+}
+
+function readSelectionToken(token: string, secret: string): ServiceSelectionPayload | null {
+  const [encoded, signature, extra] = token.split(".");
+  if (!encoded || !signature || extra) return null;
+  const expected = Buffer.from(sign(encoded, secret));
+  const supplied = Buffer.from(signature);
+  if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as ServiceSelectionPayload;
+    if (payload.service_type !== "vtc" || !payload.selection_id || !payload.passenger_id ||
+        typeof payload.pickup_address !== "string" || typeof payload.destination_address !== "string" ||
+        typeof payload.pickup_province !== "string" ||
+        !validCoordinates(payload.pickup_latitude, payload.pickup_longitude) ||
+        payload.expires_at < Math.floor(Date.now() / 1000)) return null;
+    return payload;
+  } catch {
+    return null;
+  }
 }
 
 function readToken(token: string, secret: string): QuotePayload | null {
@@ -265,28 +297,7 @@ export async function POST(request: Request) {
     const body = await request.json() as BookingInput;
     const action = body.action;
     if (action === "taxi_create") {
-      if (typeof body.request_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.request_id) ||
-          body.service_type !== "taxi" ||
-          typeof body.pickup_address !== "string" || !body.pickup_address.trim() || body.pickup_address.length > 300 ||
-          typeof body.destination_address !== "string" || !body.destination_address.trim() || body.destination_address.length > 300 ||
-          typeof body.pickup_province !== "string" || !provinces.has(body.pickup_province) ||
-          !validCoordinates(body.pickup_latitude, body.pickup_longitude)) {
-        return fail("Check the pickup, destination, province and GPS position.", 400);
-      }
-      const provinceCheck = await verifyPickupProvince(body.pickup_latitude!, body.pickup_longitude!, body.pickup_province);
-      if (!provinceCheck.ok) return fail(provinceCheck.error, provinceCheck.status);
-      const trip = await insertTrip(passenger.supabaseUrl, passenger.serviceKey, {
-        id: body.request_id,
-        passenger_id: passenger.userId,
-        service_type: "taxi",
-        pickup_address: body.pickup_address.trim(),
-        destination_address: body.destination_address.trim(),
-        pickup_province: body.pickup_province,
-        pickup_latitude: body.pickup_latitude,
-        pickup_longitude: body.pickup_longitude,
-      }, true);
-      if (!trip?.id) return fail("Taxi request could not be created.", 502);
-      return NextResponse.json({ trip_id: trip.id, created: true });
+      return fail("Taxi and VTC are selected automatically by TAXIYA. Submit the route without choosing a service.", 400);
     }
 
     const signingSecret = process.env.TAXIYA_QUOTE_SIGNING_SECRET;
@@ -351,10 +362,21 @@ export async function POST(request: Request) {
       }
 
       const authorization = request.headers.get("authorization") || "";
+      const selectionToken = makeToken({
+        selection_id: randomUUID(),
+        passenger_id: passenger.userId,
+        service_type: "vtc",
+        pickup_address: body.pickup_address.trim(),
+        destination_address: body.destination_address.trim(),
+        pickup_province: body.pickup_province,
+        pickup_latitude: body.pickup_latitude!,
+        pickup_longitude: body.pickup_longitude!,
+        expires_at: Math.floor(Date.now() / 1000) + 120,
+      } satisfies ServiceSelectionPayload, signingSecret!);
       const quoteResponse = await POST(new Request(request.url, {
         method: "POST",
         headers: { authorization, "content-type": "application/json" },
-        body: JSON.stringify({ ...body, action: "quote", service_type: "vtc" }),
+        body: JSON.stringify({ ...body, action: "quote", service_type: "vtc", selection_token: selectionToken }),
       }));
       const quoteResult = await quoteResponse.json().catch(() => ({})) as Record<string, unknown>;
       if (!quoteResponse.ok) {
@@ -365,6 +387,19 @@ export async function POST(request: Request) {
 
     if (action === "quote") {
       if (!signingSecret || signingSecret.length < 32) return fail("Secure VTC quotes are not configured.", 503);
+      if (!signingSecret || signingSecret.length < 32) return fail("Secure VTC quotes are not configured.", 503);
+      const selection = typeof body.selection_token === "string"
+        ? readSelectionToken(body.selection_token, signingSecret)
+        : null;
+      if (!selection || selection.passenger_id !== passenger.userId ||
+          body.service_type !== "vtc" ||
+          body.pickup_address !== selection.pickup_address ||
+          body.destination_address !== selection.destination_address ||
+          body.pickup_province !== selection.pickup_province ||
+          body.pickup_latitude !== selection.pickup_latitude ||
+          body.pickup_longitude !== selection.pickup_longitude) {
+        return fail("TAXIYA must select the service automatically before a VTC quote can be requested.", 409);
+      }
       if (body.service_type !== "vtc" ||
           typeof body.pickup_address !== "string" || !body.pickup_address.trim() || body.pickup_address.length > 300 ||
           typeof body.destination_address !== "string" || !body.destination_address.trim() || body.destination_address.length > 300 ||
