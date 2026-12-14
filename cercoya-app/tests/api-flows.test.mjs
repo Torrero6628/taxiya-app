@@ -528,7 +528,39 @@ test("Driver document upload rejects a spoofed PDF before storage", async () => 
     const form = new FormData();
     form.set("vehicle_id", vehicleId);
     form.set("document_type", "taxi_license");
+    form.set("numero_autorizacion", "VTC-12345");
+    form.set("organismo_emisor", "Generalitat Valenciana");
+    form.set("municipio", "Valencia");
+    form.set("provincia", "Valencia");
+    form.set("comunidad_autonoma", "Comunitat Valenciana");
+    form.set("fecha_expedicion", "2025-01-15");
     form.set("file", new File([new Uint8Array([0x00, 0x01, 0x02])], "permit.pdf", { type: "application/pdf" }));
+    const response = await uploadDriverDocument(new Request("https://taxiya.test/api/driver/documents", {
+      method: "POST", headers: { authorization: "Bearer driver-token" }, body: form,
+    }));
+    assert.equal(response.status, 400);
+    assert.equal(storageCalled, false);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Taxi/VTC permit upload requires the official Spanish transcription before storage", async () => {
+  configureEnv();
+  let storageCalled = false;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: driverId });
+    if (url.includes("/rest/v1/profiles?select=role")) return json([{ role: "driver" }]);
+    if (url.includes("/rest/v1/vehicles?select=id,service_type,verification_status")) return json([{ id: vehicleId, service_type: "taxi" }]);
+    if (url.includes("/storage/v1/object/")) storageCalled = true;
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const form = new FormData();
+    form.set("vehicle_id", vehicleId);
+    form.set("document_type", "taxi_license");
+    form.set("file", new File(["%PDF-1.4 TAXIYA"], "permit.pdf", { type: "application/pdf" }));
     const response = await uploadDriverDocument(new Request("https://taxiya.test/api/driver/documents", {
       method: "POST", headers: { authorization: "Bearer driver-token" }, body: form,
     }));
@@ -570,18 +602,33 @@ test("Driver document upload disables the vehicle before writing its review reco
       assert.equal(record.review_status, "pending");
       return json([{ id: "66666666-6666-4666-8666-666666666666", review_status: "pending" }], 201);
     }
+    if (url.includes("/rest/v1/vehicle_authorizations?on_conflict=vehicle_id") && init.method === "POST") {
+      calls.push("authorization-record");
+      const record = JSON.parse(init.body);
+      assert.equal(record.numero_autorizacion, "VTC-12345");
+      assert.equal(record.organismo_emisor, "Generalitat Valenciana");
+      assert.equal(record.service_type, "taxi");
+      assert.equal(record.review_status, "pending");
+      return json([{ id: "77777777-7777-4777-8777-777777777777" }], 201);
+    }
     throw new Error("Unexpected request: " + url);
   };
   try {
     const form = new FormData();
     form.set("vehicle_id", vehicleId);
     form.set("document_type", "taxi_license");
+    form.set("numero_autorizacion", "VTC-12345");
+    form.set("organismo_emisor", "Generalitat Valenciana");
+    form.set("municipio", "Valencia");
+    form.set("provincia", "Valencia");
+    form.set("comunidad_autonoma", "Comunitat Valenciana");
+    form.set("fecha_expedicion", "2025-01-15");
     form.set("file", new File(["%PDF-1.4 TAXIYA"], "permit.pdf", { type: "application/pdf" }));
     const response = await uploadDriverDocument(new Request("https://taxiya.test/api/driver/documents", {
       method: "POST", headers: { authorization: "Bearer driver-token" }, body: form,
     }));
     assert.equal(response.status, 201);
-    assert.deepEqual(calls, ["storage-upload", "vehicle-deactivated", "document-record"]);
+    assert.deepEqual(calls, ["storage-upload", "vehicle-deactivated", "document-record", "authorization-record"]);
   } finally {
     restoreEnv();
   }
