@@ -131,6 +131,18 @@ begin
     raise exception 'Driver GPS update RPC is missing';
   end if;
 
+  if position('p_latitude < 27' in pg_get_functiondef('public.update_driver_trip_location(uuid,double precision,double precision)'::regprocedure)) = 0
+     or position('p_latitude > 44.5' in pg_get_functiondef('public.update_driver_trip_location(uuid,double precision,double precision)'::regprocedure)) = 0
+     or position('p_longitude < -19' in pg_get_functiondef('public.update_driver_trip_location(uuid,double precision,double precision)'::regprocedure)) = 0
+     or position('p_longitude > 5.5' in pg_get_functiondef('public.update_driver_trip_location(uuid,double precision,double precision)'::regprocedure)) = 0 then
+    raise exception 'Trip GPS RPC still excludes Spanish islands or enclaves';
+  end if;
+
+  if position('not between 27 and 44.5' in pg_get_functiondef('public.update_my_vehicle_location(uuid,double precision,double precision)'::regprocedure)) = 0
+     or position('not between -19 and 5.5' in pg_get_functiondef('public.update_my_vehicle_location(uuid,double precision,double precision)'::regprocedure)) = 0 then
+    raise exception 'Vehicle GPS RPC still excludes Spanish islands or enclaves';
+  end if;
+
   if not exists (
     select 1 from pg_proc
     where oid = to_regprocedure('public.find_nearest_available_drivers(uuid,integer,integer)')
