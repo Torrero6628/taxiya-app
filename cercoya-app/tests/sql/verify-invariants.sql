@@ -140,7 +140,7 @@ begin
     where conrelid = 'public.vehicles'::regclass
       and conname = 'vehicles_local_compliance_required_check'
       and convalidated
-      and pg_get_constraintdef(oid) like '%official_authorization_verified%'
+      and pg_get_constraintdef(oid) like '%local_compliance_verified%'
   ) then
     raise exception 'Vehicle approval must require official authorization verification';
   end if;
