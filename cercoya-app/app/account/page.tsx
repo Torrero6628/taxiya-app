@@ -41,6 +41,7 @@ export default function AccountPage() {
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const [cardBusy, setCardBusy] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [message, setMessage] = useState("");
   const [session, setSession] = useState<Session | null>(null);
 
@@ -183,9 +184,26 @@ export default function AccountPage() {
     } catch (error) { setMessage(error instanceof Error ? error.message : t.placeError); }
   }
 
-  function signOut() {
-    localStorage.removeItem("taxiya_session");
-    router.replace("/");
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (url && key && session?.access_token) {
+        await fetch(url + "/auth/v1/logout", {
+          method: "POST",
+          headers: { apikey: key, Authorization: "Bearer " + session.access_token },
+          cache: "no-store",
+        });
+      }
+    } catch {
+      // Always clear the local session even if the network is unavailable.
+    } finally {
+      localStorage.removeItem("taxiya_session");
+      setSession(null);
+      router.replace("/");
+    }
   }
 
   return (
@@ -252,7 +270,7 @@ export default function AccountPage() {
                 </section>}
               </div>
             </div>
-            <div className="mt-6 flex justify-end"><button type="button" onClick={signOut} className="rounded-xl border border-[#E5E5E5] bg-white px-5 py-3 text-sm font-bold text-[#AA151B]">{t.logout}</button></div>
+            <div className="mt-6 flex justify-end"><button type="button" onClick={() => void signOut()} disabled={signingOut} className="rounded-xl border border-[#E5E5E5] bg-white px-5 py-3 text-sm font-bold text-[#AA151B] disabled:opacity-60">{signingOut ? "…" : t.logout}</button></div>
           </>
         )}
         {message && profile && <p role="status" className="mt-4 rounded-xl bg-[#FFF1D6] p-4 text-sm">{message}</p>}
