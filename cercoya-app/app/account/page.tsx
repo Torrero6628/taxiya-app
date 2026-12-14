@@ -45,7 +45,7 @@ export default function AccountPage() {
   const [message, setMessage] = useState("");
   const [session, setSession] = useState<Session | null>(null);
 
-  const request = useCallback(async (path: string, init: RequestInit = {}) => {
+  const request = useCallback(async (path: string, init: RequestInit = {}, failureMessage = t.error) => {
     if (!session) throw new Error(t.error);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -55,9 +55,9 @@ export default function AccountPage() {
       headers: { apikey: key, Authorization: "Bearer " + session.access_token, ...(init.body ? { "Content-Type":"application/json" } : {}), ...init.headers },
       cache: "no-store",
     });
-    if (!response.ok) throw new Error(t.saveError);
+    if (!response.ok) throw new Error(failureMessage);
     return response;
-  }, [session, t.error, t.saveError]);
+  }, [session, t.error]);
 
   const loadProfile = useCallback(async () => {
     try {
@@ -132,7 +132,7 @@ export default function AccountPage() {
     if (full_name.length < 2 || full_name.length > 100 || phone.length > 30 || !city || city.length > 100) { setMessage(t.saveError); return; }
     setSaving(true); setMessage("");
     try {
-      await request("/rest/v1/profiles?id=eq." + encodeURIComponent(profile.id), { method:"PATCH", headers:{Prefer:"return=representation"}, body:JSON.stringify({full_name,phone:phone || null,city}) });
+      await request("/rest/v1/profiles?id=eq." + encodeURIComponent(profile.id), { method:"PATCH", headers:{Prefer:"return=representation"}, body:JSON.stringify({full_name,phone:phone || null,city}) }, t.saveError);
       setProfile({...profile,full_name,phone:phone || null,city});
       setMessage(t.saved);
     } catch (error) { setMessage(error instanceof Error ? error.message : t.saveError); }
@@ -149,7 +149,7 @@ export default function AccountPage() {
     if (!label || label.length > 40 || !address || address.length > 250) { setMessage(t.placeError); return; }
     setAdding(true); setMessage("");
     try {
-      const response = await request("/rest/v1/passenger_saved_places", { method:"POST", headers:{Prefer:"return=representation"}, body:JSON.stringify({label,address}) });
+      const response = await request("/rest/v1/passenger_saved_places", { method:"POST", headers:{Prefer:"return=representation"}, body:JSON.stringify({label,address}) }, t.placeError);
       const created = await response.json() as SavedPlace[];
       if (created[0]) setPlaces((current) => [created[0],...current]);
       form.reset();
@@ -179,7 +179,7 @@ export default function AccountPage() {
 
   async function deletePlace(id: string) {
     try {
-      await request("/rest/v1/passenger_saved_places?id=eq." + encodeURIComponent(id), { method:"DELETE" });
+      await request("/rest/v1/passenger_saved_places?id=eq." + encodeURIComponent(id), { method:"DELETE" }, t.placeError);
       setPlaces((current) => current.filter((place) => place.id !== id));
     } catch (error) { setMessage(error instanceof Error ? error.message : t.placeError); }
   }
