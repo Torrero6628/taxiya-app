@@ -4,7 +4,7 @@
 
 ## 1. Launch scope and transport categories
 
-Initial technical coverage: Madrid; Barcelona, Girona, Lleida, Tarragona; Alicante, Castellón, Valencia; Almería, Cádiz, Córdoba, Granada, Huelva, Jaén, Málaga and Sevilla.
+Technical map coverage target: all 50 Spanish provinces plus Ceuta and Melilla (52 territories). Operational activation remains blocked in each municipality/territory until the local regulatory and document review is approved.
 
 Taxi and VTC are separate regulated service types. A platform-wide 16-province list is not, by itself, proof that a particular driver, vehicle, licence or journey is authorised in every municipality.
 
@@ -62,12 +62,12 @@ A Spanish transport lawyer must review:
 - Who is the contracting transport provider and who issues invoices/receipts.
 - Fare display, fare source, taximeter use and regulated taxi tariffs.
 - VTC pre-contract, journey records, vehicle/driver disclosure and local operating restrictions.
-- Platform fee: 10% of the completed journey, driver payout: 90%, including treatment of VAT/taxes and refunds.
+- Platform fee: 5% of the completed journey, driver payout: 95%, including treatment of VAT/taxes and refunds.
 - Cancellation fee, refund policy, disputes, chargebacks and consumer rights.
 - Driver onboarding, self-employed/employment status and social-security requirements.
 - Insurance, liability, complaints, accessibility and safety obligations.
 
-The 10% split is a platform calculation, not a determination of tax treatment or the legal identity of the transport supplier.\n\nThe current cancellation code requests a EUR 5 fee when a passenger cancels after a driver has accepted or is on the way. This fee must be expressly approved by the business owner and Spanish counsel, disclosed before booking and configured in the terms. The production health gate remains blocked until `TAXIYA_CANCELLATION_FEE_APPROVED=true`.
+The 5% split is a platform calculation, not a determination of tax treatment or the legal identity of the transport supplier.\n\nThe current cancellation code requests a EUR 5 fee when a passenger cancels after a driver has accepted or is on the way. This fee must be expressly approved by the business owner and Spanish counsel, disclosed before booking and configured in the terms. The production health gate remains blocked until `TAXIYA_CANCELLATION_FEE_APPROVED=true`.
 
 ## 6. Authoritative review sources
 
