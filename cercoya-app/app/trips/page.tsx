@@ -6,7 +6,7 @@ import Link from "next/link";
 import SpainMap from "../components/SpainMap";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Trip = {
   id: string;
@@ -23,10 +23,10 @@ type Trip = {
 };
 
 const words = {
-  es: { title: "Mis viajes", subtitle: "Consulta tus solicitudes y su estado.", back: "Volver", refresh: "Actualizar", loading: "Cargando viajes…", empty: "Todavía no tienes viajes solicitados.", login: "Inicia sesión para consultar tus viajes.", error: "No se pudieron cargar los viajes. Comprueba tu conexión e inténtalo de nuevo.", requested: "Buscando conductor", cancel: "Cancelar solicitud", cancelling: "Cancelando…", cancelError: "No se pudo cancelar. El conductor puede haber aceptado ya.", cancelFee: "Si el conductor ya aceptó, se cobrarán 5 € por cancelación.", feeCharged: "Viaje cancelado. Se han cobrado 5 € de gastos de cancelación.", accepted: "Viaje aceptado", driver_arriving: "Conductor en camino", in_progress: "En curso", completed: "Completado", cancelled: "Cancelado", taxi: "Taxi", vtc: "VTC", driverLocation: "Ubicación del conductor", openMap: "Ver en el mapa", gpsPending: "Esperando la ubicación GPS del conductor…", fare: "Importe final", pay: "Pagar viaje", paying: "Abriendo pago…", paid: "Pagado", paymentError: "No se pudo iniciar el pago. Inténtalo de nuevo." },
-  en: { title: "My rides", subtitle: "View your ride requests and their status.", back: "Back", refresh: "Refresh", loading: "Loading rides…", empty: "You haven't requested any rides yet.", login: "Sign in to view your rides.", error: "Could not load rides. Check your connection and try again.", requested: "Finding a driver", cancel: "Cancel request", cancelling: "Cancelling…", cancelError: "Could not cancel. The driver may have accepted already.", cancelFee: "If the driver has accepted, a €5 cancellation fee will be charged.", feeCharged: "Ride cancelled. The €5 cancellation fee has been charged.", accepted: "Ride accepted", driver_arriving: "Driver on the way", in_progress: "In progress", completed: "Completed", cancelled: "Cancelled", taxi: "Taxi", vtc: "VTC", driverLocation: "Driver location", openMap: "View on map", gpsPending: "Waiting for the driver GPS location…", fare: "Final fare", pay: "Pay for ride", paying: "Opening payment…", paid: "Paid", paymentError: "Could not start payment. Please try again." },
-  ru: { title: "Мои поездки", subtitle: "Здесь отображаются ваши заявки и их статус.", back: "На главную", refresh: "Обновить", loading: "Загружаем поездки…", empty: "У вас пока нет заказанных поездок.", login: "Войдите, чтобы посмотреть свои поездки.", error: "Не удалось загрузить поездки. Проверьте соединение и попробуйте ещё раз.", requested: "Ищем водителя", cancel: "Отменить заказ", cancelling: "Отменяем…", cancelError: "Не удалось отменить. Возможно, водитель уже принял заказ.", cancelFee: "Если водитель уже принял заказ, при отмене спишется 5 €.", feeCharged: "Заказ отменён. Списано 5 € за отмену.", accepted: "Поездка принята", driver_arriving: "Водитель едет к вам", in_progress: "В пути", completed: "Завершена", cancelled: "Отменена", taxi: "Такси", vtc: "VTC", driverLocation: "Местоположение водителя", openMap: "Открыть карту", gpsPending: "Ожидаем GPS-координаты водителя…", fare: "Итоговая стоимость", pay: "Оплатить поездку", paying: "Открываем оплату…", paid: "Оплачено", paymentError: "Не удалось начать оплату. Попробуйте ещё раз." },
-  fr: { title: "Mes trajets", subtitle: "Consultez vos demandes et leur statut.", back: "Retour", refresh: "Actualiser", loading: "Chargement…", empty: "Vous n'avez pas encore demandé de trajet.", login: "Connectez-vous pour consulter vos trajets.", error: "Impossible de charger les trajets. Vérifiez votre connexion et réessayez.", requested: "Recherche d'un chauffeur", cancel: "Annuler la demande", cancelling: "Annulation…", cancelError: "Impossible d’annuler. Le chauffeur a peut-être déjà accepté.", cancelFee: "Si le chauffeur a accepté, des frais d’annulation de 5 € seront facturés.", feeCharged: "Trajet annulé. Les frais d’annulation de 5 € ont été facturés.", accepted: "Trajet accepté", driver_arriving: "Chauffeur en route", in_progress: "En cours", completed: "Terminé", cancelled: "Annulé", taxi: "Taxi", vtc: "VTC", driverLocation: "Position du chauffeur", openMap: "Voir sur la carte", gpsPending: "En attente de la position GPS du chauffeur…", fare: "Montant final", pay: "Payer le trajet", paying: "Ouverture du paiement…", paid: "Payé", paymentError: "Impossible de démarrer le paiement. Réessayez." },
+  es: { title: "Mis viajes", subtitle: "Consulta tus solicitudes y su estado.", back: "Volver", refresh: "Actualizar", loading: "Cargando viajes…", empty: "Todavía no tienes viajes solicitados.", login: "Inicia sesión para consultar tus viajes.", error: "No se pudieron cargar los viajes. Comprueba tu conexión e inténtalo de nuevo.", requested: "Buscando conductor", cancel: "Cancelar solicitud", cancelling: "Cancelando…", cancelError: "No se pudo cancelar. El conductor puede haber aceptado ya.", cancelFee: "Si el conductor ya aceptó, se cobrarán 5 € por cancelación.", feeCharged: "Viaje cancelado. Se han cobrado 5 € de gastos de cancelación.", accepted: "Viaje aceptado", driver_arriving: "Conductor en camino", in_progress: "En curso", completed: "Completado", cancelled: "Cancelado", taxi: "Taxi", vtc: "VTC", driverLocation: "Ubicación del conductor", openMap: "Ver en el mapa", gpsPending: "Esperando la ubicación GPS del conductor…", fare: "Importe final", pay: "Pagar viaje", paying: "Abriendo pago…", paid: "Pagado", paymentError: "No se pudo iniciar el pago. Inténtalo de nuevo.", rateTitle: "Valora al conductor", rateHint: "Tu opinión ayuda a mejorar el servicio.", stars: "Puntuación", comment: "Comentario (opcional)", submitRating: "Enviar valoración", ratingSaving: "Enviando…", ratingSaved: "Gracias por valorar tu viaje.", alreadyRated: "Ya has valorado este viaje.", ratingError: "No se pudo enviar la valoración. Inténtalo de nuevo." },
+  en: { title: "My rides", subtitle: "View your ride requests and their status.", back: "Back", refresh: "Refresh", loading: "Loading rides…", empty: "You haven't requested any rides yet.", login: "Sign in to view your rides.", error: "Could not load rides. Check your connection and try again.", requested: "Finding a driver", cancel: "Cancel request", cancelling: "Cancelling…", cancelError: "Could not cancel. The driver may have accepted already.", cancelFee: "If the driver has accepted, a €5 cancellation fee will be charged.", feeCharged: "Ride cancelled. The €5 cancellation fee has been charged.", accepted: "Ride accepted", driver_arriving: "Driver on the way", in_progress: "In progress", completed: "Completed", cancelled: "Cancelled", taxi: "Taxi", vtc: "VTC", driverLocation: "Driver location", openMap: "View on map", gpsPending: "Waiting for the driver GPS location…", fare: "Final fare", pay: "Pay for ride", paying: "Opening payment…", paid: "Paid", paymentError: "Could not start payment. Please try again.", rateTitle: "Rate your driver", rateHint: "Your feedback helps improve the service.", stars: "Rating", comment: "Comment (optional)", submitRating: "Submit rating", ratingSaving: "Sending…", ratingSaved: "Thank you for rating your ride.", alreadyRated: "You have already rated this ride.", ratingError: "Could not submit your rating. Please try again." },
+  ru: { title: "Мои поездки", subtitle: "Здесь отображаются ваши заявки и их статус.", back: "На главную", refresh: "Обновить", loading: "Загружаем поездки…", empty: "У вас пока нет заказанных поездок.", login: "Войдите, чтобы посмотреть свои поездки.", error: "Не удалось загрузить поездки. Проверьте соединение и попробуйте ещё раз.", requested: "Ищем водителя", cancel: "Отменить заказ", cancelling: "Отменяем…", cancelError: "Не удалось отменить. Возможно, водитель уже принял заказ.", cancelFee: "Если водитель уже принял заказ, при отмене спишется 5 €.", feeCharged: "Заказ отменён. Списано 5 € за отмену.", accepted: "Поездка принята", driver_arriving: "Водитель едет к вам", in_progress: "В пути", completed: "Завершена", cancelled: "Отменена", taxi: "Такси", vtc: "VTC", driverLocation: "Местоположение водителя", openMap: "Открыть карту", gpsPending: "Ожидаем GPS-координаты водителя…", fare: "Итоговая стоимость", pay: "Оплатить поездку", paying: "Открываем оплату…", paid: "Оплачено", paymentError: "Не удалось начать оплату. Попробуйте ещё раз.", rateTitle: "Оценить водителя", rateHint: "Ваша оценка помогает улучшать сервис.", stars: "Оценка", comment: "Комментарий (необязательно)", submitRating: "Отправить оценку", ratingSaving: "Отправляем…", ratingSaved: "Спасибо за оценку поездки.", alreadyRated: "Вы уже оценили эту поездку.", ratingError: "Не удалось отправить оценку. Попробуйте ещё раз." },
+  fr: { title: "Mes trajets", subtitle: "Consultez vos demandes et leur statut.", back: "Retour", refresh: "Actualiser", loading: "Chargement…", empty: "Vous n'avez pas encore demandé de trajet.", login: "Connectez-vous pour consulter vos trajets.", error: "Impossible de charger les trajets. Vérifiez votre connexion et réessayez.", requested: "Recherche d'un chauffeur", cancel: "Annuler la demande", cancelling: "Annulation…", cancelError: "Impossible d’annuler. Le chauffeur a peut-être déjà accepté.", cancelFee: "Si le chauffeur a accepté, des frais d’annulation de 5 € seront facturés.", feeCharged: "Trajet annulé. Les frais d’annulation de 5 € ont été facturés.", accepted: "Trajet accepté", driver_arriving: "Chauffeur en route", in_progress: "En cours", completed: "Terminé", cancelled: "Annulé", taxi: "Taxi", vtc: "VTC", driverLocation: "Position du chauffeur", openMap: "Voir sur la carte", gpsPending: "En attente de la position GPS du chauffeur…", fare: "Montant final", pay: "Payer le trajet", paying: "Ouverture du paiement…", paid: "Payé", paymentError: "Impossible de démarrer le paiement. Réessayez.", rateTitle: "Évaluer le chauffeur", rateHint: "Votre avis nous aide à améliorer le service.", stars: "Note", comment: "Commentaire (facultatif)", submitRating: "Envoyer l’avis", ratingSaving: "Envoi…", ratingSaved: "Merci d’avoir évalué votre trajet.", alreadyRated: "Vous avez déjà évalué ce trajet.", ratingError: "Impossible d’envoyer votre avis. Réessayez." },
 } as const;
 
 type Language = keyof typeof words;
@@ -37,7 +37,7 @@ export default function TripsPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [paymentBusy, setPaymentBusy] = useState<string | null>(null);
-  const [cancelBusy, setCancelBusy] = useState<string | null>(null);
+  const [cancelBusy, setCancelBusy] = useState<string | null>(null);\n  const [ratedTrips, setRatedTrips] = useState<Set<string>>(() => new Set());\n  const [ratingBusy, setRatingBusy] = useState<string | null>(null);\n  const [ratingNotice, setRatingNotice] = useState<Record<string, string>>({});
   const t = words[language];
   const cancellationFeeEnabled = process.env.NEXT_PUBLIC_CANCELLATION_FEE_ENABLED === "true";
 
@@ -63,20 +63,23 @@ export default function TripsPage() {
       if (!response.ok) throw new Error(t.error);
       const loadedTrips = await response.json() as Trip[];
       if (loadedTrips.length > 0) {
-        const paymentQuery = new URLSearchParams({
-          select: "trip_id,payment_status",
-          passenger_id: "eq." + session.user_id,
-          trip_id: "in.(" + loadedTrips.map((trip) => trip.id).join(",") + ")",
-        });
-        const paymentResponse = await fetch(url + "/rest/v1/trip_payments?" + paymentQuery.toString(), {
-          headers: { apikey: key, Authorization: "Bearer " + session.access_token },
-          cache: "no-store",
-        });
-        if (!paymentResponse.ok) throw new Error(t.error);
+        const tripIds = "in.(" + loadedTrips.map((trip) => trip.id).join(",") + ")";
+        const [paymentResponse, ratingResponse] = await Promise.all([
+          fetch(url + "/rest/v1/trip_payments?" + new URLSearchParams({
+            select: "trip_id,payment_status", passenger_id: "eq." + session.user_id, trip_id: tripIds,
+          }).toString(), { headers: { apikey: key, Authorization: "Bearer " + session.access_token }, cache: "no-store" }),
+          fetch(url + "/rest/v1/trip_ratings?" + new URLSearchParams({
+            select: "trip_id,stars", passenger_id: "eq." + session.user_id, trip_id: tripIds,
+          }).toString(), { headers: { apikey: key, Authorization: "Bearer " + session.access_token }, cache: "no-store" }),
+        ]);
+        if (!paymentResponse.ok || !ratingResponse.ok) throw new Error(t.error);
         const payments = await paymentResponse.json() as Array<{ trip_id: string; payment_status: string }>;
+        const ratings = await ratingResponse.json() as Array<{ trip_id: string; stars: number }>;
         const paymentByTrip = new Map(payments.map((payment) => [payment.trip_id, payment.payment_status]));
+        setRatedTrips(new Set(ratings.map((rating) => rating.trip_id)));
         setTrips(loadedTrips.map((trip) => ({ ...trip, payment_status: paymentByTrip.get(trip.id) || null })));
       } else {
+        setRatedTrips(new Set());
         setTrips([]);
       }
     } catch {
@@ -125,6 +128,40 @@ export default function TripsPage() {
     } finally {
       setCancelBusy(null);
     }
+  }
+
+  async function submitRating(event: FormEvent<HTMLFormElement>, trip: Trip) {
+    event.preventDefault();
+    if (ratingBusy || ratedTrips.has(trip.id)) return;
+    const session = await getTaxiyaSession();
+    if (!session?.access_token) { setMessage(t.login); return; }
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const stars = Number(data.get("stars"));
+    const comment = String(data.get("comment") || "").trim();
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5 || comment.length > 1000) {
+      setRatingNotice((current) => ({ ...current, [trip.id]: t.ratingError }));
+      return;
+    }
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) { setRatingNotice((current) => ({ ...current, [trip.id]: t.ratingError })); return; }
+    setRatingBusy(trip.id);
+    setRatingNotice((current) => ({ ...current, [trip.id]: "" }));
+    try {
+      const response = await fetch(url + "/rest/v1/trip_ratings", {
+        method: "POST",
+        headers: { apikey: key, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ trip_id: trip.id, stars, comment: comment || null }),
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error(t.ratingError);
+      setRatedTrips((current) => new Set([...current, trip.id]));
+      setRatingNotice((current) => ({ ...current, [trip.id]: t.ratingSaved }));
+      form.reset();
+    } catch (error) {
+      setRatingNotice((current) => ({ ...current, [trip.id]: error instanceof Error ? error.message : t.ratingError }));
+    } finally { setRatingBusy(null); }
   }
 
   async function payTrip(trip: Trip) {
@@ -185,6 +222,23 @@ export default function TripsPage() {
               </div>
               <p className="mt-4 text-xs text-[#625B5B]">{new Date(trip.requested_at).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES")}</p>
               {["requested", "accepted", "driver_arriving"].includes(trip.status) && <div className="mt-4">{cancellationFeeEnabled && <p className="mb-2 text-xs leading-5 text-[#80551b]">{t.cancelFee}</p>}<div className="flex justify-end"><button type="button" disabled={cancelBusy === trip.id} onClick={() => void cancelTrip(trip)} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-50">{cancelBusy === trip.id ? t.cancelling : t.cancel}</button></div></div>}
+              {trip.status === "completed" && <div className="mt-4 rounded-xl border border-[#E5E5E5] p-4">
+                <h3 className="font-extrabold">{t.rateTitle}</h3>
+                {ratedTrips.has(trip.id) ? <p className="mt-2 text-sm text-[#26734D]">{t.alreadyRated}</p> : <form className="mt-3 space-y-3" onSubmit={(event) => void submitRating(event, trip)}>
+                  <p className="text-xs text-[#625B5B]">{t.rateHint}</p>
+                  <label className="block text-sm font-bold">{t.stars}
+                    <select name="stars" required defaultValue="5" className="mt-1 w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm">
+                      {[5,4,3,2,1].map((value) => <option key={value} value={value}>{value} / 5</option>)}
+                    </select>
+                  </label>
+                  <label className="block text-sm font-bold">{t.comment}
+                    <textarea name="comment" maxLength={1000} rows={2} className="mt-1 w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm font-normal" />
+                  </label>
+                  {ratingNotice[trip.id] && <p role="status" className="text-sm text-[#625B5B]">{ratingNotice[trip.id]}</p>}
+                  <div className="flex justify-end"><button type="submit" disabled={ratingBusy === trip.id} className="rounded-xl bg-[#AA151B] px-4 py-2.5 text-sm font-extrabold text-white disabled:opacity-60">{ratingBusy === trip.id ? t.ratingSaving : t.submitRating}</button></div>
+                </form>}
+                {ratingNotice[trip.id] && ratedTrips.has(trip.id) && <p role="status" className="mt-2 text-sm text-[#26734D]">{ratingNotice[trip.id]}</p>}
+              </div>}
               {trip.status === "completed" && trip.final_fare_cents !== null && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F1BF00] p-4">
                 <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.fare}</p><p className="mt-1 text-lg font-black">{(trip.final_fare_cents / 100).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES", { style: "currency", currency: "EUR" })}</p></div>
                 {trip.payment_status === "paid"
