@@ -147,6 +147,7 @@ test("Passenger auto-selection creates a Taxi trip only from a nearby verified o
 
 test("Passenger auto-selection returns a server-priced VTC quote when the nearest approved vehicle is VTC", async () => {
   configureEnv();
+  let inserted;
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     const auth = authAndPassengerProfile(url);
@@ -165,6 +166,10 @@ test("Passenger auto-selection returns a server-priced VTC quote when the neares
         legs: [{ endLocation: { latLng: { latitude: 40.4, longitude: -3.7 } } }],
       }] });
     }
+    if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") {
+      inserted = JSON.parse(init.body);
+      return json([{ id: inserted.id }], 201);
+    }
     throw new Error("Unexpected request: " + url);
   };
   try {
@@ -182,6 +187,13 @@ test("Passenger auto-selection returns a server-priced VTC quote when the neares
     assert.equal(quote.service_type, "vtc");
     assert.equal(quote.amount_cents, 1900);
     assert.equal(typeof quote.quote_token, "string");
+    const createdResponse = await createTrip(request("https://taxiya.test/api/trips/book", {
+      action: "create", quote_token: quote.quote_token,
+    }, { authorization: "Bearer passenger-token" }));
+    assert.equal(createdResponse.status, 200, await createdResponse.clone().text());
+    assert.equal(inserted.service_type, "vtc");
+    assert.equal(inserted.fare_source, "server_vtc_quote");
+    assert.equal(inserted.quoted_fare_cents, 1900);
   } finally {
     restoreEnv();
   }
