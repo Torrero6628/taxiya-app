@@ -132,6 +132,42 @@ export async function POST(request: Request) {
       return fail("The selected permit document does not match this vehicle's service type.", 400);
     }
 
+    const isAuthorizationDocument = documentType === "taxi_license" || documentType === "vtc_authorization";
+    const authorization = isAuthorizationDocument ? {
+      numero_autorizacion: String(form.get("numero_autorizacion") || "").trim(),
+      organismo_emisor: String(form.get("organismo_emisor") || "").trim(),
+      municipio: String(form.get("municipio") || "").trim(),
+      provincia: String(form.get("provincia") || "").trim(),
+      comunidad_autonoma: String(form.get("comunidad_autonoma") || "").trim(),
+      fecha_expedicion: String(form.get("fecha_expedicion") || "").trim(),
+      fecha_caducidad: String(form.get("fecha_caducidad") || "").trim(),
+    } : null;
+    if (authorization) {
+      const fields = [
+        authorization.numero_autorizacion, authorization.organismo_emisor,
+        authorization.municipio, authorization.provincia, authorization.comunidad_autonoma,
+      ];
+      if (fields.some((value) => !value) ||
+          authorization.numero_autorizacion.length > 160 ||
+          authorization.organismo_emisor.length > 200 ||
+          authorization.municipio.length > 120 ||
+          authorization.provincia.length > 120 ||
+          authorization.comunidad_autonoma.length > 120 ||
+          !/^\\d{4}-\\d{2}-\\d{2}$/.test(authorization.fecha_expedicion) ||
+          (authorization.fecha_caducidad && !/^\\d{4}-\\d{2}-\\d{2}$/.test(authorization.fecha_caducidad))) {
+        return fail("Complete todos los campos de la autorización en español, tal como aparecen en el documento oficial.", 400);
+      }
+      const issuedAt = Date.parse(authorization.fecha_expedicion + "T00:00:00.000Z");
+      const expiresAt = authorization.fecha_caducidad ? Date.parse(authorization.fecha_caducidad + "T00:00:00.000Z") : null;
+      if (!Number.isFinite(issuedAt) ||
+          new Date(issuedAt).toISOString().slice(0, 10) !== authorization.fecha_expedicion ||
+          (expiresAt !== null && (!Number.isFinite(expiresAt) ||
+            new Date(expiresAt).toISOString().slice(0, 10) !== authorization.fecha_caducidad ||
+            expiresAt < issuedAt))) {
+        return fail("Compruebe las fechas de expedición y caducidad.", 400);
+      }
+    }
+
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!validFileSignature(bytes, file.type)) return fail("The file contents do not match the selected file format.", 400);
 
@@ -201,7 +237,47 @@ export async function POST(request: Request) {
     }
 
     const rows = await record.json() as Array<{ id: string; review_status: string }>;
-    return NextResponse.json({ uploaded: true, document: rows[0] || null }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    const savedDocument = rows[0];
+    if (authorization && savedDocument?.id) {
+      const authorizationResponse = await fetch(cfg.supabaseUrl + "/rest/v1/vehicle_authorizations?on_conflict=vehicle_id", {
+        method: "POST",
+        headers: {
+          apikey: cfg.serviceKey,
+          Authorization: "Bearer " + cfg.serviceKey,
+          "Content-Type": "application/json",
+          Prefer: "resolution=merge-duplicates,return=representation",
+        },
+        body: JSON.stringify({
+          vehicle_id: vehicleId,
+          owner_id: user.id,
+          document_id: savedDocument.id,
+          service_type: vehicle.service_type,
+          ...authorization,
+          fecha_caducidad: authorization.fecha_caducidad || null,
+          review_status: "pending",
+          reviewed_by: null,
+          reviewed_at: null,
+          review_notes: null,
+          updated_at: new Date().toISOString(),
+        }),
+        cache: "no-store",
+      });
+      if (!authorizationResponse.ok) {
+        await fetch(cfg.supabaseUrl + "/rest/v1/documents?id=eq." + encodeURIComponent(savedDocument.id), {
+          method: "DELETE",
+          headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey },
+          cache: "no-store",
+        }).catch(() => undefined);
+        await fetch(cfg.supabaseUrl + "/storage/v1/object/" + BUCKET, {
+          method: "DELETE",
+          headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey, "Content-Type": "application/json" },
+          body: JSON.stringify({ prefixes: [storagePath] }),
+          cache: "no-store",
+        }).catch(() => undefined);
+        return fail("No se pudieron guardar los datos de la autorización. Vuelva a intentarlo.", 502);
+      }
+    }
+    return NextResponse.json({ uploaded: true, document: savedDocument || null }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch {
     return fail("Could not process the document upload.", 500);
   }
