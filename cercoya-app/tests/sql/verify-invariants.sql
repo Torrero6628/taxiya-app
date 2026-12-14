@@ -87,6 +87,15 @@ begin
   end if;
 
   if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.vehicles'::regclass
+      and conname = 'vehicles_local_compliance_required_check'
+      and convalidated
+  ) then
+    raise exception 'Vehicle approval must require recorded local compliance verification';
+  end if;
+
+  if not exists (
     select 1 from storage.buckets
     where id = 'taxiya-driver-documents'
       and public = false
