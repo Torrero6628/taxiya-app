@@ -9,7 +9,7 @@ const copy = {
   fr: { title: "Emportez TAXIYA partout", body: "Scannez le QR code avec l’appareil photo du téléphone. TAXIYA s’ouvrira et vous pourrez l’ajouter à l’écran d’accueil.", scan: "Scannez pour ouvrir TAXIYA", install: "Puis appuyez sur « Installer TAXIYA »." },
 } as const;
 
-const TAXIYA_URL = "https://taxiya.es/";
+const TAXIYA_URL = "https://taxiya-app-wddq.vercel.app/";
 
 export default function DownloadQr({ language }: { language: Language }) {
   const t = copy[language];
