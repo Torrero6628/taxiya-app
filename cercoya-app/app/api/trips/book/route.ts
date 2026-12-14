@@ -387,7 +387,6 @@ export async function POST(request: Request) {
 
     if (action === "quote") {
       if (!signingSecret || signingSecret.length < 32) return fail("Secure VTC quotes are not configured.", 503);
-      if (!signingSecret || signingSecret.length < 32) return fail("Secure VTC quotes are not configured.", 503);
       const selection = typeof body.selection_token === "string"
         ? readSelectionToken(body.selection_token, signingSecret)
         : null;
