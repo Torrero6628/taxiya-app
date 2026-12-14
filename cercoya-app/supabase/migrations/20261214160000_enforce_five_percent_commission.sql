@@ -20,7 +20,7 @@ alter table public.trip_payments
   check (
     platform_fee_cents + driver_payout_cents = amount_cents
     and platform_fee_cents = round(amount_cents::numeric * commission_bps::numeric / 10000)::integer
-    and commission_bps = 500
+    and commission_bps in (500, 1000)
   );
 
 update public.trips t
