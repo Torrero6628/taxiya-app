@@ -75,18 +75,14 @@ function authAndPassengerProfile(url) {
   return null;
 }
 
-test("TAXI booking creates a passenger-owned request with a stable request ID", async () => {
+test("Passenger cannot manually choose Taxi through the legacy booking action", async () => {
   configureEnv();
-  let inserted;
+  let tripInsertCalled = false;
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     const auth = authAndPassengerProfile(url);
     if (auth) return auth;
-    if (url.includes("maps.googleapis.com/maps/api/geocode/json")) return json({ status: "OK", results: [{ address_components: [{ long_name: "Madrid", short_name: "M", types: ["administrative_area_level_2"] }, { long_name: "España", short_name: "ES", types: ["country"] }] }] });
-    if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") {
-      inserted = JSON.parse(init.body);
-      return json([{ id: inserted.id }], 201);
-    }
+    if (url.includes("/rest/v1/trips") && init.method === "POST") tripInsertCalled = true;
     throw new Error("Unexpected request: " + url);
   };
   try {
@@ -100,11 +96,8 @@ test("TAXI booking creates a passenger-owned request with a stable request ID", 
       pickup_latitude: 40.4168,
       pickup_longitude: -3.7038,
     }, { authorization: "Bearer passenger-token" }));
-    assert.equal(response.status, 200, await response.clone().text());
-    assert.deepEqual(await response.json(), { trip_id: tripId, created: true });
-    assert.equal(inserted.passenger_id, passengerId);
-    assert.equal(inserted.service_type, "taxi");
-    assert.equal(inserted.id, tripId);
+    assert.equal(response.status, 400);
+    assert.equal(tripInsertCalled, false);
   } finally {
     restoreEnv();
   }
@@ -220,29 +213,18 @@ test("Passenger auto-selection refuses to create a trip when no verified nearby 
   }
 });
 
-test("VTC quote is server-priced and can be converted into a trip", async () => {
+test("Passenger cannot request a VTC quote without automatic service selection", async () => {
   configureEnv();
-  let inserted;
-  globalThis.fetch = async (input, init = {}) => {
+  let routeCalled = false;
+  globalThis.fetch = async (input) => {
     const url = String(input);
     const auth = authAndPassengerProfile(url);
     if (auth) return auth;
-    if (url.includes("maps.googleapis.com/maps/api/geocode/json")) return json({ status: "OK", results: [{ address_components: [{ long_name: "Madrid", short_name: "M", types: ["administrative_area_level_2"] }, { long_name: "España", short_name: "ES", types: ["country"] }] }] });
-    if (url.includes("routes.googleapis.com/directions/v2:computeRoutes")) {
-      return json({ routes: [{
-        distanceMeters: 10000,
-        duration: "1200s",
-        legs: [{ endLocation: { latLng: { latitude: 40.4, longitude: -3.7 } } }],
-      }] });
-    }
-    if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") {
-      inserted = JSON.parse(init.body);
-      return json([{ id: inserted.id }], 201);
-    }
+    if (url.includes("maps.googleapis.com") || url.includes("routes.googleapis.com")) routeCalled = true;
     throw new Error("Unexpected request: " + url);
   };
   try {
-    const quoteResponse = await createTrip(request("https://taxiya.test/api/trips/book", {
+    const response = await createTrip(request("https://taxiya.test/api/trips/book", {
       action: "quote",
       service_type: "vtc",
       pickup_address: "Puerta del Sol, Madrid",
@@ -251,20 +233,8 @@ test("VTC quote is server-priced and can be converted into a trip", async () => 
       pickup_latitude: 40.4168,
       pickup_longitude: -3.7038,
     }, { authorization: "Bearer passenger-token" }));
-    assert.equal(quoteResponse.status, 200, await quoteResponse.clone().text());
-    const quote = await quoteResponse.json();
-    assert.equal(quote.currency, "EUR");
-    assert.equal(quote.amount_cents, 1900);
-    assert.equal(quote.expires_in_seconds, 300);
-
-    const createResponse = await createTrip(request("https://taxiya.test/api/trips/book", {
-      action: "create",
-      quote_token: quote.quote_token,
-    }, { authorization: "Bearer passenger-token" }));
-    assert.equal(createResponse.status, 200);
-    assert.equal(inserted.service_type, "vtc");
-    assert.equal(inserted.quoted_fare_cents, 1900);
-    assert.equal(inserted.fare_source, "server_vtc_quote");
+    assert.equal(response.status, 409);
+    assert.equal(routeCalled, false);
   } finally {
     restoreEnv();
   }
