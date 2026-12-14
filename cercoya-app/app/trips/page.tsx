@@ -40,6 +40,7 @@ export default function TripsPage() {
   const [cancelBusy, setCancelBusy] = useState<string | null>(null);
   const [ratedTrips, setRatedTrips] = useState<Set<string>>(() => new Set());
   const [ratingBusy, setRatingBusy] = useState<string | null>(null);
+  const [ratingDrafts, setRatingDrafts] = useState<Record<string, number>>({});
   const [ratingNotice, setRatingNotice] = useState<Record<string, string>>({});
   const t = words[language];
   const cancellationFeeEnabled = process.env.NEXT_PUBLIC_CANCELLATION_FEE_ENABLED === "true";
@@ -229,11 +230,13 @@ export default function TripsPage() {
                 <h3 className="font-extrabold">{t.rateTitle}</h3>
                 {ratedTrips.has(trip.id) ? <p className="mt-2 text-sm text-[#26734D]">{t.alreadyRated}</p> : <form className="mt-3 space-y-3" onSubmit={(event) => void submitRating(event, trip)}>
                   <p className="text-xs text-[#625B5B]">{t.rateHint}</p>
-                  <label className="block text-sm font-bold">{t.stars}
-                    <select name="stars" required defaultValue="5" className="mt-1 w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm">
-                      {[5,4,3,2,1].map((value) => <option key={value} value={value}>{value} / 5</option>)}
-                    </select>
-                  </label>
+                  <fieldset>
+                    <legend className="text-sm font-bold">{t.stars}</legend>
+                    <input type="hidden" name="stars" value={ratingDrafts[trip.id] ?? 5} />
+                    <div className="mt-1 flex items-center gap-1" role="radiogroup" aria-label={t.stars}>
+                      {[1,2,3,4,5].map((value) => <button key={value} type="button" role="radio" aria-checked={(ratingDrafts[trip.id] ?? 5) === value} aria-label={value + " / 5"} onClick={() => setRatingDrafts((current) => ({ ...current, [trip.id]: value }))} className="rounded-lg px-1 text-3xl leading-none text-[#AA151B] focus:outline-none focus:ring-2 focus:ring-[#AA151B]">{value <= (ratingDrafts[trip.id] ?? 5) ? "★" : "☆"}</button>)}
+                    </div>
+                  </fieldset>
                   <label className="block text-sm font-bold">{t.comment}
                     <textarea name="comment" maxLength={1000} rows={2} className="mt-1 w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm font-normal" />
                   </label>
