@@ -5,7 +5,7 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
-type Vehicle = { id: string; driver_id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; permit_reference: string; service_province: string; verification_status: string };
+type Vehicle = { id: string; driver_id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; permit_reference: string; permit_holder_name: string | null; permit_issuing_authority: string | null; permit_valid_until: string | null; service_province: string; verification_status: string };
 type Document = { id: string; owner_id: string; vehicle_id: string; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string; signed_url: string | null };
 
 const names: Record<string, string> = {
@@ -104,6 +104,7 @@ export default function AdminVerificationPage() {
                   <span className="rounded-full bg-[#FFF4C2] px-3 py-1 text-xs font-extrabold text-[#870F16]">{vehicle.service_type.toUpperCase()}</span>
                   <h2 className="mt-3 text-xl font-black">{vehicle.make} {vehicle.model} · {vehicle.plate_number}</h2>
                   <p className="mt-1 text-sm text-[#64766f]">Provincia: {vehicle.service_province} · Permiso declarado: {vehicle.permit_reference || "—"}</p>
+                  <p className="mt-1 text-xs text-[#64766f]">Titular: {vehicle.permit_holder_name || "—"} · Organismo emisor: {vehicle.permit_issuing_authority || "—"} · Caducidad: {vehicle.permit_valid_until || "—"}</p>
                   <p className="mt-1 text-xs text-[#8B7774]">ID del conductor: {vehicle.driver_id}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
