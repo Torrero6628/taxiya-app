@@ -52,14 +52,19 @@ export default function DriverPage() {
   const [gpsMessage, setGpsMessage] = useState("");
   const lastGpsSentAt = useRef(0);
   const lastVehicleGpsSentAt = useRef(0);
+  const loadDataInFlight = useRef(false);
   const seenOpenTripIds = useRef<Set<string> | null>(null);
   const t = words[language];
   const activeTripId = trips[0]?.id;
   const onlineVehicleIds = vehicles.filter((vehicle) => vehicle.verification_status === "approved" && vehicle.is_online).map((vehicle) => vehicle.id).join(",");
 
   const loadData = useCallback(async (showLoading = true) => {
-    if (showLoading) setLoading(true);
-    setMessage("");
+    if (loadDataInFlight.current) return;
+    loadDataInFlight.current = true;
+    if (showLoading) {
+      setLoading(true);
+      setMessage("");
+    }
     try {
       const session = await getTaxiyaSession();
       if (!session) { setMessage(t.login); setVehicles([]); setTrips([]); setOpenTrips([]); return; }
@@ -79,8 +84,14 @@ export default function DriverPage() {
       setOpenTrips(await openTripResponse.json() as OpenTrip[]);
       const ratings = await ratingResponse.json() as Array<{ stars: number }>;
       setRatingSummary({ average: ratings.length ? ratings.reduce((sum, item) => sum + item.stars, 0) / ratings.length : 0, count: ratings.length });
-    } catch { setMessage(t.error); }
-    finally { if (showLoading) setLoading(false); }
+    } catch {
+      // Background polling must not erase a successful action message or
+      // replace the page with a transient refresh error.
+      if (showLoading) setMessage(t.error);
+    } finally {
+      loadDataInFlight.current = false;
+      if (showLoading) setLoading(false);
+    }
   }, [t]);
 
   useEffect(() => { void Promise.resolve().then(() => loadData()); }, [loadData]);
