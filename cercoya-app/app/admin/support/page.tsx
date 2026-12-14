@@ -36,7 +36,7 @@ export default function AdminSupportPage() {
       if (!url || !key) { setError("No se pudo conectar con Supabase."); setLoading(false); return; }
       const headers = { apikey:key, Authorization:"Bearer " + session.access_token };
       try {
-        const profileResponse = await fetch(url + "/rest/v1/profiles?select=role&id=eq." + encodeURIComponent(session.user_id) + "&limit=1", { headers, cache:"no-store" });
+        const profileResponse = await fetch(url + "/rest/v1/profiles?select=is_admin&id=eq." + encodeURIComponent(session.user_id) + "&limit=1", { headers, cache:"no-store" });
         if (!profileResponse.ok) throw new Error("No se pudo verificar el perfil.");
         const profiles = await profileResponse.json() as Array<{role:string}>;
         if (profiles[0]?.role !== "admin") { setDenied(true); return; }
