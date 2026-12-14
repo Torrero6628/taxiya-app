@@ -7,10 +7,10 @@ The Node test suite uses mocked Supabase, Google Maps and Stripe responses. It d
 Current coverage:
 1. Taxi booking ownership and idempotent request identifier.
 2. VTC server-side route pricing and signed quote conversion.
-3. Stripe Checkout platform fee 10% / driver transfer 90%.
+3. Stripe Checkout platform fee 5% / driver transfer 95%.
 4. Reuse of an open Checkout Session to avoid a second payable session.
 5. Stripe webhook signature verification and duplicate-event idempotency.
-6. Initial map coverage: 16 provinces and 16 city coordinates.
+6. Nationwide map coverage target: 52 territories (50 provinces plus Ceuta and Melilla); rollout remains subject to local legal and operational approval.
 7. Nearby map: only verified Taxi vehicles are returned; VTC location is hidden before contract.
 8. Unsupported province rejected before location query.
 9. Driver document upload rejects a spoofed PDF signature.
@@ -28,7 +28,7 @@ The CI workflow runs the test suite, ESLint, TypeScript and Next.js production b
 ## Production database checks
 
 - Supabase migrations are applied by the repository's migration workflow.
-- Payment ledger constraint enforces a 10% commission basis-point value and exact fee/payout split.
+- Payment ledger constraint enforces a 5% commission basis-point value and exact fee/payout split.
 - Partial refunds have a distinct ledger state.
 - Service-role execution is required for the refund-recording RPC.
 - Driver documents are stored in a private bucket.
@@ -55,7 +55,7 @@ A passing mocked test is not a real Stripe transaction or a live GPS field test.
 
 The production security advisor currently reports eight authenticated-callable `SECURITY DEFINER` RPCs. These are intentional driver workflows, not public/anonymous functions. Each was inspected:
 - `accept_trip_request`: requires `auth.uid()`, a driver profile, a pending offer for that driver/vehicle, vehicle ownership, approval, online/available status, compatible service/province, fresh GPS and a 25 km limit.
-- `complete_driver_trip`: requires the assigned driver and an in-progress trip; Taxi completion requires verified taximeter data, VTC completion requires the server quote, and the 10/90 ledger is checked.
+- `complete_driver_trip`: requires the assigned driver and an in-progress trip; Taxi completion requires verified taximeter data, VTC completion requires the server quote, and the 5/95 ledger is checked.
 - `decline_trip_offer`: requires the offer to belong to the authenticated driver.
 - `get_my_trip_offers`: requires a driver profile and returns only that driver's fresh, pending, compatible offers; it no longer runs the global dispatcher on every poll.
 - `set_vehicle_availability`: requires the authenticated vehicle owner and approved vehicle.
