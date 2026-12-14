@@ -8,6 +8,7 @@ export default function LegalFooter() {
         <nav className="flex flex-wrap gap-5" aria-label="Información legal">
           <Link href="/legal/privacy" className="hover:text-taxiya-red">Privacidad</Link>
           <Link href="/legal/terms" className="hover:text-taxiya-red">Condiciones de uso</Link>
+          <Link href="/support" className="hover:text-taxiya-red">Contactar con administración</Link>
         </nav>
       </div>
     </footer>
