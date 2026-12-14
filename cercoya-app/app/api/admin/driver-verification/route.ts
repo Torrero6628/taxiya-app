@@ -132,11 +132,11 @@ export async function POST(request: Request) {
     if (body.action === "review_vehicle") {
       if (!body.vehicle_id || !/^[0-9a-f-]{36}$/i.test(body.vehicle_id)) return fail("Invalid vehicle review request.", 400);
       const vehicleResponse = await fetch(
-        cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,verification_status&id=eq." + encodeURIComponent(body.vehicle_id),
+        cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,verification_status,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province&id=eq." + encodeURIComponent(body.vehicle_id),
         { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
       );
       if (!vehicleResponse.ok) return fail("Could not load vehicle.", 502);
-      const vehicles = await vehicleResponse.json() as Array<{ id: string; service_type: string }>;
+      const vehicles = await vehicleResponse.json() as Array<{ id: string; service_type: string; permit_reference: string | null; permit_holder_name: string | null; permit_issuing_authority: string | null; permit_valid_until: string | null; service_province: string | null }>;
       const vehicle = vehicles[0];
       if (!vehicle) return fail("Vehicle not found.", 404);
 
@@ -147,6 +147,14 @@ export async function POST(request: Request) {
           : null;
       if (!requiredDocumentTypes) return fail("Unknown vehicle service type.", 400);
       if (decision === "approved") {
+        const requiredPermitFields = [vehicle.permit_reference, vehicle.permit_holder_name, vehicle.permit_issuing_authority, vehicle.permit_valid_until, vehicle.service_province];
+        if (requiredPermitFields.some((value) => typeof value !== "string" || value.trim().length === 0)) {
+          return fail("Complete the Spanish permit declaration before approving this vehicle.", 409);
+        }
+        const expiry = new Date(vehicle.permit_valid_until + "T23:59:59.999Z");
+        if (!Number.isFinite(expiry.getTime()) || expiry.getTime() < Date.now()) {
+          return fail("The declared permit has expired. A valid permit is required.", 409);
+        }
         if (REQUIRE_LOCAL_COMPLIANCE_REVIEW && body.checklist?.local_compliance_verified !== true) {
           return fail("Confirm that the applicable province-specific requirements have been checked.", 409);
         }
