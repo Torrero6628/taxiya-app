@@ -38,6 +38,13 @@ export default function DriverDocumentsPage() {
   const [vehicleId, setVehicleId] = useState("");
   const [documentType, setDocumentType] = useState("driver_identity");
   const [file, setFile] = useState<File | null>(null);
+  const [numeroAutorizacion, setNumeroAutorizacion] = useState("");
+  const [organismoEmisor, setOrganismoEmisor] = useState("");
+  const [municipio, setMunicipio] = useState("");
+  const [provincia, setProvincia] = useState("");
+  const [comunidadAutonoma, setComunidadAutonoma] = useState("");
+  const [fechaExpedicion, setFechaExpedicion] = useState("");
+  const [fechaCaducidad, setFechaCaducidad] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -88,6 +95,15 @@ export default function DriverDocumentsPage() {
       form.set("vehicle_id", vehicleId);
       form.set("document_type", documentType);
       form.set("file", file);
+      if (documentType === "taxi_license" || documentType === "vtc_authorization") {
+        form.set("numero_autorizacion", numeroAutorizacion);
+        form.set("organismo_emisor", organismoEmisor);
+        form.set("municipio", municipio);
+        form.set("provincia", provincia);
+        form.set("comunidad_autonoma", comunidadAutonoma);
+        form.set("fecha_expedicion", fechaExpedicion);
+        form.set("fecha_caducidad", fechaCaducidad);
+      }
       const response = await fetch("/api/driver/documents", { method: "POST", headers: { Authorization: "Bearer " + token }, body: form });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || t.error);
@@ -126,6 +142,31 @@ export default function DriverDocumentsPage() {
                 {availableTypes.map((type) => <option key={type} value={type}>{t.types[type as keyof typeof t.types]}</option>)}
               </select>
             </label>
+            {(documentType === "taxi_license" || documentType === "vtc_authorization") && <section className="space-y-3 rounded-xl border border-[#E8D9D4] bg-[#FFFCF5] p-4">
+              <h2 className="text-sm font-extrabold">Datos de la autorización (en español)</h2>
+              <p className="text-xs leading-5 text-[#64766f]">Transcriba los datos exactamente como aparecen en la licencia o autorización oficial. La copia escaneada es obligatoria.</p>
+              <label className="block text-sm font-bold">Número de autorización/licencia
+                <input required maxLength={160} value={numeroAutorizacion} onChange={(event) => setNumeroAutorizacion(event.target.value)} className="mt-1 w-full rounded-xl border border-[#E8D9D4] px-3 py-3" />
+              </label>
+              <label className="block text-sm font-bold">Organismo emisor
+                <input required maxLength={200} value={organismoEmisor} onChange={(event) => setOrganismoEmisor(event.target.value)} className="mt-1 w-full rounded-xl border border-[#E8D9D4] px-3 py-3" />
+              </label>
+              <label className="block text-sm font-bold">Municipio
+                <input required maxLength={120} value={municipio} onChange={(event) => setMunicipio(event.target.value)} className="mt-1 w-full rounded-xl border border-[#E8D9D4] px-3 py-3" />
+              </label>
+              <label className="block text-sm font-bold">Provincia
+                <input required maxLength={120} value={provincia} onChange={(event) => setProvincia(event.target.value)} className="mt-1 w-full rounded-xl border border-[#E8D9D4] px-3 py-3" />
+              </label>
+              <label className="block text-sm font-bold">Comunidad autónoma
+                <input required maxLength={120} value={comunidadAutonoma} onChange={(event) => setComunidadAutonoma(event.target.value)} className="mt-1 w-full rounded-xl border border-[#E8D9D4] px-3 py-3" />
+              </label>
+              <label className="block text-sm font-bold">Fecha de expedición
+                <input required type="date" value={fechaExpedicion} onChange={(event) => setFechaExpedicion(event.target.value)} className="mt-1 w-full rounded-xl border border-[#E8D9D4] px-3 py-3" />
+              </label>
+              <label className="block text-sm font-bold">Fecha de caducidad (si figura en el documento)
+                <input type="date" value={fechaCaducidad} onChange={(event) => setFechaCaducidad(event.target.value)} className="mt-1 w-full rounded-xl border border-[#E8D9D4] px-3 py-3" />
+              </label>
+            </section>}
             <label className="block text-sm font-bold">{t.file}
               <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] || null)} required className="mt-2 block w-full rounded-xl border border-[#E8D9D4] bg-white p-3 text-sm" />
             </label>
