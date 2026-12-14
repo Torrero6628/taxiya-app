@@ -62,7 +62,7 @@ export async function GET(request: Request) {
   const { cfg } = access;
   try {
     const vehiclesResponse = await fetch(
-      cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id,service_type,make,model,plate_number,permit_reference,service_province,verification_status,created_at&verification_status=eq.pending&order=created_at.asc",
+      cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id,service_type,make,model,plate_number,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province,verification_status,created_at&verification_status=eq.pending&order=created_at.asc",
       { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
     );
     if (!vehiclesResponse.ok) return fail("Could not load vehicles awaiting verification.", 502);
