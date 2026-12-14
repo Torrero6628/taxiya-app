@@ -153,8 +153,8 @@ export async function POST(request: Request) {
           authorization.municipio.length > 120 ||
           authorization.provincia.length > 120 ||
           authorization.comunidad_autonoma.length > 120 ||
-          !/^\\d{4}-\\d{2}-\\d{2}$/.test(authorization.fecha_expedicion) ||
-          (authorization.fecha_caducidad && !/^\\d{4}-\\d{2}-\\d{2}$/.test(authorization.fecha_caducidad))) {
+          !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(authorization.fecha_expedicion) ||
+          (authorization.fecha_caducidad && !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(authorization.fecha_caducidad))) {
         return fail("Complete todos los campos de la autorización en español, tal como aparecen en el documento oficial.", 400);
       }
       const issuedAt = Date.parse(authorization.fecha_expedicion + "T00:00:00.000Z");
