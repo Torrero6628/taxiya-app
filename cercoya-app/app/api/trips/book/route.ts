@@ -66,9 +66,12 @@ function readToken(token: string, secret: string): QuotePayload | null {
 }
 
 function validCoordinates(lat: unknown, lng: unknown) {
-  // Launch coverage is mainland Spain; reject coordinates outside that territory.
-  return typeof lat === "number" && Number.isFinite(lat) && lat >= 35 && lat <= 44 &&
-    typeof lng === "number" && Number.isFinite(lng) && lng >= -10 && lng <= 5;
+  // Coarse bounds include mainland Spain, Balearic Islands, Canary Islands,
+  // Ceuta and Melilla. The pickup is then checked against Google's Spanish
+  // country and exact province result, so the wider box does not authorize
+  // arbitrary locations outside the selected territory.
+  return typeof lat === "number" && Number.isFinite(lat) && lat >= 27 && lat <= 44.5 &&
+    typeof lng === "number" && Number.isFinite(lng) && lng >= -19 && lng <= 5.5;
 }
 
 function normalizeProvince(value: string) {
