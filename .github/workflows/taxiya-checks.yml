@@ -44,6 +44,14 @@ jobs:
       - name: Install dependencies
         working-directory: cercoya-app
         run: npm ci
+      - name: Read installed Next.js 16 route-handler guidance
+        working-directory: cercoya-app
+        run: |
+          set -euo pipefail
+          find node_modules/next/dist/docs -type f | grep -E 'route-handlers|file-conventions/route' | sort | while read -r file; do
+            echo "===== $file ====="
+            sed -n '1,260p' "$file"
+          done
       - name: Test taxi, VTC and Stripe API flows with mocked services
         working-directory: cercoya-app
         run: npm run test:api
