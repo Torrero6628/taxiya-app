@@ -120,7 +120,7 @@ test("Passenger auto-selection creates a Taxi trip only from a nearby verified o
       assert.match(url, /is_available=eq.true/);
       return json([{ id: vehicleId, driver_id: driverId, service_type: "taxi" }]);
     }
-    if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") {
+    if (url.includes("/rest/v1/trips") && init.method === "POST") {
       inserted = JSON.parse(init.body);
       return json([{ id: inserted.id }], 201);
     }
@@ -155,7 +155,7 @@ test("Passenger auto-selection returns a server-priced VTC quote when the neares
     if (url.includes("/rest/v1/vehicle_locations?")) {
       return json([{ vehicle_id: vehicleId, driver_id: driverId, latitude: 40.417, longitude: -3.704, updated_at: new Date().toISOString() }]);
     }
-    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
+    if (url.includes("/rest/v1/vehicles?")) {
       return json([{ id: vehicleId, driver_id: driverId, service_type: "vtc" }]);
     }
     if (url.includes("maps.googleapis.com/maps/api/geocode/json")) return json({ status: "OK", results: [{ address_components: [{ long_name: "Madrid", short_name: "M", types: ["administrative_area_level_2"] }, { long_name: "España", short_name: "ES", types: ["country"] }] }] });
@@ -721,7 +721,7 @@ test("GPS province verification blocks a booking when the selected province is f
   };
   try {
     const response = await createTrip(request("https://taxiya.test/api/trips/book", {
-      action: "taxi_create", request_id: tripId, service_type: "taxi",
+      action: "auto", request_id: tripId,
       pickup_address: "Sevilla", destination_address: "Madrid",
       pickup_province: "Sevilla", pickup_latitude: 40.4168, pickup_longitude: -3.7038,
     }, { authorization: "Bearer passenger-token" }));
