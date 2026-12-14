@@ -182,6 +182,81 @@ async function insertTrip(
   return null;
 }
 
+function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const radians = (value: number) => value * Math.PI / 180;
+  const dLat = radians(lat2 - lat1);
+  const dLon = radians(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+async function findNearestAvailableService(
+  supabaseUrl: string,
+  serviceKey: string,
+  latitude: number,
+  longitude: number,
+  province: string,
+  allowVtc: boolean,
+): Promise<"taxi" | "vtc" | null> {
+  const radiusKm = 15;
+  const latDelta = radiusKm / 110.574;
+  const lonDelta = radiusKm / (111.320 * Math.max(Math.cos(latitude * Math.PI / 180), 0.2));
+  const cutoff = new Date(Date.now() - 120_000).toISOString();
+  const locationParams = new URLSearchParams({
+    select: "vehicle_id,driver_id,latitude,longitude,updated_at",
+    updated_at: "gte." + cutoff,
+    and: "(latitude.gte." + (latitude - latDelta) + ",latitude.lte." + (latitude + latDelta) +
+      ",longitude.gte." + (longitude - lonDelta) + ",longitude.lte." + (longitude + lonDelta) + ")",
+    order: "updated_at.desc",
+    limit: "500",
+  });
+  const locationsResponse = await fetch(
+    supabaseUrl + "/rest/v1/vehicle_locations?" + locationParams.toString(),
+    { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }, cache: "no-store" },
+  );
+  if (!locationsResponse.ok) throw new Error("Could not verify nearby vehicle availability.");
+  const locations = (await locationsResponse.json()) as Array<{
+    vehicle_id: string; driver_id: string; latitude: number; longitude: number; updated_at: string;
+  }>;
+  if (locations.length === 0) return null;
+
+  const ids = [...new Set(locations
+    .filter((location) => Date.parse(location.updated_at) >= Date.now() - 120_000)
+    .map((location) => location.vehicle_id))];
+  if (ids.length === 0) return null;
+
+  const vehicleParams = new URLSearchParams({
+    select: "id,driver_id,service_type",
+    id: "in.(" + ids.join(",") + ")",
+    service_province: "eq." + province,
+    verification_status: "eq.approved",
+    is_active: "eq.true",
+    is_online: "eq.true",
+    is_available: "eq.true",
+    service_type: allowVtc ? "in.(taxi,vtc)" : "eq.taxi",
+  });
+  const vehiclesResponse = await fetch(
+    supabaseUrl + "/rest/v1/vehicles?" + vehicleParams.toString(),
+    { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }, cache: "no-store" },
+  );
+  if (!vehiclesResponse.ok) throw new Error("Could not verify approved vehicle availability.");
+  const vehicles = await vehiclesResponse.json() as Array<{
+    id: string; driver_id: string; service_type: "taxi" | "vtc";
+  }>;
+  const byId = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle]));
+  const candidates = locations
+    .map((location) => ({ location, vehicle: byId.get(location.vehicle_id) }))
+    .filter((entry): entry is { location: typeof locations[number]; vehicle: typeof vehicles[number] } =>
+      Boolean(entry.vehicle && entry.location.driver_id === entry.vehicle.driver_id))
+    .map((entry) => ({
+      service: entry.vehicle.service_type,
+      distance: distanceKm(latitude, longitude, entry.location.latitude, entry.location.longitude),
+    }))
+    .filter((entry) => entry.distance <= radiusKm)
+    .sort((a, b) => a.distance - b.distance);
+  return candidates[0]?.service ?? null;
+}
+
 export async function POST(request: Request) {
   try {
     const passenger = await getPassenger(request);
@@ -216,6 +291,65 @@ export async function POST(request: Request) {
 
     const signingSecret = process.env.TAXIYA_QUOTE_SIGNING_SECRET;
     if (!signingSecret || signingSecret.length < 32) return fail("Secure VTC quotes are not configured.", 503);
+
+    if (action === "auto") {
+      if (typeof body.request_id !== "string" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.request_id) ||
+          typeof body.pickup_address !== "string" || !body.pickup_address.trim() || body.pickup_address.length > 300 ||
+          typeof body.destination_address !== "string" || !body.destination_address.trim() || body.destination_address.length > 300 ||
+          typeof body.pickup_province !== "string" || !provinces.has(body.pickup_province) ||
+          !validCoordinates(body.pickup_latitude, body.pickup_longitude)) {
+        return fail("Check the pickup, destination, province and GPS position.", 400);
+      }
+      const provinceCheck = await verifyPickupProvince(body.pickup_latitude!, body.pickup_longitude!, body.pickup_province);
+      if (!provinceCheck.ok) return fail(provinceCheck.error, provinceCheck.status);
+
+      let allowVtc = false;
+      try {
+        const tariffs = JSON.parse(process.env.VTC_TARIFFS_JSON || "{}") as Record<string, unknown>;
+        allowVtc = Boolean(process.env.GOOGLE_MAPS_SERVER_API_KEY && tariffs[body.pickup_province]);
+      } catch {
+        allowVtc = false;
+      }
+      const selectedService = await findNearestAvailableService(
+        passenger.supabaseUrl,
+        passenger.serviceKey,
+        body.pickup_latitude!,
+        body.pickup_longitude!,
+        body.pickup_province,
+        allowVtc,
+      );
+      if (!selectedService) {
+        return fail("No verified and available vehicle was found within 15 km. Please try again shortly.", 409);
+      }
+
+      if (selectedService === "taxi") {
+        const trip = await insertTrip(passenger.supabaseUrl, passenger.serviceKey, {
+          id: body.request_id,
+          passenger_id: passenger.userId,
+          service_type: "taxi",
+          pickup_address: body.pickup_address.trim(),
+          destination_address: body.destination_address.trim(),
+          pickup_province: body.pickup_province,
+          pickup_latitude: body.pickup_latitude,
+          pickup_longitude: body.pickup_longitude,
+        }, true);
+        if (!trip?.id) return fail("Taxi request could not be created.", 502);
+        return NextResponse.json({ trip_id: trip.id, service_type: "taxi", created: true });
+      }
+
+      const authorization = request.headers.get("authorization") || "";
+      const quoteResponse = await POST(new Request(request.url, {
+        method: "POST",
+        headers: { authorization, "content-type": "application/json" },
+        body: JSON.stringify({ ...body, action: "quote", service_type: "vtc" }),
+      }));
+      const quoteResult = await quoteResponse.json().catch(() => ({})) as Record<string, unknown>;
+      if (!quoteResponse.ok) {
+        return NextResponse.json(quoteResult, { status: quoteResponse.status });
+      }
+      return NextResponse.json({ ...quoteResult, service_type: "vtc" });
+    }
 
     if (action === "quote") {
       if (body.service_type !== "vtc" ||
