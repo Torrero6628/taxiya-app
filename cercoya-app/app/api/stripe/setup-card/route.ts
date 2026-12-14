@@ -18,8 +18,8 @@ export async function POST(request: Request) {
   try {
     const auth = await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + token }, cache: "no-store" });
     if (!auth.ok) return fail("Your session is invalid.", 401);
-    const user = await auth.json() as { id?: string; email?: string };
-    if (!user.id || !user.email) return fail("A verified email is required.", 400);
+    const user = await auth.json() as { id?: string; email?: string; email_confirmed_at?: string | null };
+    if (!user.id || !user.email || !user.email_confirmed_at) return fail("Confirm your email address before adding a payment card.", 403);
 
     const profileResponse = await fetch(supabaseUrl + "/rest/v1/profiles?select=id,role,stripe_customer_id,stripe_default_payment_method_id&id=eq." + encodeURIComponent(user.id), {
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }, cache: "no-store",
