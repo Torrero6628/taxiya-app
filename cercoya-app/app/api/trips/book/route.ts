@@ -289,7 +289,7 @@ async function findNearestAvailableService(
   return candidates[0]?.service ?? null;
 }
 
-export async function POST(request: Request) {
+export async function POST(request: Request): Promise<NextResponse> {
   try {
     const passenger = await getPassenger(request);
     if ("error" in passenger) return fail(passenger.error, passenger.status);
@@ -373,7 +373,7 @@ export async function POST(request: Request) {
         pickup_longitude: body.pickup_longitude!,
         expires_at: Math.floor(Date.now() / 1000) + 120,
       } satisfies ServiceSelectionPayload, signingSecret!);
-      const quoteResponse = await POST(new Request(request.url, {
+      const quoteResponse: NextResponse = await POST(new Request(request.url, {
         method: "POST",
         headers: { authorization, "content-type": "application/json" },
         body: JSON.stringify({ ...body, action: "quote", service_type: "vtc", selection_token: selectionToken }),
