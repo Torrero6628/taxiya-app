@@ -45,7 +45,7 @@ export default function AccountPage() {
   const [message, setMessage] = useState("");
   const [session, setSession] = useState<Session | null>(null);
 
-  const request = useCallback(async (path: string, init: RequestInit = {}, failureMessage = t.error) => {
+  const request = useCallback(async (path: string, init: RequestInit = {}, failureMessage: string = t.error) => {
     if (!session) throw new Error(t.error);
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
