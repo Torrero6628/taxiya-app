@@ -110,6 +110,116 @@ test("TAXI booking creates a passenger-owned request with a stable request ID", 
   }
 });
 
+test("Passenger auto-selection creates a Taxi trip only from a nearby verified online vehicle", async () => {
+  configureEnv();
+  let inserted;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    const auth = authAndPassengerProfile(url);
+    if (auth) return auth;
+    if (url.includes("/maps.googleapis.com/maps/api/geocode/json")) return json({ status: "OK", results: [{ address_components: [{ long_name: "Madrid", short_name: "M", types: ["administrative_area_level_2"] }, { long_name: "España", short_name: "ES", types: ["country"] }] }] });
+    if (url.includes("/rest/v1/vehicle_locations?")) {
+      return json([{ vehicle_id: vehicleId, driver_id: driverId, latitude: 40.417, longitude: -3.704, updated_at: new Date().toISOString() }]);
+    }
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
+      assert.match(url, /verification_status=eq.approved/);
+      assert.match(url, /is_online=eq.true/);
+      assert.match(url, /is_available=eq.true/);
+      return json([{ id: vehicleId, driver_id: driverId, service_type: "taxi" }]);
+    }
+    if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") {
+      inserted = JSON.parse(init.body);
+      return json([{ id: inserted.id }], 201);
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await createTrip(request("https://taxiya.test/api/trips/book", {
+      action: "auto",
+      request_id: tripId,
+      pickup_address: "Puerta del Sol, Madrid",
+      destination_address: "Atocha, Madrid",
+      pickup_province: "Madrid",
+      pickup_latitude: 40.4168,
+      pickup_longitude: -3.7038,
+    }, { authorization: "Bearer passenger-token" }));
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.deepEqual(await response.json(), { trip_id: tripId, service_type: "taxi", created: true });
+    assert.equal(inserted.service_type, "taxi");
+    assert.equal(inserted.passenger_id, passengerId);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Passenger auto-selection returns a server-priced VTC quote when the nearest approved vehicle is VTC", async () => {
+  configureEnv();
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    const auth = authAndPassengerProfile(url);
+    if (auth) return auth;
+    if (url.includes("/rest/v1/vehicle_locations?")) {
+      return json([{ vehicle_id: vehicleId, driver_id: driverId, latitude: 40.417, longitude: -3.704, updated_at: new Date().toISOString() }]);
+    }
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
+      return json([{ id: vehicleId, driver_id: driverId, service_type: "vtc" }]);
+    }
+    if (url.includes("maps.googleapis.com/maps/api/geocode/json")) return json({ status: "OK", results: [{ address_components: [{ long_name: "Madrid", short_name: "M", types: ["administrative_area_level_2"] }, { long_name: "España", short_name: "ES", types: ["country"] }] }] });
+    if (url.includes("routes.googleapis.com/directions/v2:computeRoutes")) {
+      return json({ routes: [{
+        distanceMeters: 10000,
+        duration: "1200s",
+        legs: [{ endLocation: { latLng: { latitude: 40.4, longitude: -3.7 } } }],
+      }] });
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await createTrip(request("https://taxiya.test/api/trips/book", {
+      action: "auto",
+      request_id: tripId,
+      pickup_address: "Puerta del Sol, Madrid",
+      destination_address: "Atocha, Madrid",
+      pickup_province: "Madrid",
+      pickup_latitude: 40.4168,
+      pickup_longitude: -3.7038,
+    }, { authorization: "Bearer passenger-token" }));
+    assert.equal(response.status, 200, await response.clone().text());
+    const quote = await response.json();
+    assert.equal(quote.service_type, "vtc");
+    assert.equal(quote.amount_cents, 1900);
+    assert.equal(typeof quote.quote_token, "string");
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Passenger auto-selection refuses to create a trip when no verified nearby vehicle is available", async () => {
+  configureEnv();
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    const auth = authAndPassengerProfile(url);
+    if (auth) return auth;
+    if (url.includes("maps.googleapis.com/maps/api/geocode/json")) return json({ status: "OK", results: [{ address_components: [{ long_name: "Madrid", short_name: "M", types: ["administrative_area_level_2"] }, { long_name: "España", short_name: "ES", types: ["country"] }] }] });
+    if (url.includes("/rest/v1/vehicle_locations?")) return json([]);
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await createTrip(request("https://taxiya.test/api/trips/book", {
+      action: "auto",
+      request_id: tripId,
+      pickup_address: "Puerta del Sol, Madrid",
+      destination_address: "Atocha, Madrid",
+      pickup_province: "Madrid",
+      pickup_latitude: 40.4168,
+      pickup_longitude: -3.7038,
+    }, { authorization: "Bearer passenger-token" }));
+    assert.equal(response.status, 409);
+  } finally {
+    restoreEnv();
+  }
+});
+
 test("VTC quote is server-priced and can be converted into a trip", async () => {
   configureEnv();
   let inserted;
