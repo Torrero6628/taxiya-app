@@ -66,9 +66,10 @@ function readToken(token: string, secret: string): QuotePayload | null {
 }
 
 function validCoordinates(lat: unknown, lng: unknown) {
-  // Launch coverage is mainland Spain; reject coordinates outside that territory.
-  return typeof lat === "number" && Number.isFinite(lat) && lat >= 35 && lat <= 44 &&
-    typeof lng === "number" && Number.isFinite(lng) && lng >= -10 && lng <= 5;
+  // Cover all Spanish territory: mainland, Balearic and Canary Islands, Ceuta and Melilla.
+  // The province geocoder below performs the authoritative pickup-area check.
+  return typeof lat === "number" && Number.isFinite(lat) && lat >= 27 && lat <= 44.5 &&
+    typeof lng === "number" && Number.isFinite(lng) && lng >= -18.5 && lng <= 5.5;
 }
 
 function normalizeProvince(value: string) {
