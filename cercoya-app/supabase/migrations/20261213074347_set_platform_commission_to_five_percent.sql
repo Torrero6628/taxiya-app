@@ -1,0 +1,4 @@
+-- This migration version was already applied in the linked Supabase project.
+-- Its 5% commission change was later superseded by the 10% restoration migration
+-- and is finally re-established by 20261214120529_enforce_five_percent_commission_consistently.sql.
+-- Keep this historical marker so clean installs and the remote migration ledger share the same version sequence.
