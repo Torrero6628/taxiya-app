@@ -19,8 +19,13 @@ export async function POST(request: Request) {
     const user = await auth.json() as { id?: string };
     if (!user.id) return fail("Authentication required.", 401);
 
-    const body = await request.json() as { trip_id?: string };
+    const body = await request.json() as { trip_id?: string; confirm_fee?: boolean };
     if (!body.trip_id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.trip_id)) return fail("Invalid trip.", 400);
+
+    const feeApproved = process.env.TAXIYA_CANCELLATION_FEE_APPROVED?.trim().toLowerCase() === "true";
+    if (feeApproved && body.confirm_fee !== true) {
+      return fail("Please confirm the cancellation fee before cancelling this trip.", 428);
+    }
 
     const cancelled = await fetch(supabaseUrl + "/rest/v1/rpc/cancel_my_trip_request", {
       method: "POST",
