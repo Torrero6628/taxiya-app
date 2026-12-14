@@ -37,7 +37,10 @@ export default function TripsPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [paymentBusy, setPaymentBusy] = useState<string | null>(null);
-  const [cancelBusy, setCancelBusy] = useState<string | null>(null);\n  const [ratedTrips, setRatedTrips] = useState<Set<string>>(() => new Set());\n  const [ratingBusy, setRatingBusy] = useState<string | null>(null);\n  const [ratingNotice, setRatingNotice] = useState<Record<string, string>>({});
+  const [cancelBusy, setCancelBusy] = useState<string | null>(null);
+  const [ratedTrips, setRatedTrips] = useState<Set<string>>(() => new Set());
+  const [ratingBusy, setRatingBusy] = useState<string | null>(null);
+  const [ratingNotice, setRatingNotice] = useState<Record<string, string>>({});
   const t = words[language];
   const cancellationFeeEnabled = process.env.NEXT_PUBLIC_CANCELLATION_FEE_ENABLED === "true";
 
