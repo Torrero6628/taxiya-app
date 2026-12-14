@@ -7,6 +7,8 @@ declare
   unsafe_table text;
   bad_function text;
   commission_default text;
+  completion_function text;
+  fee_constraint text;
 begin
   select required.name into missing_table
   from (values
@@ -101,6 +103,25 @@ begin
 
   if commission_default is null or commission_default !~ '500' then
     raise exception 'trip_payments commission_bps default is not 500: %', commission_default;
+  end if;
+
+  select pg_get_constraintdef(oid) into fee_constraint
+  from pg_constraint
+  where conrelid = 'public.trip_payments'::regclass
+    and conname = 'trip_payments_fee_split_check'
+    and convalidated;
+
+  if fee_constraint is null or fee_constraint !~ '500' then
+    raise exception 'Payment ledger constraint does not permit the approved 5 percent commission';
+  end if;
+
+  select pg_get_functiondef('public.complete_driver_trip(uuid)'::regprocedure)
+    into completion_function;
+
+  if completion_function is null
+     or position('500' in completion_function) = 0
+     or position('commission_bps <> 500' in completion_function) = 0 then
+    raise exception 'Trip completion must calculate and enforce the approved 5 percent commission';
   end if;
 
   if not exists (
