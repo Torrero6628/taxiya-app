@@ -55,6 +55,7 @@ export default function DriverPage() {
   const seenOpenTripIds = useRef<Set<string> | null>(null);
   const t = words[language];
   const activeTripId = trips[0]?.id;
+  const onlineVehicleIds = vehicles.filter((vehicle) => vehicle.verification_status === "approved" && vehicle.is_online).map((vehicle) => vehicle.id).join(",");
 
   const loadData = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -107,8 +108,8 @@ export default function DriverPage() {
   }, [loadData]);
 
   useEffect(() => {
-    const onlineVehicles = vehicles.filter((vehicle) => vehicle.verification_status === "approved" && vehicle.is_online);
-    if (onlineVehicles.length === 0 || !navigator.geolocation) return;
+    const vehicleIds = onlineVehicleIds ? onlineVehicleIds.split(",") : [];
+    if (vehicleIds.length === 0 || !navigator.geolocation) return;
     const watchId = navigator.geolocation.watchPosition(async (position) => {
       const now = Date.now();
       if (now - lastVehicleGpsSentAt.current < 15000) return;
@@ -119,12 +120,12 @@ export default function DriverPage() {
       const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       if (!accessToken || !url || !key) return;
       lastVehicleGpsSentAt.current = now;
-      const locationResults = await Promise.all(onlineVehicles.map(async (vehicle) => {
+      const locationResults = await Promise.all(vehicleIds.map(async (vehicleId) => {
         try {
           const response = await fetch(url + "/rest/v1/rpc/update_my_vehicle_location", {
             method: "POST",
             headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + accessToken },
-            body: JSON.stringify({ p_vehicle_id: vehicle.id, p_latitude: position.coords.latitude, p_longitude: position.coords.longitude }),
+            body: JSON.stringify({ p_vehicle_id: vehicleId, p_latitude: position.coords.latitude, p_longitude: position.coords.longitude }),
           });
           if (!response.ok) return false;
           return await response.json().catch(() => false) === true;
@@ -133,7 +134,7 @@ export default function DriverPage() {
       setGpsMessage(locationResults.every(Boolean) ? t.gpsActive : t.gpsSyncError);
     }, () => setGpsMessage(t.gpsDenied), { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
     return () => navigator.geolocation.clearWatch(watchId);
-  }, [vehicles, t]);
+  }, [onlineVehicleIds, t]);
 
   useEffect(() => {
     if (!activeTripId) {
