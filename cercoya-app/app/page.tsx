@@ -267,7 +267,8 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-white text-[#28191A]">\n      <div aria-hidden="true" className="h-3 w-full bg-[#AA151B]"><div className="mx-auto h-full w-2/3 bg-[#F1BF00]" /></div>
+    <main className="min-h-screen bg-white text-[#28191A]">
+      <div aria-hidden="true" className="h-3 w-full bg-[#AA151B]"><div className="mx-auto h-full w-2/3 bg-[#F1BF00]" /></div>
       <header className="mx-auto flex w-full flex-wrap items-center justify-between gap-4 border-b-[8px] border-[#AA151B] bg-[#F1BF00] px-5 py-5 text-[#AA151B] shadow-sm sm:px-8">
         <a href="#" className="flex items-center gap-3" aria-label="TAXIYA">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#AA151B] text-2xl font-black text-[#F1BF00]">T</span>
