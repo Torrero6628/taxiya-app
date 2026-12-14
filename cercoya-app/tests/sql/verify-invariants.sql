@@ -287,5 +287,34 @@ begin
   ) then
     raise exception 'Passenger saved places owner-scoped RLS policies are incomplete';
   end if;
+
+  if to_regprocedure('private.vehicle_has_current_authorization(uuid)') is null then
+    raise exception 'Private current Taxi/VTC authorization checker is missing';
+  end if;
+
+  if has_function_privilege('anon', 'private.vehicle_has_current_authorization(uuid)', 'execute')
+     or has_function_privilege('authenticated', 'private.vehicle_has_current_authorization(uuid)', 'execute') then
+    raise exception 'Private authorization checker must not be executable by client roles';
+  end if;
+
+  if position('private.vehicle_has_current_authorization' in pg_get_functiondef('public.accept_trip_request(uuid,uuid)'::regprocedure)) = 0
+     or position('private.vehicle_has_current_authorization' in pg_get_functiondef('public.dispatch_next_trip_offer(uuid)'::regprocedure)) = 0
+     or position('private.vehicle_has_current_authorization' in pg_get_functiondef('public.get_my_trip_offers()'::regprocedure)) = 0
+     or position('private.vehicle_has_current_authorization' in pg_get_functiondef('public.set_vehicle_availability(uuid,boolean)'::regprocedure)) = 0
+     or position('private.vehicle_has_current_authorization' in pg_get_functiondef('public.update_my_vehicle_location(uuid,double precision,double precision)'::regprocedure)) = 0 then
+    raise exception 'Driver availability, dispatch, offer listing and GPS must enforce current verified Taxi/VTC authorization';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'vehicle_registry_checks'
+      and policyname = 'TAXIYA deny client registry checks'
+      and qual = 'false'
+      and with_check = 'false'
+  ) then
+    raise exception 'Government registry audit table must explicitly deny client roles';
+  end if;
+
 end;
-$$;
+$;
