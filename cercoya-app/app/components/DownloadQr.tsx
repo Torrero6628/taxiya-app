@@ -1,0 +1,36 @@
+"use client";
+
+type Language = "es" | "en" | "ru" | "fr";
+
+const copy = {
+  es: { title: "Lleva TAXIYA contigo", body: "Escanea el código QR con la cámara de tu móvil. Se abrirá TAXIYA y podrás añadirla a la pantalla de inicio.", scan: "Escanea para abrir TAXIYA", install: "Después, pulsa «Instalar TAXIYA»." },
+  en: { title: "Take TAXIYA with you", body: "Scan the QR code with your phone camera. TAXIYA will open and you can add it to your home screen.", scan: "Scan to open TAXIYA", install: "Then tap “Install TAXIYA”." },
+  ru: { title: "Установи TAXIYA на телефон", body: "Отсканируй QR-код камерой телефона. Откроется TAXIYA, после чего приложение можно добавить на главный экран.", scan: "Сканируй, чтобы открыть TAXIYA", install: "Затем нажми «Установить TAXIYA»." },
+  fr: { title: "Emportez TAXIYA partout", body: "Scannez le QR code avec l’appareil photo du téléphone. TAXIYA s’ouvrira et vous pourrez l’ajouter à l’écran d’accueil.", scan: "Scannez pour ouvrir TAXIYA", install: "Puis appuyez sur « Installer TAXIYA »." },
+} as const;
+
+const TAXIYA_URL = "https://taxiya.es/";
+
+export default function DownloadQr({ language }: { language: Language }) {
+  const t = copy[language];
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=svg&margin=12&data=${encodeURIComponent(TAXIYA_URL)}`;
+
+  return (
+    <section aria-labelledby="taxiya-qr-title" className="border-y border-[#F2E7E3] bg-[#FFF9F0] px-5 py-14 sm:px-8 lg:py-16">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-[2rem] border border-[#F1BF00] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(170,21,27,0.2)] sm:p-9 md:grid-cols-[1fr_auto]">
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#AA151B]">TAXIYA · APP</p>
+          <h2 id="taxiya-qr-title" className="mt-3 text-3xl font-black tracking-tight text-[#28191A] sm:text-4xl">{t.title}</h2>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-[#625B5B]">{t.body}</p>
+          <p className="mt-3 text-sm font-extrabold text-[#AA151B]">{t.scan}</p>
+          <p className="mt-1 text-sm text-[#625B5B]">{t.install}</p>
+          <a href={TAXIYA_URL} className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#AA151B] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#870F16]">taxiya.es →</a>
+        </div>
+        <div className="mx-auto w-fit rounded-3xl border-4 border-[#F1BF00] bg-white p-3 text-center">
+          <img src={qrUrl} width="224" height="224" alt="QR code to open the TAXIYA website at taxiya.es" className="block h-56 w-56" loading="lazy" />
+          <p className="mt-2 text-xs font-black tracking-[0.16em] text-[#AA151B]">TAXIYA.ES</p>
+        </div>
+      </div>
+    </section>
+  );
+}
