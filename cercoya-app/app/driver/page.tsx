@@ -375,8 +375,8 @@ export default function DriverPage() {
                   </div>
                   <p className="mt-4 text-xs font-semibold text-[#80551b]">{t.offerExpires} {new Date(trip.expires_at).toLocaleTimeString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES")}</p>
                   <div className="mt-4 flex flex-wrap gap-3">
-                    {matchingVehicle ? <button type="button" disabled={saving === trip.trip_id || trips.length > 0} onClick={() => void acceptTrip(trip)} className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.trip_id ? t.accepting : t.accept}</button> : <p className="self-center text-xs text-[#625B5B]">{t.unavailable}</p>}
-                    <button type="button" disabled={saving === trip.trip_id} onClick={() => void declineTrip(trip)} className="rounded-xl border border-[#E5E5E5] px-4 py-3 text-sm font-bold text-[#625B5B] disabled:opacity-60">{t.decline}</button>
+                    {matchingVehicle ? <button type="button" disabled={saving !== null || trips.length > 0} onClick={() => void acceptTrip(trip)} className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.trip_id ? t.accepting : t.accept}</button> : <p className="self-center text-xs text-[#625B5B]">{t.unavailable}</p>}
+                    <button type="button" disabled={saving !== null} onClick={() => void declineTrip(trip)} className="rounded-xl border border-[#E5E5E5] px-4 py-3 text-sm font-bold text-[#625B5B] disabled:opacity-60">{t.decline}</button>
                   </div>
                 </article>;
               })}
