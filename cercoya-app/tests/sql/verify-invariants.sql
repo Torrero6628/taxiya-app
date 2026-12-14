@@ -95,6 +95,56 @@ begin
     raise exception 'Vehicle approval must require recorded local compliance verification';
   end if;
 
+  if to_regclass('public.vehicle_authorizations') is null then
+    raise exception 'Structured Spanish-language vehicle authorization table is missing';
+  end if;
+
+  if not (select relrowsecurity from pg_class where oid = 'public.vehicle_authorizations'::regclass) then
+    raise exception 'Vehicle authorizations must have RLS enabled';
+  end if;
+
+  if has_table_privilege('anon', 'public.vehicle_authorizations', 'select')
+     or has_table_privilege('authenticated', 'public.vehicle_authorizations', 'select')
+     or has_table_privilege('anon', 'public.vehicle_authorizations', 'insert')
+     or has_table_privilege('authenticated', 'public.vehicle_authorizations', 'insert') then
+    raise exception 'Vehicle authorization records must not be directly accessible to client roles';
+  end if;
+
+  if not has_table_privilege('service_role', 'public.vehicle_authorizations', 'insert')
+     or not has_table_privilege('service_role', 'public.vehicle_authorizations', 'update') then
+    raise exception 'Trusted server-side service role must manage vehicle authorization records';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'vehicle_authorizations'
+      and column_name = 'numero_autorizacion'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'vehicle_authorizations'
+      and column_name = 'organismo_emisor'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'vehicle_authorizations'
+      and column_name = 'comunidad_autonoma'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'vehicle_authorizations'
+      and column_name = 'fecha_expedicion'
+  ) then
+    raise exception 'Required Spanish authorization fields are incomplete';
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.vehicles'::regclass
+      and conname = 'vehicles_local_compliance_required_check'
+      and convalidated
+      and pg_get_constraintdef(oid) like '%official_authorization_verified%'
+  ) then
+    raise exception 'Vehicle approval must require official authorization verification';
+  end if;
+
   if to_regclass('public.vehicle_registry_checks') is null then
     raise exception 'Private vehicle registry audit table is missing';
   end if;
