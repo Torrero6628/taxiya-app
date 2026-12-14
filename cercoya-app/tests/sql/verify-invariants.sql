@@ -288,6 +288,15 @@ begin
     raise exception 'Passenger saved places owner-scoped RLS policies are incomplete';
   end if;
 
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid = 'public.vehicles'::regclass
+      and tgname = 'require_current_authorization_before_vehicle_approval'
+      and not tgisinternal
+  ) then
+    raise exception 'Database trigger must prevent vehicle approval without a current official permit';
+  end if;
+
   if to_regprocedure('private.vehicle_has_current_authorization(uuid)') is null then
     raise exception 'Private current Taxi/VTC authorization checker is missing';
   end if;
