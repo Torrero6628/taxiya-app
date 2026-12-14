@@ -290,7 +290,6 @@ export async function POST(request: Request) {
     }
 
     const signingSecret = process.env.TAXIYA_QUOTE_SIGNING_SECRET;
-    if (!signingSecret || signingSecret.length < 32) return fail("Secure VTC quotes are not configured.", 503);
 
     if (action === "auto") {
       if (typeof body.request_id !== "string" ||
@@ -352,6 +351,7 @@ export async function POST(request: Request) {
     }
 
     if (action === "quote") {
+      if (!signingSecret || signingSecret.length < 32) return fail("Secure VTC quotes are not configured.", 503);
       if (body.service_type !== "vtc" ||
           typeof body.pickup_address !== "string" || !body.pickup_address.trim() || body.pickup_address.length > 300 ||
           typeof body.destination_address !== "string" || !body.destination_address.trim() || body.destination_address.length > 300 ||
@@ -453,6 +453,7 @@ export async function POST(request: Request) {
     }
 
     if (action === "create") {
+      if (!signingSecret || signingSecret.length < 32) return fail("Secure VTC quotes are not configured.", 503);
       if (typeof body.quote_token !== "string") return fail("A valid VTC quote is required.", 400);
       const quote = readToken(body.quote_token, signingSecret);
       if (!quote || quote.passenger_id !== passenger.userId) return fail("The VTC quote is invalid or expired. Request a new quote.", 409);
