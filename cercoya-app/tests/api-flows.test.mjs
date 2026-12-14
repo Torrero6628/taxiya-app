@@ -659,6 +659,68 @@ test("Vehicle verification approval is blocked without province compliance confi
   }
 });
 
+test("Vehicle approval requires an approved Spanish permit scan and matching authorization record", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  let authorizationApproved = false;
+  let vehicleApproved = false;
+  const permitDocumentId = "66666666-6666-4666-8666-666666666666";
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) {
+      return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
+    }
+    if (url.includes("/rest/v1/vehicles?select=id,service_type,verification_status")) {
+      return json([{ id: vehicleId, service_type: "taxi", verification_status: "pending" }]);
+    }
+    if (url.includes("/rest/v1/documents?select=id,document_type&vehicle_id=eq.")) {
+      return json([
+        { id: "11111111-1111-4111-8111-111111111111", document_type: "driver_identity" },
+        { id: "22222222-2222-4222-8222-222222222222", document_type: "driving_license" },
+        { id: permitDocumentId, document_type: "taxi_license" },
+        { id: "33333333-3333-4333-8333-333333333333", document_type: "vehicle_registration" },
+        { id: "44444444-4444-4444-8444-444444444444", document_type: "insurance" },
+        { id: "55555555-5555-4555-8555-555555555555", document_type: "itv" },
+      ]);
+    }
+    if (url.includes("/rest/v1/vehicle_authorizations?select=id,document_id,service_type,fecha_caducidad,review_status")) {
+      return json([{
+        id: "88888888-8888-4888-8888-888888888888",
+        document_id: permitDocumentId,
+        service_type: "taxi",
+        fecha_caducidad: null,
+        review_status: "pending",
+      }]);
+    }
+    if (url.includes("/rest/v1/vehicle_authorizations?id=eq.") && init.method === "PATCH") {
+      authorizationApproved = true;
+      const body = JSON.parse(init.body);
+      assert.equal(body.review_status, "approved");
+      return json([{ id: "88888888-8888-4888-8888-888888888888" }]);
+    }
+    if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") {
+      vehicleApproved = true;
+      const body = JSON.parse(init.body);
+      assert.equal(body.verification_checklist.local_compliance_verified, true);
+      assert.equal(body.verification_checklist.official_authorization_verified, true);
+      return json([{ id: vehicleId, verification_status: "approved" }]);
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await reviewDriverVerification(request("https://taxiya.test/api/admin/driver-verification", {
+      action: "review_vehicle",
+      vehicle_id: vehicleId,
+      decision: "approved",
+      checklist: { local_compliance_verified: true, official_authorization_verified: true },
+    }, { authorization: "Bearer admin-token" }));
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.equal(authorizationApproved, true);
+    assert.equal(vehicleApproved, true);
+  } finally {
+    restoreEnv();
+  }
+});
+
 test("Unconfirmed or non-allowlisted users cannot approve driver vehicles", async () => {
   configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
   globalThis.fetch = async (input) => {
