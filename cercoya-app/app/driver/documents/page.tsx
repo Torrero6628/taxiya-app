@@ -7,6 +7,12 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Vehicle = { id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; verification_status: string };
 type DriverDocument = { id: string; vehicle_id: string | null; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string };
+type Authorization = {
+  id: string; vehicle_id: string; service_type: "taxi" | "vtc"; numero_autorizacion: string;
+  organismo_emisor: string; municipio: string; provincia: string; comunidad_autonoma: string;
+  fecha_expedicion: string; fecha_caducidad: string | null; review_status: "pending" | "approved" | "rejected" | "expired";
+  review_notes: string | null;
+};
 
 const labels = {
   es: {
@@ -35,6 +41,7 @@ export default function DriverDocumentsPage() {
   const [language, setLanguage] = useState<"es" | "ru">("es");
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
+  const [authorizations, setAuthorizations] = useState<Authorization[]>([]);
   const [vehicleId, setVehicleId] = useState("");
   const [documentType, setDocumentType] = useState("driver_identity");
   const [file, setFile] = useState<File | null>(null);
@@ -56,11 +63,12 @@ export default function DriverDocumentsPage() {
     if (!token) { setMessage(t.login); setLoading(false); return; }
     try {
       const response = await fetch("/api/driver/documents", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
-      const result = await response.json() as { vehicles?: Vehicle[]; documents?: DriverDocument[]; error?: string };
+      const result = await response.json() as { vehicles?: Vehicle[]; documents?: DriverDocument[]; authorizations?: Authorization[]; error?: string };
       if (!response.ok) throw new Error(result.error || t.error);
       const nextVehicles = result.vehicles || [];
       setVehicles(nextVehicles);
       setDocuments(result.documents || []);
+      setAuthorizations(result.authorizations || []);
       setVehicleId((current) => current || nextVehicles[0]?.id || "");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t.error);
@@ -75,6 +83,7 @@ export default function DriverDocumentsPage() {
   }, [loadDocuments]);
 
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === vehicleId);
+  const selectedAuthorization = authorizations.find((authorization) => authorization.vehicle_id === vehicleId);
   const availableTypes = [
     "driver_identity", "driving_license",
     ...(selectedVehicle?.service_type === "taxi" ? ["taxi_license"] : []),
@@ -131,6 +140,22 @@ export default function DriverDocumentsPage() {
         <p className="mt-2 text-sm leading-6 text-[#64766f]">{t.subtitle}</p>
         <p className="mt-4 rounded-xl bg-[#FFF9E6] p-4 text-xs leading-5 text-[#6D5140]">{t.note}</p>
         {loading ? <p className="mt-7 text-sm">{t.loading}</p> : vehicles.length === 0 ? <p className="mt-7 text-sm">{t.empty}</p> : <>
+          {selectedAuthorization && <section className="mt-6 rounded-xl border border-[#E8D9D4] bg-[#FFFCF5] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold">Autorización oficial registrada · {selectedAuthorization.service_type.toUpperCase()}</h2>
+              <span className="rounded-full bg-[#FFF4C2] px-3 py-1 text-xs font-bold">{selectedAuthorization.review_status === "approved" ? t.approved : selectedAuthorization.review_status === "rejected" ? t.rejected : t.pending}</span>
+            </div>
+            <dl className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
+              <div><dt className="font-bold text-[#64766f]">Número de autorización/licencia</dt><dd>{selectedAuthorization.numero_autorizacion}</dd></div>
+              <div><dt className="font-bold text-[#64766f]">Organismo emisor</dt><dd>{selectedAuthorization.organismo_emisor}</dd></div>
+              <div><dt className="font-bold text-[#64766f]">Municipio</dt><dd>{selectedAuthorization.municipio}</dd></div>
+              <div><dt className="font-bold text-[#64766f]">Provincia</dt><dd>{selectedAuthorization.provincia}</dd></div>
+              <div><dt className="font-bold text-[#64766f]">Comunidad autónoma</dt><dd>{selectedAuthorization.comunidad_autonoma}</dd></div>
+              <div><dt className="font-bold text-[#64766f]">Fecha de expedición</dt><dd>{selectedAuthorization.fecha_expedicion}</dd></div>
+              <div><dt className="font-bold text-[#64766f]">Fecha de caducidad</dt><dd>{selectedAuthorization.fecha_caducidad || "No indicada"}</dd></div>
+            </dl>
+            {selectedAuthorization.review_notes && <p className="mt-2 text-xs text-[#8B7774]">{selectedAuthorization.review_notes}</p>}
+          </section>}
           <form onSubmit={submit} className="mt-7 space-y-4">
             <label className="block text-sm font-bold">{t.vehicle}
               <select value={vehicleId} onChange={(event) => { setVehicleId(event.target.value); setDocumentType("driver_identity"); }} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm">
