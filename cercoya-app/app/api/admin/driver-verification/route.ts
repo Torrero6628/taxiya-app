@@ -109,8 +109,33 @@ export async function POST(request: Request) {
       if (!body.document_id || !/^[0-9a-f-]{36}$/i.test(body.document_id) || decision === "suspended") {
         return fail("Invalid document review request.", 400);
       }
+      const documentResponse = await fetch(
+        cfg.supabaseUrl + "/rest/v1/documents?select=id,owner_id,vehicle_id,storage_path&id=eq." + encodeURIComponent(body.document_id),
+        { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
+      );
+      if (!documentResponse.ok) return fail("Could not verify the submitted document.", 502);
+      const documentRows = await documentResponse.json() as Array<{ id: string; owner_id: string; vehicle_id: string; storage_path: string | null }>;
+      const document = documentRows[0];
+      if (!document || !document.storage_path) return fail("Document record or stored file not found.", 404);
+      const ownerVehicleResponse = await fetch(
+        cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id&id=eq." + encodeURIComponent(document.vehicle_id),
+        { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
+      );
+      if (!ownerVehicleResponse.ok) return fail("Could not verify document ownership.", 502);
+      const ownerVehicles = await ownerVehicleResponse.json() as Array<{ id: string; driver_id: string }>;
+      if (!ownerVehicles[0] || ownerVehicles[0].driver_id !== document.owner_id) {
+        return fail("Document owner does not match the vehicle owner.", 409);
+      }
+      const expectedPrefix = document.owner_id + "/" + document.vehicle_id + "/";
+      if (!document.storage_path.startsWith(expectedPrefix) || document.storage_path.includes("..")) {
+        return fail("Document storage path does not match its owner and vehicle.", 409);
+      }
+      if (!(await signedUrl(cfg, document.storage_path))) {
+        return fail("The uploaded file is missing from private storage; it cannot be approved.", 409);
+      }
+
       const update = await fetch(
-        cfg.supabaseUrl + "/rest/v1/documents?id=eq." + encodeURIComponent(body.document_id) + "&review_status=eq.pending",
+        cfg.supabaseUrl + "/rest/v1/documents?id=eq." + encodeURIComponent(body.document_id) + "&review_status=eq.pending&owner_id=eq." + encodeURIComponent(document.owner_id) + "&vehicle_id=eq." + encodeURIComponent(document.vehicle_id),
         {
           method: "PATCH",
           headers: {
@@ -132,11 +157,11 @@ export async function POST(request: Request) {
     if (body.action === "review_vehicle") {
       if (!body.vehicle_id || !/^[0-9a-f-]{36}$/i.test(body.vehicle_id)) return fail("Invalid vehicle review request.", 400);
       const vehicleResponse = await fetch(
-        cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,verification_status,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province&id=eq." + encodeURIComponent(body.vehicle_id),
+        cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id,service_type,verification_status,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province&id=eq." + encodeURIComponent(body.vehicle_id),
         { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
       );
       if (!vehicleResponse.ok) return fail("Could not load vehicle.", 502);
-      const vehicles = await vehicleResponse.json() as Array<{ id: string; service_type: string; permit_reference: string | null; permit_holder_name: string | null; permit_issuing_authority: string | null; permit_valid_until: string | null; service_province: string | null }>;
+      const vehicles = await vehicleResponse.json() as Array<{ id: string; driver_id: string; service_type: string; permit_reference: string | null; permit_holder_name: string | null; permit_issuing_authority: string | null; permit_valid_until: string | null; service_province: string | null }>;
       const vehicle = vehicles[0];
       if (!vehicle) return fail("Vehicle not found.", 404);
 
@@ -159,13 +184,20 @@ export async function POST(request: Request) {
           return fail("Confirm that the applicable province-specific requirements have been checked.", 409);
         }
         const documentsResponse = await fetch(
-          cfg.supabaseUrl + "/rest/v1/documents?select=document_type&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
-            "&review_status=eq.approved",
+          cfg.supabaseUrl + "/rest/v1/documents?select=document_type,owner_id,storage_path&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
+            "&review_status=eq.approved&owner_id=eq." + encodeURIComponent(vehicle.driver_id),
           { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
         );
         if (!documentsResponse.ok) return fail("Could not verify approved vehicle documents.", 502);
-        const approvedDocuments = await documentsResponse.json() as Array<{ document_type: string }>;
-        const missingTypes = requiredDocumentTypes.filter((type) => !approvedDocuments.some((document) => document.document_type === type));
+        const approvedDocuments = await documentsResponse.json() as Array<{ document_type: string; owner_id: string; storage_path: string | null }>;
+        const validApprovedDocuments = await Promise.all(approvedDocuments.map(async (document) => {
+          const expectedPrefix = vehicle.driver_id + "/" + vehicle.id + "/";
+          if (!document.storage_path || !document.storage_path.startsWith(expectedPrefix) || document.storage_path.includes("..")) return false;
+          return Boolean(await signedUrl(cfg, document.storage_path));
+        }));
+        const missingTypes = requiredDocumentTypes.filter((type) => !approvedDocuments.some((document, index) =>
+          document.document_type === type && document.owner_id === vehicle.driver_id && validApprovedDocuments[index]
+        ));
         if (missingTypes.length > 0) {
           return fail("Approve all required documents first: " + missingTypes.join(", "), 409);
         }
