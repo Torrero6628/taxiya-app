@@ -30,6 +30,30 @@ as $function$
 $function$;
 revoke all on function private.vehicle_has_current_authorization(uuid) from public, anon, authenticated;
 
+create or replace function private.enforce_current_authorization_before_vehicle_approval()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  if new.verification_status = 'approved'
+     and not private.vehicle_has_current_authorization(new.id) then
+    raise exception 'Vehicle approval requires a current, approved official Taxi/VTC authorization and approved permit scan'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.enforce_current_authorization_before_vehicle_approval() from public, anon, authenticated;
+
+drop trigger if exists require_current_authorization_before_vehicle_approval on public.vehicles;
+create trigger require_current_authorization_before_vehicle_approval
+  before insert or update of verification_status, service_type, driver_id
+  on public.vehicles
+  for each row
+  execute function private.enforce_current_authorization_before_vehicle_approval();
+
 CREATE OR REPLACE FUNCTION public.accept_trip_request(p_trip_id uuid, p_vehicle_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
