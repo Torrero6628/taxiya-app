@@ -7,6 +7,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
 import InstallAppButton from "./components/InstallAppButton";
+import DownloadQr from "./components/DownloadQr";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type Service = "taxi" | "vtc";
@@ -370,6 +371,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <DownloadQr language={language} />
 
       <footer id="conductores" className="bg-[#AA151B] px-5 py-10 text-white sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 sm:flex-row sm:items-center">
