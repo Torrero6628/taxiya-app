@@ -54,7 +54,7 @@ export default function AdminVerificationPage() {
     return () => window.cancelAnimationFrame(frame);
   }, [load]);
 
-  async function review(action: "review_document" | "review_vehicle", id: string, decision: "approved" | "rejected", checklist?: { local_compliance_verified?: boolean }) {
+  async function review(action: "review_document" | "review_vehicle", id: string, decision: "approved" | "rejected", checklist?: { local_compliance_verified?: boolean }, notes = "") {
     const token = await getToken();
     if (!token) { setMessage("Inicia sesión con la cuenta administradora."); return; }
     setBusy(id);
@@ -64,8 +64,8 @@ export default function AdminVerificationPage() {
         method: "POST",
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         body: JSON.stringify(action === "review_document"
-          ? { action, document_id: id, decision, notes: "" }
-          : { action, vehicle_id: id, decision, checklist }),
+          ? { action, document_id: id, decision, notes }
+          : { action, vehicle_id: id, decision, checklist, notes }),
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudo guardar la revisión.");
@@ -109,7 +109,7 @@ export default function AdminVerificationPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" disabled={busy === vehicle.id || !documentsComplete || !localComplianceVerified} onClick={() => void review("review_vehicle", vehicle.id, "approved", { local_compliance_verified: true })} className="rounded-xl bg-[#AA151B] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">Aprobar vehículo</button>
-                  <button type="button" disabled={busy === vehicle.id} onClick={() => void review("review_vehicle", vehicle.id, "rejected")} className="rounded-xl border border-[#AA151B] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-40">Rechazar</button>
+                  <button type="button" disabled={busy === vehicle.id} onClick={() => rejectWithReason("review_vehicle", vehicle.id)} className="rounded-xl border border-[#AA151B] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-40">Rechazar</button>
                 </div>
               </div>
               {!documentsComplete && <p className="mt-3 text-xs font-semibold text-[#870F16]">Documentos pendientes de aprobar: {missingTypes.join(", ")}.</p>}
@@ -129,7 +129,7 @@ export default function AdminVerificationPage() {
                     </div>
                     {document.review_status === "pending" && <div className="flex gap-2">
                       <button type="button" disabled={busy === document.id} onClick={() => void review("review_document", document.id, "approved")} className="rounded-lg bg-[#AA151B] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Aprobar</button>
-                      <button type="button" disabled={busy === document.id} onClick={() => void review("review_document", document.id, "rejected")} className="rounded-lg border border-[#AA151B] px-3 py-2 text-xs font-bold text-[#AA151B] disabled:opacity-40">Rechazar</button>
+                      <button type="button" disabled={busy === document.id} onClick={() => rejectWithReason("review_document", document.id)} className="rounded-lg border border-[#AA151B] px-3 py-2 text-xs font-bold text-[#AA151B] disabled:opacity-40">Rechazar</button>
                     </div>}
                   </div>)}
                 </div>}
