@@ -183,6 +183,9 @@ export async function POST(request: Request) {
             !["pending", "approved"].includes(authorization.review_status)) {
           return fail("The official permit scan and Spanish authorization details must both be reviewed and valid before approval.", 409);
         }
+        if (missingTypes.length > 0) {
+          return fail("Approve all required documents first: " + missingTypes.join(", "), 409);
+        }
         const authorizationUpdate = await fetch(
           cfg.supabaseUrl + "/rest/v1/vehicle_authorizations?id=eq." + encodeURIComponent(authorization.id),
           {
@@ -197,9 +200,6 @@ export async function POST(request: Request) {
           },
         );
         if (!authorizationUpdate.ok) return fail("Could not approve the official authorization record.", 502);
-        if (missingTypes.length > 0) {
-          return fail("Approve all required documents first: " + missingTypes.join(", "), 409);
-        }
       }
 
       const update = await fetch(
