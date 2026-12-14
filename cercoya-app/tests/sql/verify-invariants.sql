@@ -95,6 +95,41 @@ begin
     raise exception 'Vehicle approval must require recorded local compliance verification';
   end if;
 
+  if to_regclass('public.vehicle_registry_checks') is null then
+    raise exception 'Private vehicle registry audit table is missing';
+  end if;
+
+  if not (select relrowsecurity from pg_class where oid = 'public.vehicle_registry_checks'::regclass) then
+    raise exception 'Vehicle registry audit table must have RLS enabled';
+  end if;
+
+  if has_table_privilege('anon', 'public.vehicle_registry_checks', 'select')
+     or has_table_privilege('authenticated', 'public.vehicle_registry_checks', 'select')
+     or has_table_privilege('anon', 'public.vehicle_registry_checks', 'insert')
+     or has_table_privilege('authenticated', 'public.vehicle_registry_checks', 'insert') then
+    raise exception 'Vehicle registry audit table must not be directly accessible to client roles';
+  end if;
+
+  if not has_column_privilege('service_role', 'public.vehicle_registry_checks', 'vehicle_data', 'insert') then
+    raise exception 'Trusted server-side service role must be able to write registry audit records';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'vehicles'
+      and column_name = 'dgt_verification_status'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'vehicles'
+      and column_name = 'transport_authorization_status'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'vehicles'
+      and column_name = 'transport_authorization_type'
+  ) then
+    raise exception 'Separate DGT identity and TAXI/VTC authorization statuses are required';
+  end if;
+
   if not exists (
     select 1 from storage.buckets
     where id = 'taxiya-driver-documents'
