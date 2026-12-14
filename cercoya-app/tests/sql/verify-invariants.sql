@@ -306,9 +306,21 @@ begin
     raise exception 'Private authorization checker must not be executable by client roles';
   end if;
 
-  if position('private.vehicle_has_current_authorization' in pg_get_functiondef('public.accept_trip_request(uuid,uuid)'::regprocedure)) = 0
-     or position('private.vehicle_has_current_authorization' in pg_get_functiondef('public.dispatch_next_trip_offer(uuid)'::regprocedure)) = 0
-     or position('private.vehicle_has_current_authorization' in pg_get_functiondef('public.get_my_trip_offers()'::regprocedure)) = 0
+  if (
+       position('vehicle_authorizations' in pg_get_functiondef('public.accept_trip_request(uuid,uuid)'::regprocedure)) = 0
+       or position('review_status = ''approved''' in pg_get_functiondef('public.accept_trip_request(uuid,uuid)'::regprocedure)) = 0
+       or position('fecha_caducidad' in pg_get_functiondef('public.accept_trip_request(uuid,uuid)'::regprocedure)) = 0
+     )
+     or (
+       position('vehicle_authorizations' in pg_get_functiondef('public.dispatch_next_trip_offer(uuid)'::regprocedure)) = 0
+       or position('review_status = ''approved''' in pg_get_functiondef('public.dispatch_next_trip_offer(uuid)'::regprocedure)) = 0
+       or position('fecha_caducidad' in pg_get_functiondef('public.dispatch_next_trip_offer(uuid)'::regprocedure)) = 0
+     )
+     or (
+       position('vehicle_authorizations' in pg_get_functiondef('public.get_my_trip_offers()'::regprocedure)) = 0
+       or position('review_status = ''approved''' in pg_get_functiondef('public.get_my_trip_offers()'::regprocedure)) = 0
+       or position('fecha_caducidad' in pg_get_functiondef('public.get_my_trip_offers()'::regprocedure)) = 0
+     )
      or position('private.vehicle_has_current_authorization' in pg_get_functiondef('public.set_vehicle_availability(uuid,boolean)'::regprocedure)) = 0
      or position('private.vehicle_has_current_authorization' in pg_get_functiondef('public.update_my_vehicle_location(uuid,double precision,double precision)'::regprocedure)) = 0 then
     raise exception 'Driver availability, dispatch, offer listing and GPS must enforce current verified Taxi/VTC authorization';
