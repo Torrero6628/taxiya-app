@@ -478,6 +478,40 @@ test("Nearby map only returns verified Taxi vehicles and never exposes pre-booki
   }
 });
 
+test("Nearby Taxi map accepts the Canary Islands within Spain-wide GPS bounds", async () => {
+  configureEnv();
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: passengerId });
+    if (url.includes("/rest/v1/profiles?select=role")) return json([{ role: "passenger" }]);
+    if (url.includes("/rest/v1/vehicle_locations?")) {
+      return json([{
+        vehicle_id: vehicleId, driver_id: driverId,
+        latitude: 28.123, longitude: -15.432, updated_at: new Date().toISOString(),
+      }]);
+    }
+    if (url.includes("/rest/v1/vehicles?")) {
+      return json([{
+        id: vehicleId, driver_id: driverId, service_type: "taxi",
+        make: "Test", model: "Taxi", service_province: "Las Palmas",
+      }]);
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await nearbyVehicles(new Request(
+      "https://taxiya.test/api/vehicles/nearby?lat=28.123&lng=-15.432&province=Las%20Palmas&service=all",
+      { headers: { authorization: "Bearer passenger-token" } },
+    ));
+    assert.equal(response.status, 200, await response.clone().text());
+    const result = await response.json();
+    assert.equal(result.count, 1);
+    assert.equal(result.vehicles[0].service_type, "taxi");
+  } finally {
+    restoreEnv();
+  }
+});
+
 test("Nearby map rejects unsupported provinces before querying live locations", async () => {
   configureEnv();
   let called = false;
