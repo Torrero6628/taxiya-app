@@ -1,7 +1,19 @@
--- TAXIYA-APP: move new and unpaid trip settlements to a 5% platform commission.
--- Keep 5% ledger rows valid for already-paid historical trips.
+-- TAXIYA-APP: enforce a 5% platform commission for new and unsettled trip payments.
+-- Paid historical ledger rows are not repriced.
 alter table public.trip_payments
   drop constraint if exists trip_payments_fee_split_check;
+
+-- Reprice only unsettled 10% ledger rows before applying the 5% constraint.
+update public.trip_payments
+   set commission_bps = 500,
+       platform_fee_cents = round(amount_cents::numeric * 500 / 10000)::integer,
+       driver_payout_cents = amount_cents - round(amount_cents::numeric * 500 / 10000)::integer,
+       updated_at = now()
+ where payment_status in ('pending', 'failed')
+   and commission_bps = 1000;
+
+alter table public.trip_payments
+  alter column commission_bps set default 500;
 
 alter table public.trip_payments
   add constraint trip_payments_fee_split_check
@@ -10,15 +22,6 @@ alter table public.trip_payments
     and platform_fee_cents = round(amount_cents::numeric * commission_bps::numeric / 10000)::integer
     and commission_bps = 500
   );
-
--- Reprice only unsettled ledger rows; completed payments remain historical.
-update public.trip_payments
-   set commission_bps = 500,
-       platform_fee_cents = round(amount_cents::numeric * 500 / 10000)::integer,
-       driver_payout_cents = amount_cents - round(amount_cents::numeric * 500 / 10000)::integer,
-       updated_at = now()
- where payment_status in ('pending', 'failed')
-   and commission_bps = 1000;
 
 update public.trips t
    set platform_fee_cents = p.platform_fee_cents,
