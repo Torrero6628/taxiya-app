@@ -78,6 +78,16 @@ export default function AdminVerificationPage() {
     }
   }
 
+  function rejectWithReason(action: "review_document" | "review_vehicle", id: string) {
+    const notes = window.prompt("Indica el motivo del rechazo (obligatorio):");
+    if (notes === null) return;
+    if (notes.trim().length < 5) {
+      setMessage("Escribe un motivo de rechazo de al menos 5 caracteres.");
+      return;
+    }
+    void review(action, id, "rejected", undefined, notes.trim());
+  }
+
   return (
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A] sm:py-14">
       <section className="mx-auto max-w-5xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
