@@ -4,7 +4,7 @@ TAXIYA-APP es una plataforma web para conectar pasajeros con conductores de taxi
 
 ## Alcance inicial
 
-El lanzamiento inicial cubre 16 provincias de cuatro comunidades autónomas:
+La cobertura técnica del mapa incluye las 50 provincias españolas y las ciudades autónomas de Ceuta y Melilla (52 territorios). La activación operativa sigue condicionada a la revisión legal y documental de cada municipio y territorio.
 
 - Comunidad de Madrid: Madrid.
 - Cataluña: Barcelona, Girona, Lleida y Tarragona.
@@ -15,8 +15,8 @@ Los servicios Taxi y VTC se gestionan por separado y el registro de conductores 
 
 ## Modelo de plataforma
 
-- Comisión de plataforma configurada: **10 %** por viaje completado.
-- Reparto previsto: 90 % para el conductor.
+- Comisión de plataforma configurada: **5 %** por viaje completado.
+- Reparto previsto: 95 % para el conductor.
 - Los conductores pueden registrar vehículos y gestionar su disponibilidad.
 - La asignación automática debe utilizar criterios de compatibilidad y ubicación; no se debe dar por validada sin pruebas reales de GPS y despacho.
 
@@ -61,7 +61,7 @@ Añade las variables en Vercel para Production, Preview y Development según cor
 
 ## Mapas y disponibilidad
 
-- El mapa muestra las 16 capitales provinciales y, tras confirmar el GPS y la provincia, taxis aprobados, activos y disponibles dentro de 15 km.
+- El mapa incluye marcadores de los 52 territorios españoles; las 16 ciudades de lanzamiento inicial se mantienen como puntos de referencia. La disponibilidad real depende de conductores y vehículos verificados en cada zona.
 - La API verifica por geocodificación inversa que el GPS de recogida pertenece a la provincia elegida antes de aceptar un viaje. Activa Google Geocoding API y Routes API en la clave de servidor.
 - Los marcadores Taxi se redondean antes de enviarse al pasajero para no revelar la posición exacta del conductor; se actualizan cada 20 segundos.
 - Las posiciones VTC no se muestran en el mapa público antes de contratar el servicio; se revelan únicamente en el flujo del viaje asignado.
