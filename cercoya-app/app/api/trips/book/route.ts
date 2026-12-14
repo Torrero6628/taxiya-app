@@ -4,7 +4,7 @@ import { launchProvinces } from "@/lib/spanish-coverage";
 
 
 type BookingInput = {
-  action?: "quote" | "create" | "taxi_create";
+  action?: "auto" | "quote" | "create" | "taxi_create";
   service_type?: string;
   pickup_address?: string;
   destination_address?: string;
