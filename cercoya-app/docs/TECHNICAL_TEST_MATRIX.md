@@ -60,7 +60,7 @@ The production security advisor currently reports eight authenticated-callable `
 - `get_my_trip_offers`: requires a driver profile and returns only that driver's fresh, pending, compatible offers; it no longer runs the global dispatcher on every poll.
 - `set_vehicle_availability`: requires the authenticated vehicle owner and approved vehicle.
 - `update_driver_trip_location` and `update_driver_trip_status`: require the authenticated assigned driver and valid trip state.
-- `update_my_vehicle_location`: requires the authenticated vehicle owner, approved online vehicle and mainland launch coordinates.
+- `update_my_vehicle_location`: requires the authenticated vehicle owner, approved online vehicle and Spanish-territory launch coordinates.
 
 All use an empty `search_path`; privileged dispatch, refund, taximeter and maintenance functions are restricted to `service_role`. Re-run the advisor review after future RPC changes.
 
