@@ -305,8 +305,21 @@ export async function POST(request: Request) {
 
       let allowVtc = false;
       try {
-        const tariffs = JSON.parse(process.env.VTC_TARIFFS_JSON || "{}") as Record<string, unknown>;
-        allowVtc = Boolean(process.env.GOOGLE_MAPS_SERVER_API_KEY && tariffs[body.pickup_province]);
+        const tariffs = JSON.parse(process.env.VTC_TARIFFS_JSON || "{}") as Record<string, {
+          base_fare_cents?: number;
+          per_km_cents?: number;
+          per_minute_cents?: number;
+          minimum_fare_cents?: number;
+        }>;
+        const tariff = tariffs[body.pickup_province];
+        allowVtc = Boolean(
+          process.env.GOOGLE_MAPS_SERVER_API_KEY &&
+          signingSecret && signingSecret.length >= 32 &&
+          tariff &&
+          [tariff.base_fare_cents, tariff.per_km_cents, tariff.per_minute_cents, tariff.minimum_fare_cents]
+            .every((value) => Number.isInteger(value) && Number(value) >= 0) &&
+          Number(tariff.minimum_fare_cents) >= 1
+        );
       } catch {
         allowVtc = false;
       }
