@@ -76,11 +76,17 @@ export async function GET(request: Request) {
     );
     if (!documentsResponse.ok) return fail("Could not load verification documents.", 502);
     const documents = await documentsResponse.json() as Array<Record<string, unknown> & { storage_path: string | null }>;
+    const authorizationResponse = await fetch(
+      cfg.supabaseUrl + "/rest/v1/vehicle_authorizations?select=id,vehicle_id,owner_id,document_id,service_type,numero_autorizacion,organismo_emisor,municipio,provincia,comunidad_autonoma,fecha_expedicion,fecha_caducidad,review_status&vehicle_id=in.(" + ids.map(encodeURIComponent).join(",") + ")",
+      { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
+    );
+    if (!authorizationResponse.ok) return fail("Could not load official Taxi/VTC authorization records.", 502);
+    const authorizations = await authorizationResponse.json() as Array<Record<string, unknown> & { vehicle_id: string }>;
     const withLinks = await Promise.all(documents.map(async (document) => ({
       ...document,
       signed_url: document.storage_path ? await signedUrl(cfg, document.storage_path) : null,
     })));
-    return NextResponse.json({ vehicles, documents: withLinks }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ vehicles, documents: withLinks, authorizations }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return fail("Could not load the verification queue.", 500);
   }
@@ -97,7 +103,7 @@ export async function POST(request: Request) {
       vehicle_id?: string;
       decision?: string;
       notes?: string;
-      checklist?: { local_compliance_verified?: boolean };
+      checklist?: { local_compliance_verified?: boolean; official_authorization_verified?: boolean };
     };
     const decision = body.decision;
     if (decision !== "approved" && decision !== "rejected" && decision !== "suspended") {
@@ -150,14 +156,47 @@ export async function POST(request: Request) {
         if (REQUIRE_LOCAL_COMPLIANCE_REVIEW && body.checklist?.local_compliance_verified !== true) {
           return fail("Confirm that the applicable province-specific requirements have been checked.", 409);
         }
+        if (body.checklist?.official_authorization_verified !== true) {
+          return fail("Confirm that the official Taxi/VTC authorization and its Spanish transcription have been checked.", 409);
+        }
         const documentsResponse = await fetch(
-          cfg.supabaseUrl + "/rest/v1/documents?select=document_type&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
+          cfg.supabaseUrl + "/rest/v1/documents?select=id,document_type&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
             "&review_status=eq.approved",
           { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
         );
         if (!documentsResponse.ok) return fail("Could not verify approved vehicle documents.", 502);
-        const approvedDocuments = await documentsResponse.json() as Array<{ document_type: string }>;
+        const approvedDocuments = await documentsResponse.json() as Array<{ id: string; document_type: string }>;
         const missingTypes = requiredDocumentTypes.filter((type) => !approvedDocuments.some((document) => document.document_type === type));
+        const authorizationResponse = await fetch(
+          cfg.supabaseUrl + "/rest/v1/vehicle_authorizations?select=id,document_id,service_type,fecha_caducidad,review_status&vehicle_id=eq." + encodeURIComponent(vehicle.id),
+          { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
+        );
+        if (!authorizationResponse.ok) return fail("Could not verify the official authorization record.", 502);
+        const authorizations = await authorizationResponse.json() as Array<{
+          id: string; document_id: string; service_type: string; fecha_caducidad: string | null; review_status: string;
+        }>;
+        const authorization = authorizations[0];
+        const permitType = vehicle.service_type === "taxi" ? "taxi_license" : "vtc_authorization";
+        if (!authorization || authorization.service_type !== vehicle.service_type ||
+            !approvedDocuments.some((document) => document.id === authorization.document_id && document.document_type === permitType) ||
+            (authorization.fecha_caducidad !== null && authorization.fecha_caducidad < new Date().toISOString().slice(0, 10)) ||
+            !["pending", "approved"].includes(authorization.review_status)) {
+          return fail("The official permit scan and Spanish authorization details must both be reviewed and valid before approval.", 409);
+        }
+        const authorizationUpdate = await fetch(
+          cfg.supabaseUrl + "/rest/v1/vehicle_authorizations?id=eq." + encodeURIComponent(authorization.id),
+          {
+            method: "PATCH",
+            headers: {
+              apikey: cfg.serviceKey,
+              Authorization: "Bearer " + cfg.serviceKey,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ review_status: "approved", reviewed_by: user.id, reviewed_at: new Date().toISOString(), review_notes: notes || null, updated_at: new Date().toISOString() }),
+            cache: "no-store",
+          },
+        );
+        if (!authorizationUpdate.ok) return fail("Could not approve the official authorization record.", 502);
         if (missingTypes.length > 0) {
           return fail("Approve all required documents first: " + missingTypes.join(", "), 409);
         }
@@ -181,7 +220,7 @@ export async function POST(request: Request) {
             verified_at: new Date().toISOString(),
             verification_notes: notes || null,
             verification_checklist: decision === "approved"
-              ? { required_document_types: requiredDocumentTypes, local_compliance_verified: true }
+              ? { required_document_types: requiredDocumentTypes, local_compliance_verified: true, official_authorization_verified: true }
               : {},
             updated_at: new Date().toISOString(),
           }),
