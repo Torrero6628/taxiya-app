@@ -1,6 +1,7 @@
 "use client";
 
 import { getTaxiyaSession } from "@/lib/taxiya-session";
+import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -52,7 +53,7 @@ const labels = {
 } as const;
 
 export default function DriverDocumentsPage() {
-  const [language, setLanguage] = useState<"es" | "ru" | "en" | "fr">("es");
+  const [language, setLanguage] = useTaxiyaLanguage();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
   const [vehicleId, setVehicleId] = useState("");
