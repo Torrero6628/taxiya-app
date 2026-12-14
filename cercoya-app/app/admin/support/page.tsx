@@ -38,8 +38,8 @@ export default function AdminSupportPage() {
       try {
         const profileResponse = await fetch(url + "/rest/v1/profiles?select=is_admin&id=eq." + encodeURIComponent(session.user_id) + "&limit=1", { headers, cache:"no-store" });
         if (!profileResponse.ok) throw new Error("No se pudo verificar el perfil.");
-        const profiles = await profileResponse.json() as Array<{role:string}>;
-        if (profiles[0]?.role !== "admin") { setDenied(true); return; }
+        const profiles = await profileResponse.json() as Array<{is_admin:boolean}>;
+        if (profiles[0]?.is_admin !== true) { setDenied(true); return; }
         setToken(session.access_token);
         const response = await fetch(url + "/rest/v1/support_requests?select=id,sender_id,sender_role,category,subject,message,status,admin_response,created_at&order=created_at.desc&limit=200", { headers, cache:"no-store" });
         if (!response.ok) throw new Error("No se pudieron cargar las solicitudes.");
