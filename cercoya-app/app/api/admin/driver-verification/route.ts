@@ -104,6 +104,9 @@ export async function POST(request: Request) {
       return fail("Invalid review decision.", 400);
     }
     const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 1000) : "";
+    if (decision === "rejected" && notes.length < 5) {
+      return fail("Provide a rejection reason of at least 5 characters.", 400);
+    }
 
     if (body.action === "review_document") {
       if (!body.document_id || !/^[0-9a-f-]{36}$/i.test(body.document_id) || decision === "suspended") {
