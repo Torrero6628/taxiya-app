@@ -29,10 +29,30 @@ const labels = {
     back: "Назад в кабинет", note: "Документы хранятся в закрытом хранилище. Доступ есть только у тебя и уполномоченных сотрудников.",
     types: { driver_identity: "Документ личности", driving_license: "Водительское удостоверение", taxi_license: "Лицензия такси", vtc_authorization: "Разрешение VTC", vehicle_registration: "Регистрация автомобиля", insurance: "Страховка автомобиля", itv: "Техосмотр ITV", other: "Другой документ" },
   },
+  en: {
+    title: "Driver documents", subtitle: "Upload the documents for each vehicle so TAXIYA can verify its permits.",
+    login: "Sign in to manage your documents.", loading: "Loading…", vehicle: "Vehicle", type: "Document type",
+    file: "File (PDF, JPG, PNG or WebP; maximum 10 MB)", upload: "Submit for review", uploading: "Uploading…",
+    empty: "Register a vehicle first.", noDocs: "You have not submitted any documents yet.",
+    pending: "Pending review", approved: "Approved", rejected: "Rejected", error: "The operation could not be completed.",
+    success: "Document securely submitted. The vehicle remains pending until TAXIYA reviews the documents.",
+    back: "Back to dashboard", note: "Documents are stored privately. Only you and authorized staff can review them.",
+    types: { driver_identity: "Identity document", driving_license: "Driving licence", taxi_license: "Taxi licence", vtc_authorization: "VTC authorization", vehicle_registration: "Vehicle registration", insurance: "Vehicle insurance", itv: "ITV inspection", other: "Other document" },
+  },
+  fr: {
+    title: "Documents du chauffeur", subtitle: "Téléversez les documents de chaque véhicule afin que TAXIYA puisse vérifier ses autorisations.",
+    login: "Connectez-vous pour gérer vos documents.", loading: "Chargement…", vehicle: "Véhicule", type: "Type de document",
+    file: "Fichier (PDF, JPG, PNG ou WebP ; 10 Mo maximum)", upload: "Envoyer pour vérification", uploading: "Envoi…",
+    empty: "Enregistrez d’abord un véhicule.", noDocs: "Vous n’avez pas encore envoyé de documents.",
+    pending: "En attente de vérification", approved: "Approuvé", rejected: "Refusé", error: "L’opération n’a pas pu être effectuée.",
+    success: "Document envoyé de manière sécurisée. Le véhicule reste en attente jusqu’à la vérification par TAXIYA.",
+    back: "Retour au tableau de bord", note: "Les documents sont conservés dans un espace privé. Seuls vous et le personnel autorisé pouvez les consulter.",
+    types: { driver_identity: "Pièce d’identité", driving_license: "Permis de conduire", taxi_license: "Licence de taxi", vtc_authorization: "Autorisation VTC", vehicle_registration: "Certificat d’immatriculation", insurance: "Assurance du véhicule", itv: "Contrôle technique ITV", other: "Autre document" },
+  },
 } as const;
 
 export default function DriverDocumentsPage() {
-  const [language, setLanguage] = useState<"es" | "ru">("es");
+  const [language, setLanguage] = useState<"es" | "ru" | "en" | "fr">("es");
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
   const [vehicleId, setVehicleId] = useState("");
@@ -109,6 +129,8 @@ export default function DriverDocumentsPage() {
           <div className="flex gap-1 rounded-full border border-[#E8D9D4] bg-white p-1">
             <button type="button" onClick={() => setLanguage("es")} className={language === "es" ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold"}>ES</button>
             <button type="button" onClick={() => setLanguage("ru")} className={language === "ru" ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold"}>RU</button>
+            <button type="button" onClick={() => setLanguage("en")} className={language === "en" ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold"}>EN</button>
+            <button type="button" onClick={() => setLanguage("fr")} className={language === "fr" ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold"}>FR</button>
           </div>
         </header>
         <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
@@ -133,7 +155,7 @@ export default function DriverDocumentsPage() {
             {message && <p role="status" className="rounded-xl bg-[#FFF4C2] p-4 text-sm leading-6 text-[#870F16]">{message}</p>}
           </form>
           <div className="mt-9 border-t border-[#F2E7E3] pt-6">
-            <h2 className="text-lg font-extrabold">{language === "ru" ? "Отправленные документы" : "Documentos enviados"}</h2>
+            <h2 className="text-lg font-extrabold">{language === "ru" ? "Отправленные документы" : language === "en" ? "Submitted documents" : language === "fr" ? "Documents envoyés" : "Documentos enviados"}</h2>
             {documents.length === 0 ? <p className="mt-3 text-sm text-[#64766f]">{t.noDocs}</p> : <ul className="mt-4 space-y-3">
               {documents.map((document) => <li key={document.id} className="rounded-xl border border-[#E8D9D4] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
