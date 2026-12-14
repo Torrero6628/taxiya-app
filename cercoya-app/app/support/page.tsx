@@ -1,0 +1,140 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { getTaxiyaSession } from "@/lib/taxiya-session";
+import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+
+type RequestRow = {
+  id: string;
+  category: "question" | "complaint" | "suggestion" | "technical";
+  subject: string;
+  message: string;
+  status: "pending" | "in_review" | "resolved" | "closed";
+  admin_response: string | null;
+  created_at: string;
+};
+
+const copy = {
+  es: { title:"Contactar con administración", subtitle:"Envía preguntas, quejas o sugerencias al equipo TAXIYA.", login:"Inicia sesión para enviar y consultar tus mensajes.", signIn:"Iniciar sesión", category:"Motivo", categories:{question:"Consulta",complaint:"Queja",suggestion:"Sugerencia",technical:"Problema técnico"}, subject:"Asunto", message:"Describe tu mensaje", send:"Enviar mensaje", sending:"Enviando…", sent:"Tu mensaje se ha enviado a administración.", loadError:"No se pudieron cargar tus mensajes.", sendError:"No se pudo enviar el mensaje. Revisa los datos e inténtalo de nuevo.", history:"Tus mensajes", empty:"Todavía no has enviado mensajes.", status:{pending:"Pendiente",in_review:"En revisión",resolved:"Resuelto",closed:"Cerrado"}, response:"Respuesta de administración", back:"Volver a TAXIYA" },
+  en: { title:"Contact administration", subtitle:"Send questions, complaints or suggestions to the TAXIYA team.", login:"Sign in to send and view your messages.", signIn:"Sign in", category:"Reason", categories:{question:"Question",complaint:"Complaint",suggestion:"Suggestion",technical:"Technical issue"}, subject:"Subject", message:"Describe your message", send:"Send message", sending:"Sending…", sent:"Your message was sent to the administration team.", loadError:"Could not load your messages.", sendError:"Could not send the message. Check the details and try again.", history:"Your messages", empty:"You have not sent any messages yet.", status:{pending:"Pending",in_review:"In review",resolved:"Resolved",closed:"Closed"}, response:"Administration reply", back:"Back to TAXIYA" },
+  ru: { title:"Связаться с администрацией", subtitle:"Отправьте команде TAXIYA вопрос, жалобу или предложение.", login:"Войдите, чтобы отправлять сообщения и видеть ответы.", signIn:"Войти", category:"Тема обращения", categories:{question:"Вопрос",complaint:"Жалоба",suggestion:"Предложение",technical:"Техническая проблема"}, subject:"Тема", message:"Опишите обращение", send:"Отправить", sending:"Отправляем…", sent:"Обращение отправлено администрации.", loadError:"Не удалось загрузить обращения.", sendError:"Не удалось отправить обращение. Проверьте данные и повторите.", history:"Ваши обращения", empty:"Вы ещё не отправляли обращений.", status:{pending:"Ожидает",in_review:"Рассматривается",resolved:"Решено",closed:"Закрыто"}, response:"Ответ администрации", back:"Вернуться в TAXIYA" },
+  fr: { title:"Contacter l’administration", subtitle:"Envoyez vos questions, réclamations ou suggestions à l’équipe TAXIYA.", login:"Connectez-vous pour envoyer et consulter vos messages.", signIn:"Se connecter", category:"Motif", categories:{question:"Question",complaint:"Réclamation",suggestion:"Suggestion",technical:"Problème technique"}, subject:"Objet", message:"Décrivez votre message", send:"Envoyer", sending:"Envoi…", sent:"Votre message a été envoyé à l’administration.", loadError:"Impossible de charger vos messages.", sendError:"Impossible d’envoyer le message. Vérifiez les informations et réessayez.", history:"Vos messages", empty:"Vous n’avez pas encore envoyé de message.", status:{pending:"En attente",in_review:"En cours",resolved:"Résolu",closed:"Fermé"}, response:"Réponse de l’administration", back:"Retour à TAXIYA" },
+} as const;
+
+const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10";
+
+export default function SupportPage() {
+  const [language] = useTaxiyaLanguage();
+  const t = copy[language];
+  const [token, setToken] = useState("");
+  const [rows, setRows] = useState<RequestRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async (accessToken: string) => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) throw new Error(t.loadError);
+    const response = await fetch(url + "/rest/v1/support_requests?select=id,category,subject,message,status,admin_response,created_at&order=created_at.desc&limit=50", {
+      headers: { apikey:key, Authorization:"Bearer " + accessToken }, cache:"no-store",
+    });
+    if (!response.ok) throw new Error(t.loadError);
+    setRows(await response.json() as RequestRow[]);
+  }, [t.loadError]);
+
+  useEffect(() => {
+    let active = true;
+    void getTaxiyaSession().then(async (session) => {
+      if (!active) return;
+      if (!session) { setLoading(false); return; }
+      setToken(session.access_token);
+      try { await load(session.access_token); }
+      catch { if (active) setError(t.loadError); }
+      finally { if (active) setLoading(false); }
+    }).catch(() => { if (active) { setError(t.loadError); setLoading(false); } });
+    return () => { active = false; };
+  }, [load, t.loadError]);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!token || sending) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const category = String(data.get("category") || "");
+    const subject = String(data.get("subject") || "").trim();
+    const message = String(data.get("message") || "").trim();
+    if (!["question","complaint","suggestion","technical"].includes(category) || subject.length < 3 || subject.length > 120 || message.length < 10 || message.length > 4000) {
+      setError(t.sendError); return;
+    }
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) { setError(t.sendError); return; }
+    setSending(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(url + "/rest/v1/support_requests", {
+        method:"POST",
+        headers:{ apikey:key, Authorization:"Bearer " + token, "Content-Type":"application/json", Prefer:"return=representation" },
+        body:JSON.stringify({ category, subject, message }), cache:"no-store",
+      });
+      if (!response.ok) throw new Error(t.sendError);
+      const created = await response.json() as RequestRow[];
+      if (created[0]) setRows((current) => [created[0], ...current]);
+      form.reset();
+      setNotice(t.sent);
+    } catch (e) { setError(e instanceof Error ? e.message : t.sendError); }
+    finally { setSending(false); }
+  }
+
+  return (
+    <main className="min-h-screen bg-white px-5 py-8 text-[#28191A] sm:py-14">
+      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#AA151B_0%,#AA151B_33.33%,#F1BF00_33.33%,#F1BF00_66.66%,#AA151B_66.66%,#AA151B_100%)]" />
+      <div className="mx-auto max-w-3xl">
+        <header className="mb-7 flex items-center justify-between gap-4">
+          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA.ES</Link>
+          <Link href="/" className="text-sm font-bold text-[#AA151B]">{t.back}</Link>
+        </header>
+        <section className="rounded-[2rem] border border-[#E5E5E5] p-6 shadow-[0_24px_70px_-35px_rgba(135,15,22,0.16)] sm:p-9">
+          <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
+          <p className="mt-2 text-sm leading-6 text-[#625B5B]">{t.subtitle}</p>
+          {!token && !loading && <div className="mt-6 rounded-xl bg-[#fff4e5] p-4 text-sm">{t.login} <Link className="ml-2 font-bold text-[#AA151B] underline" href="/login">{t.signIn}</Link></div>}
+          {loading && <p className="mt-6 text-sm text-[#625B5B]">…</p>}
+          {token && <form onSubmit={submit} className="mt-7 space-y-4">
+            <label className="block text-sm font-bold">{t.category}
+              <select name="category" className={field + " mt-2"} defaultValue="question">
+                {(["question","complaint","suggestion","technical"] as const).map((value) => <option key={value} value={value}>{t.categories[value]}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm font-bold">{t.subject}
+              <input name="subject" required minLength={3} maxLength={120} className={field + " mt-2"} />
+            </label>
+            <label className="block text-sm font-bold">{t.message}
+              <textarea name="message" required minLength={10} maxLength={4000} rows={5} className={field + " mt-2"} />
+            </label>
+            {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+            {notice && <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
+            <button disabled={sending} className="w-full rounded-xl bg-[#AA151B] px-5 py-3.5 text-sm font-extrabold text-white disabled:opacity-60">{sending ? t.sending : t.send}</button>
+          </form>}
+          {token && <section className="mt-9 border-t border-[#E5E5E5] pt-7">
+            <h2 className="text-xl font-black">{t.history}</h2>
+            {error && !notice && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+            {!loading && rows.length === 0 && <p className="mt-4 text-sm text-[#625B5B]">{t.empty}</p>}
+            <div className="mt-4 space-y-3">
+              {rows.map((row) => <article key={row.id} className="rounded-2xl border border-[#E5E5E5] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-bold">{row.subject}</h3>
+                  <span className="rounded-full bg-[#F1BF00] px-3 py-1 text-xs font-bold">{t.status[row.status]}</span>
+                </div>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#625B5B]">{row.message}</p>
+                <p className="mt-2 text-xs text-[#8A8080]">{new Date(row.created_at).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES")}</p>
+                {row.admin_response && <div className="mt-3 rounded-xl bg-[#F7F5F2] p-3"><p className="text-xs font-extrabold uppercase text-[#AA151B]">{t.response}</p><p className="mt-1 whitespace-pre-wrap text-sm">{row.admin_response}</p></div>}
+              </article>)}
+            </div>
+          </section>}
+        </section>
+      </div>
+    </main>
+  );
+}
