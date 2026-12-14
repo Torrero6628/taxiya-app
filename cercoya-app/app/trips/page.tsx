@@ -137,10 +137,10 @@ export default function TripsPage() {
   async function submitRating(event: FormEvent<HTMLFormElement>, trip: Trip) {
     event.preventDefault();
     if (ratingBusy || ratedTrips.has(trip.id)) return;
-    const session = await getTaxiyaSession();
-    if (!session?.access_token) { setMessage(t.login); return; }
     const form = event.currentTarget;
     const data = new FormData(form);
+    const session = await getTaxiyaSession();
+    if (!session?.access_token) { setMessage(t.login); return; }
     const stars = Number(data.get("stars"));
     const comment = String(data.get("comment") || "").trim();
     if (!Number.isInteger(stars) || stars < 1 || stars > 5 || comment.length > 1000) {
