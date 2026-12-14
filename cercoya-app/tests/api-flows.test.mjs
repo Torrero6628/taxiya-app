@@ -114,7 +114,7 @@ test("Passenger auto-selection creates a Taxi trip only from a nearby verified o
     if (url.includes("/rest/v1/vehicle_locations?")) {
       return json([{ vehicle_id: vehicleId, driver_id: driverId, latitude: 40.417, longitude: -3.704, updated_at: new Date().toISOString() }]);
     }
-    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
+    if (url.includes("/rest/v1/vehicles?")) {
       assert.match(url, /verification_status=eq.approved/);
       assert.match(url, /is_online=eq.true/);
       assert.match(url, /is_available=eq.true/);
@@ -690,7 +690,7 @@ test("Taxi booking rejects coordinates outside the permitted geographic range", 
   };
   try {
     const response = await createTrip(request("https://taxiya.test/api/trips/book", {
-      action: "taxi_create", request_id: tripId, service_type: "taxi",
+      action: "auto", request_id: tripId,
       pickup_address: "Sevilla", destination_address: "Madrid",
       pickup_province: "Sevilla", pickup_latitude: 95, pickup_longitude: -5,
     }, { authorization: "Bearer passenger-token" }));
@@ -1085,7 +1085,7 @@ test("Taxi booking fails closed when Google reverse-geocoding is not configured"
   };
   try {
     const response = await createTrip(request("https://taxiya.test/api/trips/book", {
-      action: "taxi_create", request_id: tripId, service_type: "taxi",
+      action: "auto", request_id: tripId,
       pickup_address: "Puerta del Sol, Madrid", destination_address: "Atocha, Madrid",
       pickup_province: "Madrid", pickup_latitude: 40.4168, pickup_longitude: -3.7038,
     }, { authorization: "Bearer passenger-token" }));
@@ -1096,33 +1096,43 @@ test("Taxi booking fails closed when Google reverse-geocoding is not configured"
   }
 });
 
-test("VTC quotes are rejected when the pickup province has no approved tariff", async () => {
+test("Automatic selection does not consider VTC when the province has no approved tariff", async () => {
   configureEnv({ VTC_TARIFFS_JSON: JSON.stringify({
     Madrid: { base_fare_cents: 300, per_km_cents: 120, per_minute_cents: 20, minimum_fare_cents: 500 },
   }) });
-  let externalMapsCalled = false;
+  let mapsRouteCalled = false;
   globalThis.fetch = async (input) => {
     const url = String(input);
-    if (url.endsWith("/auth/v1/user")) return json({ id: passengerId });
-    if (url.includes("/rest/v1/profiles?select=role,stripe_customer_id")) {
-      return json([{ role: "passenger", stripe_customer_id: "cus_test_passenger", stripe_default_payment_method_id: "pm_test_card" }]);
+    const auth = authAndPassengerProfile(url);
+    if (auth) return auth;
+    if (url.includes("maps.googleapis.com/maps/api/geocode/json")) {
+      return json({ status: "OK", results: [{ address_components: [
+        { long_name: "Alicante", short_name: "Alicante", types: ["administrative_area_level_2"] },
+        { long_name: "España", short_name: "ES", types: ["country"] },
+      ] }] });
     }
-    if (url.includes("maps.googleapis.com")) externalMapsCalled = true;
-    throw new Error("No tariff means no route calculation");
+    if (url.includes("/rest/v1/vehicle_locations?")) {
+      return json([{ vehicle_id: vehicleId, driver_id: driverId, latitude: 38.3452, longitude: -0.481, updated_at: new Date().toISOString() }]);
+    }
+    if (url.includes("/rest/v1/vehicles?")) {
+      assert.match(url, /service_type=eq\.taxi/);
+      return json([]);
+    }
+    if (url.includes("routes.googleapis.com")) mapsRouteCalled = true;
+    throw new Error("Unexpected request: " + url);
   };
   try {
     const response = await createTrip(request("https://taxiya.test/api/trips/book", {
-      action: "quote", service_type: "vtc",
+      action: "auto", request_id: tripId,
       pickup_address: "Alicante", destination_address: "Valencia",
       pickup_province: "Alicante", pickup_latitude: 38.3452, pickup_longitude: -0.481,
     }, { authorization: "Bearer passenger-token" }));
-    assert.equal(response.status, 503);
-    assert.equal(externalMapsCalled, false);
+    assert.equal(response.status, 409);
+    assert.equal(mapsRouteCalled, false);
   } finally {
     restoreEnv();
   }
 });
-
 
 test("Stripe Connect creates one Spanish Express payout account with transfer capability", async () => {
   configureEnv();
