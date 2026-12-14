@@ -3,10 +3,10 @@
 type Language = "es" | "en" | "ru" | "fr";
 
 const copy = {
-  es: { title: "Lleva TAXIYA contigo", body: "Escanea el código QR con la cámara de tu móvil. Se abrirá TAXIYA y podrás añadirla a la pantalla de inicio.", scan: "Escanea para abrir TAXIYA", install: "Después, pulsa «Instalar TAXIYA»." },
-  en: { title: "Take TAXIYA with you", body: "Scan the QR code with your phone camera. TAXIYA will open and you can add it to your home screen.", scan: "Scan to open TAXIYA", install: "Then tap “Install TAXIYA”." },
-  ru: { title: "Установи TAXIYA на телефон", body: "Отсканируй QR-код камерой телефона. Откроется TAXIYA, после чего приложение можно добавить на главный экран.", scan: "Сканируй, чтобы открыть TAXIYA", install: "Затем нажми «Установить TAXIYA»." },
-  fr: { title: "Emportez TAXIYA partout", body: "Scannez le QR code avec l’appareil photo du téléphone. TAXIYA s’ouvrira et vous pourrez l’ajouter à l’écran d’accueil.", scan: "Scannez pour ouvrir TAXIYA", install: "Puis appuyez sur « Installer TAXIYA »." },
+  es: { title: "Lleva TAXIYA contigo", body: "Escanea el código QR con la cámara de tu móvil. Se abrirá TAXIYA y podrás añadirla a la pantalla de inicio.", scan: "Escanea para abrir TAXIYA", install: "Después, pulsa «Instalar TAXIYA».", open: "Abrir TAXIYA" },
+  en: { title: "Take TAXIYA with you", body: "Scan the QR code with your phone camera. TAXIYA will open and you can add it to your home screen.", scan: "Scan to open TAXIYA", install: "Then tap “Install TAXIYA”.", open: "Open TAXIYA" },
+  ru: { title: "Установи TAXIYA на телефон", body: "Отсканируй QR-код камерой телефона. Откроется TAXIYA, после чего приложение можно добавить на главный экран.", scan: "Сканируй, чтобы открыть TAXIYA", install: "Затем нажми «Установить TAXIYA».", open: "Открыть TAXIYA" },
+  fr: { title: "Emportez TAXIYA partout", body: "Scannez le QR code avec l’appareil photo du téléphone. TAXIYA s’ouvrira et vous pourrez l’ajouter à l’écran d’accueil.", scan: "Scannez pour ouvrir TAXIYA", install: "Puis appuyez sur « Installer TAXIYA ».", open: "Ouvrir TAXIYA" },
 } as const;
 
 const TAXIYA_URL = "https://taxiya-app-wddq.vercel.app/";
@@ -24,11 +24,11 @@ export default function DownloadQr({ language }: { language: Language }) {
           <p className="mt-4 max-w-2xl text-base leading-7 text-[#625B5B]">{t.body}</p>
           <p className="mt-3 text-sm font-extrabold text-[#AA151B]">{t.scan}</p>
           <p className="mt-1 text-sm text-[#625B5B]">{t.install}</p>
-          <a href={TAXIYA_URL} className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#AA151B] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#870F16]">taxiya.es →</a>
+          <a href={TAXIYA_URL} className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#AA151B] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#870F16]">{t.open} →</a>
         </div>
         <div className="mx-auto w-fit rounded-3xl border-4 border-[#F1BF00] bg-white p-3 text-center">
-          <img src={qrUrl} width="224" height="224" alt="QR code to open the TAXIYA website at taxiya.es" className="block h-56 w-56" loading="lazy" />
-          <p className="mt-2 text-xs font-black tracking-[0.16em] text-[#AA151B]">TAXIYA.ES</p>
+          <img src={qrUrl} width="224" height="224" alt="QR code to open the TAXIYA app website" className="block h-56 w-56" loading="lazy" />
+          <p className="mt-2 text-xs font-black tracking-[0.16em] text-[#AA151B]">TAXIYA</p>
         </div>
       </div>
     </section>
