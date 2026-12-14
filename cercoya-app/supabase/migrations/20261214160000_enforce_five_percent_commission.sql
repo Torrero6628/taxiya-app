@@ -7,18 +7,18 @@ alter table public.trip_payments
   add constraint trip_payments_fee_split_check
   check (
     platform_fee_cents + driver_payout_cents = amount_cents
-    and platform_fee_cents = round(amount_cents::numeric * commission_bps::numeric / 5000)::integer
+    and platform_fee_cents = round(amount_cents::numeric * commission_bps::numeric / 10000)::integer
     and commission_bps = 500
   );
 
 -- Reprice only unsettled ledger rows; completed payments remain historical.
 update public.trip_payments
    set commission_bps = 500,
-       platform_fee_cents = round(amount_cents::numeric * 500 / 5000)::integer,
-       driver_payout_cents = amount_cents - round(amount_cents::numeric * 500 / 5000)::integer,
+       platform_fee_cents = round(amount_cents::numeric * 500 / 10000)::integer,
+       driver_payout_cents = amount_cents - round(amount_cents::numeric * 500 / 10000)::integer,
        updated_at = now()
  where payment_status in ('pending', 'failed')
-   and commission_bps = 500;
+   and commission_bps = 1000;
 
 update public.trips t
    set platform_fee_cents = p.platform_fee_cents,
@@ -78,7 +78,7 @@ begin
     raise exception 'Unsupported trip service type';
   end if;
   if fare_cents > 5000000 then raise exception 'Fare exceeds the permitted maximum'; end if;
-  fee_cents := round(fare_cents::numeric * 500 / 5000)::integer;
+  fee_cents := round(fare_cents::numeric * 500 / 10000)::integer;
   payout_cents := fare_cents - fee_cents;
   update public.trips
      set status = 'completed', final_fare_cents = fare_cents,
