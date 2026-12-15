@@ -5,19 +5,53 @@ function cookie(request: Request, name: string) {
   return part ? decodeURIComponent(part.slice(name.length + 1)) : "";
 }
 
+const cookieOptions = (maxAge: number) => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+  maxAge,
+});
+
 export async function GET(request: Request) {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const access = cookie(request, "taxiya_access");
   if (!base || !anon) return NextResponse.json({ authenticated: false }, { status: 503 });
-  if (!access) return NextResponse.json({ authenticated: false }, { status: 401 });
-  const response = await fetch(base + "/auth/v1/user", {
-    headers: { apikey: anon, Authorization: "Bearer " + access }, cache: "no-store",
+
+  let access = cookie(request, "taxiya_access");
+  const refresh = cookie(request, "taxiya_refresh");
+  if (!access && !refresh) return NextResponse.json({ authenticated: false }, { status: 401 });
+
+  const verify = (token: string) => fetch(base + "/auth/v1/user", {
+    headers: { apikey: anon, Authorization: "Bearer " + token }, cache: "no-store",
   });
-  if (!response.ok) return NextResponse.json({ authenticated: false }, { status: 401 });
-  const user = await response.json() as { id?: string; email?: string };
+  let auth = access ? await verify(access) : null;
+  let refreshed: { access_token?: string; refresh_token?: string; expires_in?: number } | null = null;
+
+  if ((!auth || !auth.ok) && refresh) {
+    const response = await fetch(base + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { apikey: anon, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refresh }),
+      cache: "no-store",
+    });
+    if (response.ok) {
+      refreshed = await response.json() as typeof refreshed;
+      access = refreshed?.access_token || "";
+      if (access) auth = await verify(access);
+    }
+  }
+
+  if (!auth?.ok || !access) return NextResponse.json({ authenticated: false }, { status: 401 });
+  const user = await auth.json() as { id?: string; email?: string };
   if (!user.id) return NextResponse.json({ authenticated: false }, { status: 401 });
-  return NextResponse.json({ authenticated: true, user_id: user.id, email: user.email || "" }, {
+
+  const result = NextResponse.json({ authenticated: true, user_id: user.id, email: user.email || "" }, {
     headers: { "Cache-Control": "no-store, private" },
   });
+  if (refreshed?.access_token) {
+    result.cookies.set("taxiya_access", refreshed.access_token, cookieOptions(refreshed.expires_in || 3600));
+    if (refreshed.refresh_token) result.cookies.set("taxiya_refresh", refreshed.refresh_token, cookieOptions(60 * 60 * 24 * 30));
+  }
+  return result;
 }
