@@ -47,7 +47,7 @@ export default function AccountPage() {
 
   const request = useCallback(async (path: string, init: RequestInit = {}, failureMessage: string = t.error) => {
     if (!session) throw new Error(t.error);
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    const url = "/api/supabase";
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) throw new Error(t.error);
     const response = await fetch(url + path, {
@@ -64,13 +64,13 @@ export default function AccountPage() {
       const current = await getTaxiyaSession();
       if (!current) { setProfile(null); setLoading(false); return null; }
       setSession(current);
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+      const url = "/api/supabase";
       const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       if (!url || !key) throw new Error(t.error);
       const headers = { apikey:key, Authorization:"Bearer " + current.access_token };
       const [profileResponse, authResponse] = await Promise.all([
-        fetch(url + "/rest/v1/profiles?select=id,role,full_name,phone,city,stripe_customer_id,stripe_default_payment_method_id,stripe_card_setup_at&id=eq." + encodeURIComponent(current.user_id) + "&limit=1", { headers, cache:"no-store" }),
-        fetch(url + "/auth/v1/user", { headers, cache:"no-store" }),
+        fetch("/api/supabase/rest/v1/profiles?select=id,role,full_name,phone,city,stripe_customer_id,stripe_default_payment_method_id,stripe_card_setup_at&id=eq." + encodeURIComponent(current.user_id) + "&limit=1", { headers, cache:"no-store" }),
+        fetch("/api/supabase/auth/v1/user", { headers, cache:"no-store" }),
       ]);
       if (!profileResponse.ok || !authResponse.ok) throw new Error(t.error);
       const rows = await profileResponse.json() as Profile[];
@@ -82,7 +82,7 @@ export default function AccountPage() {
         setPlacesLoading(true);
         setPlacesError("");
         try {
-          const placesResponse = await fetch(url + "/rest/v1/passenger_saved_places?select=id,label,address,created_at&order=created_at.desc", { headers, cache:"no-store" });
+          const placesResponse = await fetch("/api/supabase/rest/v1/passenger_saved_places?select=id,label,address,created_at&order=created_at.desc", { headers, cache:"no-store" });
           if (!placesResponse.ok) throw new Error(t.placesLoadError);
           setPlaces(await placesResponse.json() as SavedPlace[]);
         } catch {
@@ -188,7 +188,7 @@ export default function AccountPage() {
     if (signingOut) return;
     setSigningOut(true);
     try {
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+      const url = "/api/supabase";
       const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       if (url && key && session?.access_token) {
         await fetch(url + "/auth/v1/logout", {
