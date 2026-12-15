@@ -20,6 +20,10 @@ function config() {
 }
 
 export async function POST(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (!origin || origin !== request.nextUrl.origin) {
+    return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
+  }
   try {
     const { url, key } = config();
     const body = await request.json() as { email?: string; password?: string };
