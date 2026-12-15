@@ -1,0 +1,21 @@
+{
+  "name": "taxiya-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TAXIYA native Android and iOS shell",
+  "scripts": {
+    "cap": "cap",
+    "android": "cap run android",
+    "ios": "cap run ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/ios": "8.7.1",
+    "@capacitor/splash-screen": "8.7.1",
+    "@capacitor/status-bar": "8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1"
+  }
+}
