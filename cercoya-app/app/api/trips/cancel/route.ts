@@ -9,9 +9,10 @@ export async function POST(request: Request) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const stripeKey = process.env.STRIPE_SECRET_KEY;
   if (!supabaseUrl || !anonKey || !serviceKey || !stripeKey) return fail("Cancellation payments are not configured.", 503);
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.replace(/^Bearer\s+/i, "");
-  if (!token || token === authorization) return fail("Authentication required.", 401);
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+  const token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  if (!token) return fail("Authentication required.", 401);
 
   try {
     const auth = await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + token }, cache: "no-store" });
