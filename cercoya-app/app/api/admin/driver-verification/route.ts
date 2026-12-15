@@ -21,8 +21,9 @@ async function authorize(request: Request) {
   const cfg = config();
   if (!cfg) return { error: "Admin verification is not configured.", status: 503 as const };
   if (cfg.admins.length === 0) return { error: "Set TAXIYA_ADMIN_EMAILS in the server environment before using the review panel.", status: 503 as const };
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+  const token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
   if (!token) return { error: "Authentication required.", status: 401 as const };
   const response = await fetch(cfg.supabaseUrl + "/auth/v1/user", {
     headers: { apikey: cfg.anonKey, Authorization: "Bearer " + token },
