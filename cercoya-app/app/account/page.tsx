@@ -48,11 +48,10 @@ export default function AccountPage() {
   const request = useCallback(async (path: string, init: RequestInit = {}, failureMessage: string = t.error) => {
     if (!session) throw new Error(t.error);
     const url = "/api/supabase";
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) throw new Error(t.error);
+      if (!url) throw new Error(t.error);
     const response = await fetch(url + path, {
       ...init,
-      headers: { apikey: key, Authorization: "Bearer " + session.access_token, ...(init.body ? { "Content-Type":"application/json" } : {}), ...init.headers },
+      headers: { Authorization: "Bearer " + session.access_token, ...(init.body ? { "Content-Type":"application/json" } : {}), ...init.headers },
       cache: "no-store",
     });
     if (!response.ok) throw new Error(failureMessage);
@@ -65,9 +64,8 @@ export default function AccountPage() {
       if (!current) { setProfile(null); setLoading(false); return null; }
       setSession(current);
       const url = "/api/supabase";
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url || !key) throw new Error(t.error);
-      const headers = { apikey:key, Authorization:"Bearer " + current.access_token };
+          if (!url) throw new Error(t.error);
+      const headers = { Authorization:"Bearer " + current.access_token };
       const [profileResponse, authResponse] = await Promise.all([
         fetch("/api/supabase/rest/v1/profiles?select=id,role,full_name,phone,city,stripe_customer_id,stripe_default_payment_method_id,stripe_card_setup_at&id=eq." + encodeURIComponent(current.user_id) + "&limit=1", { headers, cache:"no-store" }),
         fetch("/api/supabase/auth/v1/user", { headers, cache:"no-store" }),
@@ -189,11 +187,10 @@ export default function AccountPage() {
     setSigningOut(true);
     try {
       const url = "/api/supabase";
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (url && key && session?.access_token) {
+          if (url && key && session?.access_token) {
         await fetch(url + "/auth/v1/logout", {
           method: "POST",
-          headers: { apikey: key, Authorization: "Bearer " + session.access_token },
+          headers: { Authorization: "Bearer " + session.access_token },
           cache: "no-store",
         });
       }
