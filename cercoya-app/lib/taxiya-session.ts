@@ -24,7 +24,7 @@ export async function getTaxiyaSession(): Promise<TaxiyaSession | null> {
       const result = await response.json() as { authenticated?: boolean; user_id?: string; email?: string };
       if (!result.authenticated || !result.user_id) return null;
       // Access and refresh tokens intentionally remain in HttpOnly cookies.
-      return { access_token: "", user_id: result.user_id, email: result.email || "" };
+      return { access_token: "cookie-session", user_id: result.user_id, email: result.email || "" };
     } catch {
       return null;
     }
