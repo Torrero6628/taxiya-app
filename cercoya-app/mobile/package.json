@@ -9,13 +9,13 @@
     "ios": "cap run ios"
   },
   "dependencies": {
-    "@capacitor/android": "8.7.1",
-    "@capacitor/core": "8.7.1",
-    "@capacitor/ios": "8.7.1",
-    "@capacitor/splash-screen": "8.7.1",
-    "@capacitor/status-bar": "8.7.1"
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "@capacitor/splash-screen": "^8.0.0",
+    "@capacitor/status-bar": "^8.0.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.7.1"
+    "@capacitor/cli": "^8.0.0"
   }
 }
