@@ -11,9 +11,10 @@ export async function POST(request: Request) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
   if (!supabaseUrl || !anonKey || !serviceKey || !stripeKey || !appUrl) return fail("Card setup is not configured.", 503);
   if (!stripeKey.startsWith("sk_test_")) return fail("Passenger card setup is available only with a Stripe test key.", 503);
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.replace(/^Bearer\s+/i, "");
-  if (!token || token === authorization) return fail("Authentication required.", 401);
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+  const token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  if (!token) return fail("Authentication required.", 401);
 
   try {
     const auth = await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + token }, cache: "no-store" });
