@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     if (!input.email || !input.password || input.password.length < 8) {
       return NextResponse.json({ error: "Valid email and password are required" }, { status: 400 });
     }
-    const signup = await fetch(supabaseUrl + "/auth/v1/signup", {
+    const signup = await fetch(supabaseUrl + "/auth/v1/signup?redirect_to=" + encodeURIComponent(appUrl + "/auth/callback"), {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: anonKey },
       body: JSON.stringify({
@@ -31,7 +31,6 @@ export async function POST(request: NextRequest) {
         password: input.password,
         data: input.data || {},
         gotrue_meta_security: {},
-        email_redirect_to: appUrl + "/auth/callback",
       }),
       cache: "no-store",
     });
