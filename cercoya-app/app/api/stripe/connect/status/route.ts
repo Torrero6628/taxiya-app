@@ -12,8 +12,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Payout status is not configured." }, { status: 503 });
   }
 
-  const authorization = request.headers.get("authorization") || "";
-  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+  const accessToken = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
   if (!accessToken) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   try {
