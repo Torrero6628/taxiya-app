@@ -68,15 +68,15 @@ export default function DriverPage() {
     try {
       const session = await getTaxiyaSession();
       if (!session) { setMessage(t.login); setVehicles([]); setTrips([]); setOpenTrips([]); return; }
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+      const url = "/api/supabase";
       const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       if (!url || !key) throw new Error(t.error);
       const headers = { apikey: key, Authorization: "Bearer " + session.access_token };
       const [vehicleResponse, tripResponse, openTripResponse, ratingResponse] = await Promise.all([
-        fetch(url + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province&order=created_at.desc", { headers, cache: "no-store" }),
-        fetch(url + "/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
-        fetch(url + "/rest/v1/rpc/get_my_trip_offers", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}", cache: "no-store" }),
-        fetch(url + "/rest/v1/trip_ratings?select=stars&driver_id=eq." + encodeURIComponent(session.user_id), { headers, cache: "no-store" }),
+        fetch("/api/supabase/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province&order=created_at.desc", { headers, cache: "no-store" }),
+        fetch("/api/supabase/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
+        fetch("/api/supabase/rest/v1/rpc/get_my_trip_offers", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}", cache: "no-store" }),
+        fetch("/api/supabase/rest/v1/trip_ratings?select=stars&driver_id=eq." + encodeURIComponent(session.user_id), { headers, cache: "no-store" }),
       ]);
       if (!vehicleResponse.ok || !tripResponse.ok || !openTripResponse.ok || !ratingResponse.ok) throw new Error(t.error);
       setVehicles(await vehicleResponse.json() as Vehicle[]);
@@ -127,13 +127,13 @@ export default function DriverPage() {
       const session = await getTaxiyaSession();
       if (!session) return;
       const accessToken = session.access_token;
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+      const url = "/api/supabase";
       const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       if (!accessToken || !url || !key) return;
       lastVehicleGpsSentAt.current = now;
       const locationResults = await Promise.all(vehicleIds.map(async (vehicleId) => {
         try {
-          const response = await fetch(url + "/rest/v1/rpc/update_my_vehicle_location", {
+          const response = await fetch("/api/supabase/rest/v1/rpc/update_my_vehicle_location", {
             method: "POST",
             headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + accessToken },
             body: JSON.stringify({ p_vehicle_id: vehicleId, p_latitude: position.coords.latitude, p_longitude: position.coords.longitude }),
@@ -163,12 +163,12 @@ export default function DriverPage() {
         const session = await getTaxiyaSession();
         if (!session) return;
         const accessToken = session.access_token;
-        const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+        const url = "/api/supabase";
         const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
         if (!accessToken || !url || !key) return;
         lastGpsSentAt.current = now;
         try {
-          const response = await fetch(url + "/rest/v1/rpc/update_driver_trip_location", {
+          const response = await fetch("/api/supabase/rest/v1/rpc/update_driver_trip_location", {
             method: "POST",
             headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + accessToken },
             body: JSON.stringify({
@@ -215,12 +215,12 @@ export default function DriverPage() {
     }
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    const url = "/api/supabase";
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
     setSaving(vehicle.id); setMessage("");
     try {
-      const response = await fetch(url + "/rest/v1/rpc/set_vehicle_availability", {
+      const response = await fetch("/api/supabase/rest/v1/rpc/set_vehicle_availability", {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
         body: JSON.stringify({ p_vehicle_id: vehicle.id, p_is_available: !vehicle.is_online }),
@@ -235,12 +235,12 @@ export default function DriverPage() {
   async function acceptTrip(trip: OpenTrip) {
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    const url = "/api/supabase";
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
     setSaving(trip.trip_id); setMessage("");
     try {
-      const response = await fetch(url + "/rest/v1/rpc/accept_trip_request", {
+      const response = await fetch("/api/supabase/rest/v1/rpc/accept_trip_request", {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
         body: JSON.stringify({ p_trip_id: trip.trip_id, p_vehicle_id: trip.vehicle_id }),
@@ -255,12 +255,12 @@ export default function DriverPage() {
   async function declineTrip(trip: OpenTrip) {
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    const url = "/api/supabase";
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
     setSaving(trip.trip_id); setMessage("");
     try {
-      const response = await fetch(url + "/rest/v1/rpc/decline_trip_offer", {
+      const response = await fetch("/api/supabase/rest/v1/rpc/decline_trip_offer", {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
         body: JSON.stringify({ p_offer_id: trip.offer_id }),
@@ -276,7 +276,7 @@ export default function DriverPage() {
     const next = trip.status === "accepted" ? "driver_arriving" : trip.status === "driver_arriving" ? "in_progress" : "completed";
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    const url = "/api/supabase";
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
     setSaving(trip.id); setMessage("");
@@ -285,7 +285,7 @@ export default function DriverPage() {
       const rpcBody = next === "completed"
         ? { p_trip_id: trip.id }
         : { p_trip_id: trip.id, p_new_status: next };
-      const response = await fetch(url + "/rest/v1/rpc/" + rpcName, {
+      const response = await fetch("/api/supabase/rest/v1/rpc/" + rpcName, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
         body: JSON.stringify(rpcBody),
