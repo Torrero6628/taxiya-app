@@ -19,6 +19,10 @@ on:
           - ios
           - both
 
+concurrency:
+  group: taxiya-native-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
