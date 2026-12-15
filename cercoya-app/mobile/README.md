@@ -6,8 +6,9 @@ Capacitor wrapper for the TAXIYA web application.
 - Display name: `TAXIYA`
 - Android and iOS projects are generated in CI from the pinned Capacitor 8.7.1 toolchain.
 - The native shell loads the canonical HTTPS site at `https://taxiya.es`; `www` is a local recovery page only.
-- Android CI creates a debug APK for device testing.
-- iOS CI creates an unsigned device archive and a simulator build. An unsigned device app cannot be installed on a physical iPhone; Apple signing and provisioning are still required.
+- Android CI declares foreground coarse/fine location permissions and creates a debug APK for device testing.
+- iOS CI adds the foreground location purpose string, then creates an unsigned device archive and a simulator build. An unsigned device app cannot be installed on a physical iPhone; Apple signing and provisioning are still required.
+- Location is requested only while the app is in use; background tracking is not enabled.
 
 Build locally:
 
