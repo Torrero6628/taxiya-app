@@ -47,6 +47,26 @@ jobs:
         run: npm install
       - name: Generate Android project
         run: npx cap add android
+      - name: Declare Android location permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          manifest = path.read_text()
+          declarations = """    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+          """
+          if "android.permission.ACCESS_FINE_LOCATION" not in manifest:
+              marker = "    <application"
+              if marker not in manifest:
+                  raise SystemExit("Android manifest application element not found")
+              manifest = manifest.replace(marker, declarations + marker, 1)
+              path.write_text(manifest)
+          for required in ("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"):
+              if required not in manifest:
+                  raise SystemExit(f"Missing Android location permission: {required}")
+          PY
       - name: Build Android debug APK
         run: |
           cd android
@@ -90,6 +110,11 @@ jobs:
         run: npm install
       - name: Generate iOS project
         run: npx cap add ios
+      - name: Declare iOS foreground location purpose
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Add :NSLocationWhenInUseUsageDescription string TAXIYA utiliza tu ubicación mientras usas la aplicación para confirmar el punto de recogida y facilitar el servicio.' "$PLIST"
+          /usr/libexec/PlistBuddy -c 'Print :NSLocationWhenInUseUsageDescription' "$PLIST"
       - name: Build iOS device app (unsigned)
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -sdk iphoneos -configuration Release -derivedDataPath build/ios-device CODE_SIGNING_ALLOWED=NO build
