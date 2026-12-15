@@ -186,14 +186,11 @@ export default function AccountPage() {
     if (signingOut) return;
     setSigningOut(true);
     try {
-      const url = "/api/supabase";
-          if (url && key && session?.access_token) {
-        await fetch(url + "/auth/v1/logout", {
-          method: "POST",
-          headers: { Authorization: "Bearer " + session.access_token },
-          cache: "no-store",
-        });
-      }
+      await fetch("/api/auth/login", {
+        method: "DELETE",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
     } catch {
       // Always clear the local session even if the network is unavailable.
     } finally {
