@@ -61,6 +61,11 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
     if (value) headers.set(name, value);
   }
   const method = request.method.toUpperCase();
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    const origin = request.headers.get("origin");
+    const requestOrigin = new URL(request.url).origin;
+    if (!origin || origin !== requestOrigin) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
+  }
   const body = ["GET", "HEAD"].includes(method) ? undefined : await request.arrayBuffer();
   const upstream = await fetch(target, { method, headers, body, cache: "no-store" });
   const responseHeaders = new Headers();
