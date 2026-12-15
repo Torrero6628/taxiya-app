@@ -469,8 +469,10 @@ test("Vehicle verification approval is blocked without province compliance confi
     if (url.endsWith("/auth/v1/user")) {
       return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
     }
-    if (url.includes("/rest/v1/vehicles?select=id,service_type,verification_status")) {
-      return json([{ id: vehicleId, service_type: "taxi", verification_status: "pending" }]);
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type,verification_status,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province&id=eq.")) {
+      return json([{ id: vehicleId, driver_id: driverId, service_type: "taxi", verification_status: "pending",
+        permit_reference: null, permit_holder_name: null, permit_issuing_authority: null,
+        permit_valid_until: null, service_province: null }]);
     }
     if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") vehicleUpdated = true;
     throw new Error("Unexpected request: " + url);
@@ -829,13 +831,13 @@ test("Cancellation fee uses a new Stripe idempotency key only when the saved car
     throw new Error("Unexpected request: " + url);
   };
   try {
-    const first = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId }, {
+    const first = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId, confirm_fee: true }, {
       authorization: "Bearer passenger-token",
     }));
     assert.equal(first.status, 200);
     cancellationStatus = "failed";
     paymentMethod = "pm_test_new";
-    const retry = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId }, {
+    const retry = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId, confirm_fee: true }, {
       authorization: "Bearer passenger-token",
     }));
     assert.equal(retry.status, 200);
@@ -919,16 +921,12 @@ test("Vehicle approval remains blocked when any required Taxi document is missin
     if (url.endsWith("/auth/v1/user")) {
       return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
     }
-    if (url.includes("/rest/v1/vehicles?select=id,service_type,verification_status")) {
-      return json([{ id: vehicleId, service_type: "taxi", verification_status: "pending" }]);
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type,verification_status,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province&id=eq.")) {
+      return json([{ id: vehicleId, driver_id: driverId, service_type: "taxi", verification_status: "pending",
+        permit_reference: "LIC-TEST-001", permit_holder_name: "Test Driver", permit_issuing_authority: "Comunidad Autónoma",
+        permit_valid_until: "2099-12-31", service_province: "Madrid" }]);
     }
-    if (url.includes("/rest/v1/documents?select=document_type")) return json([
-      { document_type: "driver_identity" },
-      { document_type: "driving_license" },
-      { document_type: "taxi_license" },
-      { document_type: "vehicle_registration" },
-      { document_type: "insurance" },
-    ]);
+    if (url.includes("/rest/v1/documents?select=document_type,owner_id,storage_path&vehicle_id=eq.")) return json([]);
     if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") vehicleUpdated = true;
     throw new Error("Unexpected request: " + url);
   };
