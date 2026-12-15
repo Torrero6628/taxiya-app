@@ -17,10 +17,9 @@ export async function POST(request: Request) {
     return jsonError("Payment onboarding is not configured on the server.", 503);
   }
 
-  const authorization = request.headers.get("authorization") || "";
-  const accessToken = authorization.startsWith("Bearer ")
-    ? authorization.slice(7)
-    : "";
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+  const accessToken = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
   if (!accessToken) return jsonError("Authentication required.", 401);
 
   try {
