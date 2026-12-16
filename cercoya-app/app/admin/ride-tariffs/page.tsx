@@ -94,7 +94,7 @@ export default function AdminRideTariffsPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <header className="rounded-2xl border-t-4 border-[#AA151B] bg-[#F5C400] p-5">
           <h1 className="text-2xl font-black">Administración · Tarifas TAXIYA</h1>
-          <p className="mt-2 text-sm">Configuración por provincia. Solo administradores autorizados pueden consultar y guardar estos importes.</p>
+          <p className="mt-2 text-sm">Configuración por provincia. Solo administradores autorizados pueden consultar y guardar estos importes. Introduce importes finales para el pasajero, con IVA incluido.</p>
           <p className="mt-3 text-sm font-bold">{activeCount} de {tariffs.length} territorios activos</p>
         </header>
         <section className="rounded-2xl bg-white p-5 shadow-sm">
@@ -127,7 +127,7 @@ export default function AdminRideTariffsPage() {
               <input type="checkbox" checked={current.is_active} onChange={(event) => update({ is_active: event.target.checked })} />
               Activar tarifa para esta provincia
             </label>
-            <p className="mt-3 text-xs text-[#746C62]">No actives la provincia hasta que todos los importes y categorías estén aprobados. Los importes se guardan en céntimos de euro.</p>
+            <p className="mt-3 text-xs text-[#746C62]">No actives la provincia hasta que todos los importes y categorías estén aprobados. Introduce importes finales con IVA incluido; se guardan en céntimos de euro.</p>
             <button type="button" disabled={busy} onClick={() => void save()} className="mt-5 w-full rounded-xl bg-[#AA151B] p-4 font-extrabold text-white disabled:opacity-50">{busy ? "Guardando…" : "Guardar configuración"}</button>
           </>}
           <p role="status" className="mt-4 text-sm">{message}</p>
