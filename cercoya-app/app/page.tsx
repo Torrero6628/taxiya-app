@@ -211,6 +211,12 @@ export default function Home() {
             pickup_province: pickupProvince,
             pickup_latitude: pickupCoordinates.latitude,
             pickup_longitude: pickupCoordinates.longitude,
+            passenger_count: passengerCount,
+            suitcase_count: suitcaseCount,
+            hand_luggage_count: handLuggageCount,
+            extra_luggage_count: extraLuggageCount,
+            has_pet: hasPet,
+            child_seat_type: childSeatType,
           }),
         });
         const quote = await quoteResponse.json().catch(() => ({})) as {
