@@ -37,7 +37,12 @@ function isAllowedOperation(path: string, method: string) {
 function readCookie(request: Request, name: string) {
   const value = request.headers.get("cookie") || "";
   const part = value.split(";").map((item) => item.trim()).find((item) => item.startsWith(name + "="));
-  return part ? decodeURIComponent(part.slice(name.length + 1)) : "";
+  if (!part) return "";
+  try {
+    return decodeURIComponent(part.slice(name.length + 1));
+  } catch {
+    return "";
+  }
 }
 
 function cookieOptions(maxAge: number) {
