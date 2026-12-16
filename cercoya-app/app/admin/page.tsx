@@ -115,22 +115,22 @@ export default function AdminDashboardPage() {
             <Metric label="Documentos pendientes" value={metrics.documents} detail="En cola de revisión" />
             <Metric label="Pagos reembolsables" value={metrics.refunds} detail="Pagos completos sin reembolso" />
             <Metric label="Taxímetros activos" value={metrics.taximeters} detail="Dispositivos registrados y activos" />
-            <Metric label="Taxímetros en viaje" value={metrics.activeTrips} detail="Активные поездки по устройствам" />
+            <Metric label="Taxímetros en viaje" value={metrics.activeTrips} detail="Dispositivos asignados a un viaje activo" />
           </div>
-          <p className="mt-3 text-xs leading-5 text-[#756462]">Los indicadores muestran únicamente записи, возвращённые подключёнными административными API. Это не общая статистика поездок или доходов TAXIYA.</p>
+          <p className="mt-3 text-xs leading-5 text-[#756462]">Los indicadores muestran únicamente los registros devueltos por las API administrativas conectadas. No representan las estadísticas globales de viajes ni los ingresos de TAXIYA.</p>
         </section>
 
         <section className="mt-8">
-          <h2 className="mb-3 text-lg font-extrabold">Управление платформой</h2>
+          <h2 className="mb-3 text-lg font-extrabold">Gestión de la plataforma</h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <ModuleLink href="/admin/verification" title="Водители и документы" description="Проверка личности, лицензий Taxi/VTC, документов и допуска автомобилей." action="Открыть проверку" />
-            <ModuleLink href="/admin/payments" title="Платежи и возвраты" description="Просмотр оплаченных поездок и полный возврат через Stripe с учётом переводов." action="Открыть платежи" />
-            <ModuleLink href="/admin/taximeters" title="Таксометры" description="Регистрация устройств, управление активностью и просмотр привязанных поездок." action="Открыть таксометры" />
+            <ModuleLink href="/admin/verification" title="Conductores y documentos" description="Revisión de identidad, licencias Taxi/VTC, documentos y autorización de vehículos." action="Abrir verificación" />
+            <ModuleLink href="/admin/payments" title="Pagos y reembolsos" description="Consulta de viajes pagados y reembolsos completos mediante Stripe, incluidos los ajustes de transferencias." action="Abrir pagos" />
+            <ModuleLink href="/admin/taximeters" title="Taxímetros" description="Registro de dispositivos, control de actividad y consulta de viajes asociados." action="Abrir taxímetros" />
           </div>
         </section>
 
         <footer className="mt-8 rounded-2xl border border-[#F0E2D9] bg-white p-5 text-xs leading-5 text-[#756462]">
-          Доступ к данным защищён серверной проверкой подтверждённой учётной записи администратора. Управление территориями, языками, обращениями и рейтингами пока не подключено к этому центру — эти разделы нельзя считать реализованными.
+          El acceso a los datos se protege mediante la validación del servidor de una cuenta de administrador confirmada. La gestión de territorios, idiomas, incidencias y valoraciones todavía no está conectada a este centro.
         </footer>
       </section>
     </main>
