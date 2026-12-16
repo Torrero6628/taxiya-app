@@ -82,7 +82,7 @@ function readToken(token: string, secret: string): QuotePayload | null {
 }
 
 function validRideRequirements(body: BookingInput) {
-  return ["standard", "estate", "minivan", "wheelchair_accessible"].includes(body.vehicle_category || "") && Number.isInteger(body.passenger_count) && body.passenger_count! >= 1 && body.passenger_count! <= 8 &&
+  return ["standard", "estate", "minivan", "premium", "wheelchair_accessible"].includes(body.vehicle_category || "") && Number.isInteger(body.passenger_count) && body.passenger_count! >= 1 && body.passenger_count! <= 8 &&
     Number.isInteger(body.suitcase_count) && body.suitcase_count! >= 0 && body.suitcase_count! <= 12 &&
     Number.isInteger(body.hand_luggage_count) && body.hand_luggage_count! >= 0 && body.hand_luggage_count! <= 12 &&
     Number.isInteger(body.extra_luggage_count) && body.extra_luggage_count! >= 0 && body.extra_luggage_count! <= 12 &&
