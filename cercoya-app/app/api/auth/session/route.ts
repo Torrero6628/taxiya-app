@@ -26,7 +26,8 @@ export async function GET(request: Request) {
     headers: { apikey: anon, Authorization: "Bearer " + token }, cache: "no-store",
   });
   let auth = access ? await verify(access) : null;
-  let refreshed: { access_token?: string; refresh_token?: string; expires_in?: number } | null = null;
+  type RefreshedSession = { access_token?: string; refresh_token?: string; expires_in?: number };
+  let refreshed: RefreshedSession | null = null;
 
   if ((!auth || !auth.ok) && refresh) {
     const response = await fetch(base + "/auth/v1/token?grant_type=refresh_token", {
