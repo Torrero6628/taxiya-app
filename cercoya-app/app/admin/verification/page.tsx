@@ -34,6 +34,8 @@ export default function AdminVerificationPage() {
   const [message, setMessage] = useState("");
   const [localChecks, setLocalChecks] = useState<Record<string, boolean>>({});
   const [authorizationChecks, setAuthorizationChecks] = useState<Record<string, boolean>>({});
+  const [incidentDocumentId, setIncidentDocumentId] = useState<string | null>(null);
+  const [incidentNotes, setIncidentNotes] = useState("");
 
   const getToken = useCallback(async () => {
     const session = await getTaxiyaSession();
@@ -63,7 +65,7 @@ export default function AdminVerificationPage() {
     return () => window.cancelAnimationFrame(frame);
   }, [load]);
 
-  async function review(action: "review_document" | "review_vehicle", id: string, decision: "approved" | "rejected", checklist?: { local_compliance_verified?: boolean; official_authorization_verified?: boolean }) {
+  async function review(action: "review_document" | "review_vehicle", id: string, decision: "approved" | "rejected", checklist?: { local_compliance_verified?: boolean; official_authorization_verified?: boolean }, notes = "") {
     const token = await getToken();
     if (!token) { setMessage("Inicia sesión con la cuenta administradora."); return; }
     setBusy(id);
@@ -73,13 +75,15 @@ export default function AdminVerificationPage() {
         method: "POST",
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         body: JSON.stringify(action === "review_document"
-          ? { action, document_id: id, decision, notes: "" }
+          ? { action, document_id: id, decision, notes }
           : { action, vehicle_id: id, decision, checklist }),
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudo guardar la revisión.");
       await load();
-      setMessage("Revisión guardada.");
+      setIncidentDocumentId(null);
+      setIncidentNotes("");
+      setMessage(decision === "rejected" && action === "review_document" ? "Incidencia registrada." : "Revisión guardada.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo guardar la revisión.");
     } finally {
@@ -160,9 +164,17 @@ export default function AdminVerificationPage() {
                       {document.review_notes && <p className="mt-1 text-xs">{document.review_notes}</p>}
                       {document.signed_url && <a href={document.signed_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-bold text-[#AA151B] underline">Abrir documento privado (15 min)</a>}
                     </div>
-                    {document.review_status === "pending" && <div className="flex gap-2">
-                      <button type="button" disabled={busy === document.id} onClick={() => void review("review_document", document.id, "approved")} className="rounded-lg bg-[#AA151B] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Aprobar</button>
-                      <button type="button" disabled={busy === document.id} onClick={() => void review("review_document", document.id, "rejected")} className="rounded-lg border border-[#AA151B] px-3 py-2 text-xs font-bold text-[#AA151B] disabled:opacity-40">Rechazar</button>
+                    {document.review_status === "pending" && <div className="flex flex-wrap gap-2">
+                      <button type="button" disabled={busy === document.id} onClick={() => void review("review_document", document.id, "approved")} className="rounded-lg bg-[#AA151B] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Verificar</button>
+                      <button type="button" disabled={busy === document.id} onClick={() => { setIncidentDocumentId(document.id); setIncidentNotes(""); }} className="rounded-lg border border-[#AA151B] px-3 py-2 text-xs font-bold text-[#AA151B] disabled:opacity-40">Incidencia</button>
+                    </div>}
+                    {incidentDocumentId === document.id && document.review_status === "pending" && <div className="mt-3 w-full space-y-2">
+                      <label className="block text-xs font-bold" htmlFor={`incident-${document.id}`}>Describe el problema encontrado</label>
+                      <textarea id={`incident-${document.id}`} value={incidentNotes} onChange={(event) => setIncidentNotes(event.target.value)} maxLength={1000} rows={3} required className="w-full rounded-lg border border-[#D8C6C1] bg-white p-3 text-sm" placeholder="Indica qué dato falta, no coincide o debe corregirse." />
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" disabled={busy === document.id || incidentNotes.trim().length < 3} onClick={() => void review("review_document", document.id, "rejected", undefined, incidentNotes.trim())} className="rounded-lg bg-[#AA151B] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Registrar incidencia</button>
+                        <button type="button" disabled={busy === document.id} onClick={() => { setIncidentDocumentId(null); setIncidentNotes(""); }} className="rounded-lg border border-[#D8C6C1] px-3 py-2 text-xs font-bold">Cancelar</button>
+                      </div>
                     </div>}
                   </div>)}
                 </div>}
