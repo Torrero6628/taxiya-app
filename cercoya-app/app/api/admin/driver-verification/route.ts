@@ -87,7 +87,7 @@ export async function GET(request: Request) {
 
     const ids = vehicles.map((vehicle) => vehicle.id);
     const documentsResponse = await fetch(
-      cfg.supabaseUrl + "/rest/v1/documents?select=id,owner_id,vehicle_id,document_type,storage_path,review_status,review_notes,reviewed_at,created_at&vehicle_id=in.(" + ids.map(encodeURIComponent).join(",") + ")&order=created_at.desc",
+      cfg.supabaseUrl + "/rest/v1/documents?select=id,owner_id,vehicle_id,document_type,storage_path,review_status,review_notes,reviewed_at,created_at,issued_on,expires_on,validity_type&vehicle_id=in.(" + ids.map(encodeURIComponent).join(",") + ")&order=created_at.desc",
       { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
     );
     if (!documentsResponse.ok) return fail("Could not load verification documents.", 502);
@@ -193,13 +193,22 @@ export async function POST(request: Request) {
         return fail("Invalid document review request.", 400);
       }
       const documentResponse = await fetch(
-        cfg.supabaseUrl + "/rest/v1/documents?select=id,owner_id,vehicle_id,storage_path&id=eq." + encodeURIComponent(body.document_id),
+        cfg.supabaseUrl + "/rest/v1/documents?select=id,owner_id,vehicle_id,storage_path,document_type,expires_on,validity_type&id=eq." + encodeURIComponent(body.document_id),
         { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
       );
       if (!documentResponse.ok) return fail("Could not verify the submitted document.", 502);
-      const documentRows = await documentResponse.json() as Array<{ id: string; owner_id: string; vehicle_id: string; storage_path: string | null }>;
+      const documentRows = await documentResponse.json() as Array<{ id: string; owner_id: string; vehicle_id: string; storage_path: string | null; document_type: string; expires_on: string | null; validity_type: "fixed" | "indefinite" }>;
       const document = documentRows[0];
       if (!document || !document.storage_path) return fail("Document record or stored file not found.", 404);
+      if (decision === "approved") {
+        const expiryRequired = ["driving_license", "insurance", "itv"].includes(document.document_type) ||
+          (["taxi_license", "vtc_authorization"].includes(document.document_type) && document.validity_type !== "indefinite");
+        if ((expiryRequired && !document.expires_on) ||
+            (document.expires_on !== null && document.expires_on < new Date().toISOString().slice(0, 10)) ||
+            (document.validity_type === "indefinite" && !["taxi_license", "vtc_authorization"].includes(document.document_type))) {
+          return fail("This document has no valid current expiry declaration. Update and resubmit it before approval.", 409);
+        }
+      }
       const ownerVehicleResponse = await fetch(
         cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id&id=eq." + encodeURIComponent(document.vehicle_id),
         { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
