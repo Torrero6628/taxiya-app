@@ -9,11 +9,13 @@ type LeafletMap = {
   remove(): void;
 };
 type LeafletMarker = { addTo(map: LeafletMap): LeafletMarker; bindPopup(text: string): LeafletMarker; openPopup(): void; remove(): void };
-type LeafletLayer = { addTo(map: LeafletMap): LeafletLayer };\ntype LeafletPolyline = LeafletLayer & { remove(): void };
+type LeafletLayer = { addTo(map: LeafletMap): LeafletLayer };
+type LeafletPolyline = LeafletLayer & { remove(): void };
 type LeafletNamespace = {
   map(element: HTMLElement, options: { scrollWheelZoom: boolean }): LeafletMap;
   tileLayer(url: string, options: { attribution: string; maxZoom: number }): LeafletLayer;
-  circleMarker(point: [number, number], options: { radius: number; color: string; fillColor: string; fillOpacity: number }): LeafletMarker;\n  polyline(points: [number, number][], options: { color: string; weight: number; opacity: number }): LeafletPolyline;
+  circleMarker(point: [number, number], options: { radius: number; color: string; fillColor: string; fillOpacity: number }): LeafletMarker;
+  polyline(points: [number, number][], options: { color: string; weight: number; opacity: number }): LeafletPolyline;
 };
 
 declare global {
@@ -37,7 +39,8 @@ export type NearbyVehicleMarker = {
 type SpainMapProps = {
   vehicles?: NearbyVehicleMarker[];
   pickup?: { latitude: number; longitude: number } | null;
-  pickupLabel?: string;\n  routePoints?: [number, number][];
+  pickupLabel?: string;
+  routePoints?: [number, number][];
   title?: string;
   showCities?: boolean;
   showVehicleCount?: boolean;
@@ -51,7 +54,9 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ro
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const vehicleMarkers = useRef<LeafletMarker[]>([]);
-  const pickupMarker = useRef<LeafletMarker | null>(null);\n  const routeLayer = useRef<LeafletPolyline | null>(null);\n  const routeDestinationMarker = useRef<LeafletMarker | null>(null);
+  const pickupMarker = useRef<LeafletMarker | null>(null);
+  const routeLayer = useRef<LeafletPolyline | null>(null);
+  const routeDestinationMarker = useRef<LeafletMarker | null>(null);
   const userLocationMarker = useRef<LeafletMarker | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [status, setStatus] = useState<"location" | "marked" | "denied" | "mapError" | null>(null);
@@ -107,7 +112,9 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ro
       map.current?.remove();
       map.current = null;
       vehicleMarkers.current = [];
-      pickupMarker.current = null;\n      routeLayer.current?.remove();\n      routeDestinationMarker.current?.remove();
+      pickupMarker.current = null;
+      routeLayer.current?.remove();
+      routeDestinationMarker.current?.remove();
       userLocationMarker.current?.remove();
       userLocationMarker.current = null;
     };
