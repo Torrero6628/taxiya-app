@@ -46,7 +46,7 @@ export async function GET(request: Request) {
   const cfg = await adminConfig(request);
   if ("error" in cfg && typeof cfg.error === "string") return fail(cfg.error, cfg.status ?? 500);
   try {
-    const [vehiclesResponse, devicesResponse, tariffsResponse] = await Promise.all([
+    const [vehiclesResponse, devicesResponse, tariffsResponse, deviceTariffsResponse, coverageResponse] = await Promise.all([
       fetch(cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,service_province,service_autonomous_community,service_area,verification_status&service_type=eq.taxi&verification_status=eq.approved&order=created_at.desc", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
@@ -56,9 +56,17 @@ export async function GET(request: Request) {
       fetch(cfg.supabaseUrl + "/rest/v1/taxi_meter_tariffs?select=id,jurisdiction_type,jurisdiction_name,province,tariff_code,tariff_name,effective_from,effective_to,status&status=eq.active&order=province.asc,effective_from.desc", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
+      fetch(cfg.supabaseUrl + "/rest/v1/taximeter_device_tariffs?select=device_id,tariff_id", {
+        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
+      }),
+      fetch(cfg.supabaseUrl + "/rest/v1/taxi_meter_tariff_coverage?select=tariff_id,province,municipality", {
+        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
+      }),
     ]);
-    if (!vehiclesResponse.ok || !devicesResponse.ok || !tariffsResponse.ok) return fail("Could not load approved taxis, taximeter devices and tariffs.", 502);
-    const [vehicles, devices, tariffs] = await Promise.all([vehiclesResponse.json(), devicesResponse.json(), tariffsResponse.json()]);
+    if (!vehiclesResponse.ok || !devicesResponse.ok || !tariffsResponse.ok || !deviceTariffsResponse.ok || !coverageResponse.ok) return fail("Could not load approved taxis, taximeter devices and tariffs.", 502);
+    const [vehicles, rawDevices, rawTariffs, deviceTariffs, coverage] = await Promise.all([vehiclesResponse.json(), devicesResponse.json(), tariffsResponse.json(), deviceTariffsResponse.json(), coverageResponse.json()]) as [unknown[], Array<Record<string, unknown>>, Array<Record<string, unknown>>, Array<{device_id:string;tariff_id:string}>, Array<{tariff_id:string;province:string;municipality:string}>];
+    const devices = rawDevices.map((device) => ({ ...device, tariff_ids: deviceTariffs.filter((row) => row.device_id === device.id).map((row) => row.tariff_id) }));
+    const tariffs = rawTariffs.map((tariff) => ({ ...tariff, coverage_municipalities: coverage.filter((row) => row.tariff_id === tariff.id && row.province === tariff.province).map((row) => row.municipality) }));
     return NextResponse.json({ vehicles, devices, tariffs }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return fail("Could not load taximeter devices.", 500);
@@ -75,7 +83,7 @@ export async function POST(request: Request) {
       vehicle_id?: string;
       provider?: string;
       device_id?: string;
-      tariff_id?: string;
+      tariff_ids?: string[];
     };
 
     if (body.action === "disable") {
@@ -98,7 +106,7 @@ export async function POST(request: Request) {
     if (body.action !== "register" || !body.vehicle_id || !/^[0-9a-f-]{36}$/i.test(body.vehicle_id) ||
         typeof body.provider !== "string" || !PROVIDERS.has(body.provider) ||
         typeof body.device_id !== "string" || body.device_id.trim().length < 3 || body.device_id.trim().length > 160 ||
-        typeof body.tariff_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.tariff_id)) {
+        !Array.isArray(body.tariff_ids) || body.tariff_ids.length < 1 || body.tariff_ids.length > 30 || body.tariff_ids.some((id) => typeof id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) || new Set(body.tariff_ids).size !== body.tariff_ids.length) {
       return fail("Choose an approved Taxi vehicle, provider and valid device identifier.", 400);
     }
 
@@ -113,41 +121,45 @@ export async function POST(request: Request) {
       return fail("A taximeter can only be registered to an approved Taxi vehicle.", 409);
     }
 
-    const tariffResponse = await fetch(cfg.supabaseUrl + "/rest/v1/taxi_meter_tariffs?select=id,jurisdiction_type,jurisdiction_name,province,status,effective_from,effective_to&id=eq." + encodeURIComponent(body.tariff_id) + "&status=eq.active", { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" });
-    if (!tariffResponse.ok) return fail("Could not verify the official tariff.", 502);
-    const tariffs = await tariffResponse.json() as Array<{ id: string; jurisdiction_type: string; jurisdiction_name: string; province: string; status: string; effective_from: string; effective_to: string | null }>;
-    const tariff = tariffs[0];
-    const same = (a: string | null | undefined, b: string | null | undefined) => (a || "").trim().toLocaleLowerCase("es") === (b || "").trim().toLocaleLowerCase("es");
-    const jurisdictionMatches = tariff && same(tariff.province, vehicle.service_province) && (
-      tariff.jurisdiction_type === "province" ||
-      (tariff.jurisdiction_type === "municipality" && same(tariff.jurisdiction_name, vehicle.service_area)) ||
-      (tariff.jurisdiction_type === "autonomous_community" && same(tariff.jurisdiction_name, vehicle.service_autonomous_community))
-    );
+    const tariffIds = body.tariff_ids as string[];
+    const tariffFilter = "in.(" + tariffIds.map((id) => id.toLowerCase()).join(",") + ")";
+    const [tariffResponse, coverageResponse] = await Promise.all([
+      fetch(cfg.supabaseUrl + "/rest/v1/taxi_meter_tariffs?select=id,jurisdiction_type,jurisdiction_name,province,status,effective_from,effective_to&id=" + encodeURIComponent(tariffFilter) + "&status=eq.active", { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" }),
+      fetch(cfg.supabaseUrl + "/rest/v1/taxi_meter_tariff_coverage?select=tariff_id,province,municipality&tariff_id=" + encodeURIComponent(tariffFilter), { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" }),
+    ]);
+    if (!tariffResponse.ok || !coverageResponse.ok) return fail("Could not verify the official tariff package.", 502);
+    const [tariffs, coverage] = await Promise.all([tariffResponse.json(), coverageResponse.json()]) as [
+      Array<{ id: string; jurisdiction_type: string; jurisdiction_name: string; province: string; status: string; effective_from: string; effective_to: string | null }>,
+      Array<{ tariff_id: string; province: string; municipality: string }>
+    ];
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
-    if (!tariff || !jurisdictionMatches || tariff.effective_from > today || (tariff.effective_to && tariff.effective_to < today)) return fail("Select an active official tariff that matches the vehicle's registered territory and effective date.", 409);
+    const same = (a: string | null | undefined, b: string | null | undefined) => (a || "").trim().toLocaleLowerCase("es") === (b || "").trim().toLocaleLowerCase("es");
+    const validPackage = tariffs.length === tariffIds.length && tariffs.every((tariff) => {
+      const territoryMatches = same(tariff.province, vehicle.service_province) && (
+        tariff.jurisdiction_type === "province" ||
+        (tariff.jurisdiction_type === "municipality" && (same(tariff.jurisdiction_name, vehicle.service_area) ||
+          coverage.some((row) => row.tariff_id === tariff.id && same(row.province, vehicle.service_province) && same(row.municipality, vehicle.service_area)))) ||
+        (tariff.jurisdiction_type === "autonomous_community" && same(tariff.jurisdiction_name, vehicle.service_autonomous_community))
+      );
+      return tariff.status === "active" && tariff.effective_from <= today && (!tariff.effective_to || tariff.effective_to >= today) && territoryMatches;
+    });
+    if (!validPackage) return fail("Every selected tariff must be active today and match the vehicle's registered territory.", 409);
 
     const secret = randomBytes(32).toString("hex");
-    const insert = await fetch(cfg.supabaseUrl + "/rest/v1/taximeter_devices", {
+    const registerResponse = await fetch(cfg.supabaseUrl + "/rest/v1/rpc/register_taximeter_device_with_tariffs", {
       method: "POST",
-      headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey, "Content-Type": "application/json", Prefer: "return=representation" },
-      body: JSON.stringify({
-        vehicle_id: vehicle.id,
-        provider: body.provider,
-        device_id: body.device_id.trim(),
-        tariff_id: tariff.id,
-        webhook_secret: secret,
-        is_active: true,
-      }),
+      headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_vehicle_id: vehicle.id, p_provider: body.provider, p_device_id: body.device_id.trim(), p_webhook_secret: secret, p_tariff_ids: tariffIds }),
       cache: "no-store",
     });
-    if (!insert.ok) {
-      const details = await insert.json().catch(() => ({})) as { message?: string; details?: string };
-      return fail(details.message || details.details || "Could not register the taximeter. Check whether its device identifier is already in use.", 409);
+    if (!registerResponse.ok) {
+      const details = await registerResponse.text();
+      return fail(details.includes("already exists") ? "This taximeter device is already registered." : "Could not register the taximeter or its complete tariff package.", 409);
     }
-    const rows = await insert.json() as Array<{ id: string; vehicle_id: string; provider: string; device_id: string }>;
+    const deviceIdValue = await registerResponse.json() as string;
     return NextResponse.json({
       registered: true,
-      device: rows[0] || null,
+      device: { id: deviceIdValue, vehicle_id: vehicle.id, provider: body.provider, device_id: body.device_id.trim(), tariff_ids: tariffIds },
       webhook_secret: secret,
       note: "Copy this secret now. It is shown only once and must be configured in the approved gateway.",
     }, { status: 201, headers: { "Cache-Control": "no-store" } });
