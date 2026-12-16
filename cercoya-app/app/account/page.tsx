@@ -51,7 +51,7 @@ export default function AccountPage() {
       if (!url) throw new Error(t.error);
     const response = await fetch(url + path, {
       ...init,
-      headers: { Authorization: "Bearer " + session.access_token, ...(init.body ? { "Content-Type":"application/json" } : {}), ...init.headers },
+      headers: { ...(init.body ? { "Content-Type":"application/json" } : {}), ...init.headers },
       cache: "no-store",
     });
     if (!response.ok) throw new Error(failureMessage);
@@ -65,7 +65,7 @@ export default function AccountPage() {
       setSession(current);
       const url = "/api/supabase";
           if (!url) throw new Error(t.error);
-      const headers = { Authorization:"Bearer " + current.access_token };
+      const headers: Record<string, string> = {};
       const [profileResponse, authResponse] = await Promise.all([
         fetch("/api/supabase/rest/v1/profiles?select=id,role,full_name,phone,city,stripe_customer_id,stripe_default_payment_method_id,stripe_card_setup_at&id=eq." + encodeURIComponent(current.user_id) + "&limit=1", { headers, cache:"no-store" }),
         fetch("/api/supabase/auth/v1/user", { headers, cache:"no-store" }),
@@ -162,7 +162,7 @@ export default function AccountPage() {
     try {
       const response = await fetch("/api/stripe/setup-card", {
         method: "POST",
-        headers: { Authorization: "Bearer " + session.access_token },
+        
         cache: "no-store",
       });
       const result = await response.json() as { url?: string; card_ready?: boolean; error?: string };
