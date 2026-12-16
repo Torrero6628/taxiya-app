@@ -39,7 +39,7 @@ type QuotePayload = {
   duration_seconds: number;
   expires_at: number;
   passenger_count: number;
-  vehicle_category: "standard" | "estate" | "minivan" | "wheelchair_accessible";
+  vehicle_category: "standard" | "estate" | "minivan" | "premium" | "wheelchair_accessible";
   suitcase_count: number;
   hand_luggage_count: number;
   extra_luggage_count: number;
