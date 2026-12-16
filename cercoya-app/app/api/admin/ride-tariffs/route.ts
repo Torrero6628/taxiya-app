@@ -42,7 +42,15 @@ export async function GET(request: Request) {
     headers: { apikey: admin.serviceKey, Authorization: "Bearer " + admin.serviceKey }, cache: "no-store",
   });
   if (!response.ok) return fail("Could not load tariff settings.", 503);
-  return NextResponse.json({ tariffs: await response.json() }, { headers: { "Cache-Control": "no-store" } });
+  const auditResponse = await fetch(
+    admin.supabaseUrl + "/rest/v1/ride_tariff_audit_log?select=id,province,operation,actor_id,changed_at,old_values,new_values&order=changed_at.desc&limit=100",
+    { headers: { apikey: admin.serviceKey, Authorization: "Bearer " + admin.serviceKey }, cache: "no-store" },
+  );
+  if (!auditResponse.ok) return fail("Tariff audit history could not be loaded.", 503);
+  return NextResponse.json(
+    { tariffs: await response.json(), audit: await auditResponse.json() },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function PUT(request: Request) {
