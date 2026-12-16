@@ -346,7 +346,7 @@ export async function POST(request: Request) {
         durationMinutes * tariff.per_minute_cents!,
       );
       const baseFare = Math.max(tariff.minimum_fare_cents!, calculated);
-      const categoryFare = Math.max(tariff.minimum_fare_cents!, Math.ceil(calculated * categoryMultiplier));
+      const categoryFare = Math.max(tariff.minimum_fare_cents!, Math.ceil(baseFare * categoryMultiplier));
       const categorySurcharge = categoryFare - baseFare;
       const configuredFees = tariff.extra_fees_cents || {};
       const extrasBreakdown: Record<string, number> = {};
