@@ -19,6 +19,11 @@ type BookingInput = {
   hand_luggage_count?: number;
   extra_luggage_count?: number;
   has_pet?: boolean;
+  requires_wheelchair_access?: boolean;
+  requires_foldable_wheelchair_storage?: boolean;
+  requires_child_stroller?: boolean;
+  requires_bicycle_transport?: boolean;
+  requires_sports_equipment_transport?: boolean;
   child_seat_type?: "none" | "infant" | "child" | "booster";
   special_requirements?: string;
   airport_meet_greet?: boolean;
@@ -45,6 +50,11 @@ type QuotePayload = {
   hand_luggage_count: number;
   extra_luggage_count: number;
   has_pet: boolean;
+  requires_wheelchair_access: boolean;
+  requires_foldable_wheelchair_storage: boolean;
+  requires_child_stroller: boolean;
+  requires_bicycle_transport: boolean;
+  requires_sports_equipment_transport: boolean;
   child_seat_type: "none" | "infant" | "child" | "booster";
   special_requirements: string | null;
   airport_meet_greet: boolean;
@@ -92,11 +102,11 @@ function validRideRequirements(body: BookingInput) {
     Number.isInteger(body.suitcase_count) && body.suitcase_count! >= 0 && body.suitcase_count! <= 12 &&
     Number.isInteger(body.hand_luggage_count) && body.hand_luggage_count! >= 0 && body.hand_luggage_count! <= 12 &&
     Number.isInteger(body.extra_luggage_count) && body.extra_luggage_count! >= 0 && body.extra_luggage_count! <= 12 &&
-    typeof body.has_pet === "boolean" && ["none", "infant", "child", "booster"].includes(body.child_seat_type || "") && typeof body.special_requirements === "string" && body.special_requirements.length <= 500 && (body.airport_meet_greet === undefined || typeof body.airport_meet_greet === "boolean");
+    typeof body.has_pet === "boolean" && [body.requires_wheelchair_access, body.requires_foldable_wheelchair_storage, body.requires_child_stroller, body.requires_bicycle_transport, body.requires_sports_equipment_transport].every(value => typeof value === "boolean") && ["none", "infant", "child", "booster"].includes(body.child_seat_type || "") && typeof body.special_requirements === "string" && body.special_requirements.length <= 500 && (body.airport_meet_greet === undefined || typeof body.airport_meet_greet === "boolean");
 }
 
 function rideRequirements(body: BookingInput) {
-  return { vehicle_category: body.vehicle_category, passenger_count: body.passenger_count, suitcase_count: body.suitcase_count, hand_luggage_count: body.hand_luggage_count, extra_luggage_count: body.extra_luggage_count, has_pet: body.has_pet, child_seat_type: body.child_seat_type, special_requirements: body.special_requirements.trim() || null, airport_meet_greet: body.airport_meet_greet === true };
+  return { vehicle_category: body.vehicle_category, passenger_count: body.passenger_count, suitcase_count: body.suitcase_count, hand_luggage_count: body.hand_luggage_count, extra_luggage_count: body.extra_luggage_count, has_pet: body.has_pet, requires_wheelchair_access: body.requires_wheelchair_access === true, requires_foldable_wheelchair_storage: body.requires_foldable_wheelchair_storage === true, requires_child_stroller: body.requires_child_stroller === true, requires_bicycle_transport: body.requires_bicycle_transport === true, requires_sports_equipment_transport: body.requires_sports_equipment_transport === true, child_seat_type: body.child_seat_type, special_requirements: body.special_requirements.trim() || null, airport_meet_greet: body.airport_meet_greet === true };
 }
 
 function validCoordinates(lat: unknown, lng: unknown) {
