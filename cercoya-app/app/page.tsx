@@ -12,6 +12,7 @@ import SavedPlaces from "./components/SavedPlaces";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type Service = "taxi" | "vtc";
+type VehicleCategory = "standard" | "estate" | "minivan" | "wheelchair_accessible";
 type Tab = "ride" | "driver";
 type Language = "es" | "en" | "ru" | "fr";
 
@@ -111,6 +112,7 @@ export default function Home() {
   const [pickupProvince, setPickupProvince] = useState("");
   const [destination, setDestination] = useState("");
   const [passengerCount, setPassengerCount] = useState(1);
+  const [vehicleCategory, setVehicleCategory] = useState<VehicleCategory>("standard");
   const [suitcaseCount, setSuitcaseCount] = useState(0);
   const [handLuggageCount, setHandLuggageCount] = useState(0);
   const [extraLuggageCount, setExtraLuggageCount] = useState(0);
@@ -217,6 +219,7 @@ export default function Home() {
             pickup_latitude: pickupCoordinates.latitude,
             pickup_longitude: pickupCoordinates.longitude,
             passenger_count: passengerCount,
+            vehicle_category: vehicleCategory,
             suitcase_count: suitcaseCount,
             hand_luggage_count: handLuggageCount,
             extra_luggage_count: extraLuggageCount,
@@ -359,6 +362,14 @@ export default function Home() {
                 <section className="mt-5 rounded-2xl border border-[#F2E7E3] bg-[#FFFCF5] p-4" aria-labelledby="ride-requirements-title">
                   <h3 id="ride-requirements-title" className="mb-3 text-sm font-extrabold">{language === "ru" ? "Параметры поездки" : language === "en" ? "Ride requirements" : language === "fr" ? "Besoins du trajet" : "Detalles del viaje"}</h3>
                   <div className="grid grid-cols-2 gap-3">
+                  <label className="col-span-2 text-xs font-bold">{language === "ru" ? "Категория автомобиля" : language === "en" ? "Vehicle category" : language === "fr" ? "Catégorie de véhicule" : "Categoría del vehículo"}
+                    <select value={vehicleCategory} onChange={e => setVehicleCategory(e.target.value as VehicleCategory)} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">
+                      <option value="standard">{language === "ru" ? "Обычный автомобиль" : language === "en" ? "Standard car" : language === "fr" ? "Voiture standard" : "Vehículo estándar"}</option>
+                      <option value="estate">{language === "ru" ? "Универсал" : language === "en" ? "Estate / station wagon" : language === "fr" ? "Break" : "Familiar"}</option>
+                      <option value="minivan">{language === "ru" ? "Минивэн (6–8 мест)" : language === "en" ? "Minivan (6–8 seats)" : language === "fr" ? "Monospace (6–8 places)" : "Monovolumen (6–8 plazas)"}</option>
+                      <option value="wheelchair_accessible">{language === "ru" ? "Для пассажира на коляске" : language === "en" ? "Wheelchair-accessible vehicle" : language === "fr" ? "Véhicule accessible en fauteuil roulant" : "Vehículo adaptado para silla de ruedas"}</option>
+                    </select>
+                  </label>
                     <label className="text-xs font-bold">{language === "ru" ? "Пассажиры" : language === "en" ? "Passengers" : language === "fr" ? "Passagers" : "Pasajeros"}
                       <select value={passengerCount} onChange={e => setPassengerCount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:8},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select>
                     </label>
