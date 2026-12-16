@@ -129,7 +129,7 @@ export async function POST(request: Request) {
     if (trip.platform_fee_cents === null || trip.driver_payout_cents === null) {
       const fareUpdate = await supabaseRequest(
         supabaseUrl, serviceKey, "/rest/v1/trips?id=eq." + encodeURIComponent(tripId),
-        { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ platform_fee_cents: fee, driver_payout_cents: payout }) },
+        { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ platform_fee_cents: fee, driver_payout_cents: payout, platform_commission_percent: 5 }) },
       );
       if (!fareUpdate.ok) return jsonError("Could not record the fare breakdown.", 502);
       const updatedFareRows = await fareUpdate.json() as Array<{ id: string; platform_fee_cents: number; driver_payout_cents: number }>;
@@ -200,7 +200,7 @@ export async function POST(request: Request) {
           body: JSON.stringify({
             trip_id: tripId, passenger_id: authUser.id, driver_id: trip.assigned_driver_id,
             currency: "EUR", amount_cents: amount, platform_fee_cents: fee,
-            driver_payout_cents: payout, commission_bps: PLATFORM_COMMISSION_BPS, payment_status: "pending",
+            driver_payout_cents: payout, commission_bps: PLATFORM_COMMISSION_BPS, commission_percent: 5, payment_status: "pending",
             payment_provider: "stripe",
           }),
         },
