@@ -9,12 +9,19 @@ export async function POST(request: Request) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const stripeKey = process.env.STRIPE_SECRET_KEY;
   if (!supabaseUrl || !anonKey || !serviceKey || !stripeKey) return fail("Cancellation payments are not configured.", 503);
-  const cookieHeader = request.headers.get("cookie") || "";
-  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
-  const token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
-  if (!token) return fail("Authentication required.", 401);
-
   try {
+    const origin = request.headers.get("origin");
+    if (!origin || new URL(origin).origin !== new URL(request.url).origin) return fail("Invalid request origin.", 403);
+
+    const cookieHeader = request.headers.get("cookie") || "";
+    const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+    let token = "";
+    try {
+      token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+    } catch {
+      return fail("Authentication required.", 401);
+    }
+    if (!token) return fail("Authentication required.", 401);
     const auth = await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + token }, cache: "no-store" });
     if (!auth.ok) return fail("Your session is invalid.", 401);
     const user = await auth.json() as { id?: string };
