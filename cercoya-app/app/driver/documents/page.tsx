@@ -8,10 +8,12 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Vehicle = { id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; verification_status: string; wheelchair_accessible: boolean; wheelchair_ramp_or_lift: boolean; wheelchair_securement_space: boolean; foldable_wheelchair_storage: boolean; child_stroller_capacity: number; bicycle_capacity: number; sports_equipment_capacity: number };
 type DriverDocument = { id: string; vehicle_id: string | null; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string; issued_on: string | null; expires_on: string | null; validity_type: "fixed" | "indefinite" };
+type DocumentAlert = { id: string; document_id: string; alert_type: "expires_30" | "expires_15" | "expires_7" | "expired"; expires_on: string; created_at: string; read_at: string | null };
 
 const labels = {
   es: {
     title: "Documentación del conductor", subtitle: "Sube los documentos de cada vehículo para que TAXIYA pueda revisar sus permisos.",
+    alertsTitle: "Avisos sobre vencimiento", alert30: "Este documento vence dentro de 30 días.", alert15: "Este documento vence dentro de 15 días.", alert7: "Este documento vence dentro de 7 días.", alertExpired: "Este documento está caducado. Actualízalo cuanto antes.", noAlerts: "No hay avisos de vencimiento."
     login: "Inicia sesión para gestionar tus documentos.", loading: "Cargando…", vehicle: "Vehículo", type: "Tipo de documento",
     file: "Archivo (PDF, JPG, PNG o WebP; máximo 10 MB)", upload: "Enviar para revisión", uploading: "Subiendo…",
     empty: "Primero registra un vehículo.", noDocs: "Todavía no has enviado documentos.",
@@ -22,6 +24,7 @@ const labels = {
   },
   ru: {
     title: "Документы водителя", subtitle: "Загрузи документы на каждый автомобиль для проверки разрешений TAXIYA.",
+    alertsTitle: "Уведомления о сроках документов", alert30: "Срок документа заканчивается через 30 дней.", alert15: "Срок документа заканчивается через 15 дней.", alert7: "Срок документа заканчивается через 7 дней.", alertExpired: "Документ просрочен. Обнови его как можно скорее.", noAlerts: "Уведомлений о сроках пока нет."
     login: "Войди в аккаунт, чтобы управлять документами.", loading: "Загрузка…", vehicle: "Автомобиль", type: "Тип документа",
     file: "Файл (PDF, JPG, PNG или WebP; максимум 10 МБ)", upload: "Отправить на проверку", uploading: "Загружаем…",
     empty: "Сначала зарегистрируй автомобиль.", noDocs: "Ты ещё не отправлял документы.",
@@ -32,6 +35,7 @@ const labels = {
   },
   en: {
     title: "Driver documents", subtitle: "Upload the documents for each vehicle so TAXIYA can verify its permits.",
+    alertsTitle: "Document expiry alerts", alert30: "This document expires in 30 days.", alert15: "This document expires in 15 days.", alert7: "This document expires in 7 days.", alertExpired: "This document has expired. Please replace it as soon as possible.", noAlerts: "There are no document expiry alerts."
     login: "Sign in to manage your documents.", loading: "Loading…", vehicle: "Vehicle", type: "Document type",
     file: "File (PDF, JPG, PNG or WebP; maximum 10 MB)", upload: "Submit for review", uploading: "Uploading…",
     empty: "Register a vehicle first.", noDocs: "You have not submitted any documents yet.",
@@ -42,6 +46,7 @@ const labels = {
   },
   fr: {
     title: "Documents du chauffeur", subtitle: "Téléversez les documents de chaque véhicule afin que TAXIYA puisse vérifier ses autorisations.",
+    alertsTitle: "Alertes d’expiration des documents", alert30: "Ce document expire dans 30 jours.", alert15: "Ce document expire dans 15 jours.", alert7: "Ce document expire dans 7 jours.", alertExpired: "Ce document a expiré. Veuillez le renouveler dès que possible.", noAlerts: "Aucune alerte d’expiration."
     login: "Connectez-vous pour gérer vos documents.", loading: "Chargement…", vehicle: "Véhicule", type: "Type de document",
     file: "Fichier (PDF, JPG, PNG ou WebP ; 10 Mo maximum)", upload: "Envoyer pour vérification", uploading: "Envoi…",
     empty: "Enregistrez d’abord un véhicule.", noDocs: "Vous n’avez pas encore envoyé de documents.",
@@ -56,6 +61,7 @@ export default function DriverDocumentsPage() {
   const [language, setLanguage] = useTaxiyaLanguage();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
+  const [alerts, setAlerts] = useState<DocumentAlert[]>([]);
   const [vehicleId, setVehicleId] = useState("");
   const [documentType, setDocumentType] = useState("driver_identity");
   const [issuedOn, setIssuedOn] = useState("");
@@ -72,11 +78,12 @@ export default function DriverDocumentsPage() {
     if (!session) { setMessage(t.login); setLoading(false); return; }
     try {
       const response = await fetch("/api/driver/documents", { credentials: "same-origin", cache: "no-store" });
-      const result = await response.json() as { vehicles?: Vehicle[]; documents?: DriverDocument[]; error?: string };
+      const result = await response.json() as { vehicles?: Vehicle[]; documents?: DriverDocument[]; alerts?: DocumentAlert[]; error?: string };
       if (!response.ok) throw new Error(result.error || t.error);
       const nextVehicles = result.vehicles || [];
       setVehicles(nextVehicles);
       setDocuments(result.documents || []);
+      setAlerts(result.alerts || []);
       setVehicleId((current) => current || nextVehicles[0]?.id || "");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t.error);
@@ -176,6 +183,20 @@ export default function DriverDocumentsPage() {
             <button type="submit" disabled={busy || !file} className="w-full rounded-xl bg-[#AA151B] px-5 py-4 font-extrabold text-white disabled:opacity-60">{busy ? t.uploading : t.upload}</button>
             {message && <p role="status" className="rounded-xl bg-[#FFF4C2] p-4 text-sm leading-6 text-[#870F16]">{message}</p>}
           </form>
+          <div className="mt-9 border-t border-[#F2E7E3] pt-6">
+            <h2 className="text-lg font-extrabold">{t.alertsTitle}</h2>
+            {alerts.length === 0 ? <p className="mt-3 text-sm text-[#64766f]">{t.noAlerts}</p> : <ul className="mt-4 space-y-3">
+              {alerts.map((alert) => {
+                const document = documents.find((item) => item.id === alert.document_id);
+                const alertText = alert.alert_type === "expired" ? t.alertExpired : alert.alert_type === "expires_30" ? t.alert30 : alert.alert_type === "expires_15" ? t.alert15 : t.alert7;
+                return <li key={alert.id} className={alert.alert_type === "expired" ? "rounded-xl border border-[#AA151B]/30 bg-[#FFF1F0] p-4" : "rounded-xl border border-[#E8D9D4] bg-[#FFF9E6] p-4"}>
+                  <p className="text-sm font-bold">{document ? t.types[document.document_type as keyof typeof t.types] || document.document_type : t.title}</p>
+                  <p className="mt-1 text-sm">{alertText}</p>
+                  <p className="mt-2 text-xs text-[#625B5B]">{new Date(alert.expires_on + "T00:00:00").toLocaleDateString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES")}</p>
+                </li>;
+              })}
+            </ul>}
+          </div>
           <div className="mt-9 border-t border-[#F2E7E3] pt-6">
             <h2 className="text-lg font-extrabold">{language === "ru" ? "Отправленные документы" : language === "en" ? "Submitted documents" : language === "fr" ? "Documents envoyés" : "Documentos enviados"}</h2>
             {documents.length === 0 ? <p className="mt-3 text-sm text-[#64766f]">{t.noDocs}</p> : <ul className="mt-4 space-y-3">
