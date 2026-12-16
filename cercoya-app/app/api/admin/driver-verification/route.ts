@@ -272,7 +272,7 @@ export async function POST(request: Request) {
           return fail("Confirm that the applicable province-specific requirements have been checked.", 409);
         }
         const documentsResponse = await fetch(
-          cfg.supabaseUrl + "/rest/v1/documents?select=document_type,owner_id,storage_path&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
+          cfg.supabaseUrl + "/rest/v1/documents?select=id,document_type,owner_id,storage_path,issued_on,expires_on,validity_type&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
             "&review_status=eq.approved&owner_id=eq." + encodeURIComponent(vehicle.driver_id),
           { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
         );
