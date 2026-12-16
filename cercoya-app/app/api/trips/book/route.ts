@@ -433,6 +433,11 @@ export async function POST(request: Request) {
         airport_meet_greet: quote.airport_meet_greet,
         fare_source: "server_vtc_quote",
         vehicle_category: quote.vehicle_category, passenger_count: quote.passenger_count, suitcase_count: quote.suitcase_count, hand_luggage_count: quote.hand_luggage_count, extra_luggage_count: quote.extra_luggage_count, has_pet: quote.has_pet, child_seat_type: quote.child_seat_type,
+        requires_wheelchair_access: quote.requires_wheelchair_access,
+        requires_foldable_wheelchair_storage: quote.requires_foldable_wheelchair_storage,
+        requires_child_stroller: quote.requires_child_stroller,
+        requires_bicycle_transport: quote.requires_bicycle_transport,
+        requires_sports_equipment_transport: quote.requires_sports_equipment_transport,
         special_requirements: quote.special_requirements,
       }, true);
       if (!trip?.id) return fail("The VTC request could not be saved.", 502);
