@@ -36,6 +36,7 @@ type Vehicle = {
 type Trip = {
   id: string;
   service_type: "taxi" | "vtc";
+  scheduled_pickup_at: string | null;
   pickup_address: string;
   destination_address: string;
   status: "accepted" | "driver_arriving" | "in_progress";
@@ -93,7 +94,7 @@ export default function DriverPage() {
       const headers: Record<string, string> = {};
       const [vehicleResponse, tripResponse, openTripResponse, ratingResponse, documentAlertsResponse] = await Promise.all([
         fetch("/api/supabase/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,equipment_verification_status,is_available,is_online,service_province,vehicle_category,passenger_capacity,suitcase_capacity,hand_luggage_capacity,extra_luggage_capacity,accepts_pets,child_seat_types,wheelchair_accessible,wheelchair_ramp_or_lift,wheelchair_securement_space,foldable_wheelchair_storage,child_stroller_capacity,bicycle_capacity,sports_equipment_capacity&order=created_at.desc", { headers, cache: "no-store" }),
-        fetch("/api/supabase/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at,driver_arrived_at,driver_arrival_accuracy_m,passenger_boarding_confirmed_at,waiting_duration_seconds&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
+        fetch("/api/supabase/rest/v1/trips?select=id,service_type,scheduled_pickup_at,pickup_address,destination_address,status,requested_at,driver_arrived_at,driver_arrival_accuracy_m,passenger_boarding_confirmed_at,waiting_duration_seconds&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
         fetch("/api/supabase/rest/v1/rpc/get_my_trip_offers", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}", cache: "no-store" }),
         fetch("/api/supabase/rest/v1/trip_ratings?select=stars&driver_id=eq." + encodeURIComponent(session.user_id), { headers, cache: "no-store" }),
         fetch("/api/supabase/rest/v1/driver_document_alerts?select=id,alert_type&read_at=is.null&order=created_at.desc&limit=100", { headers, cache: "no-store" }),
@@ -588,6 +589,7 @@ export default function DriverPage() {
                   <span className="rounded-full bg-[#F1BF00] px-3 py-1 text-xs font-extrabold uppercase text-[#AA151B]">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
                   <span className="text-sm font-bold text-[#AA151B]">{tripStatus(trip.status)}</span>
                 </div>
+                <div className="mt-3 rounded-xl border border-[#F1BF00] bg-[#FFF9E5] px-4 py-3"><p className="text-xs font-extrabold uppercase text-[#625B5B]">{t.scheduledPickup}</p><p className="mt-1 text-base font-black text-[#AA151B]">{trip.scheduled_pickup_at ? new Date(trip.scheduled_pickup_at).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES", { dateStyle: "medium", timeStyle: "short" }) : t.asapPickup}</p></div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.from}</p><p className="mt-1 text-sm font-semibold">{trip.pickup_address}</p></div>
                   <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.to}</p><p className="mt-1 text-sm font-semibold">{trip.destination_address}</p></div>
