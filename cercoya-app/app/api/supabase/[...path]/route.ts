@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 
-export const runtime = "nodejs";
 const allowedRoots = ["rest/v1/", "auth/v1/user", "auth/v1/logout", "storage/v1/"];
 
 function readCookie(request: Request, name: string) {
