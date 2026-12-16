@@ -162,6 +162,13 @@ $function$;
 
 -- Restore the agreed 10% platform commission for new and unsettled settlements.
 -- TAXIYA-APP: set the platform commission to 10% for all new and unsettled trips.
+alter table public.trip_payments
+  alter column commission_bps set default 1000,
+  alter column commission_percent set default 10;
+
+alter table public.trips
+  alter column platform_commission_percent set default 10;
+
 -- Keep already-paid historical ledger rows unchanged and valid.
 alter table public.trip_payments
   drop constraint if exists trip_payments_fee_split_check;
