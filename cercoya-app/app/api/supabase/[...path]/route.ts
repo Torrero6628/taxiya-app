@@ -39,7 +39,7 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
       body: JSON.stringify({ refresh_token: refresh }), cache: "no-store",
     });
     if (response.ok) {
-      const data = await response.json() as typeof refreshed;
+      const data = await response.json() as RefreshedSession;
       if (data?.access_token) {
         refreshed = data;
         access = data.access_token;
