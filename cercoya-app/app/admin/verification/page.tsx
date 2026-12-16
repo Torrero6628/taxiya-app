@@ -161,7 +161,7 @@ export default function AdminVerificationPage() {
                   {vehicleDocs.map((document) => <div key={document.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FFFCF5] p-4">
                     <div>
                       <p className="text-sm font-bold">{names[document.document_type] || document.document_type}</p>
-                      <p className="mt-1 text-xs text-[#8B7774]">Estado: {document.review_status} · {new Date(document.created_at).toLocaleString("es-ES")}</p>{document.expires_on && <p className="mt-1 text-xs font-semibold text-[#80551b]">Válido hasta: {new Date(document.expires_on + "T00:00:00").toLocaleDateString("es-ES")}</p>}{document.validity_type === "indefinite" && <p className="mt-1 text-xs font-semibold text-[#80551b]">Validez indefinida declarada; requiere comprobación oficial.</p>
+                      <p className="mt-1 text-xs text-[#8B7774]">Estado: {document.review_status} · {new Date(document.created_at).toLocaleString("es-ES")}</p>{document.expires_on && <p className="mt-1 text-xs font-semibold text-[#80551b]">Válido hasta: {new Date(document.expires_on + "T00:00:00").toLocaleDateString("es-ES")}</p>}{document.validity_type === "indefinite" && <p className="mt-1 text-xs font-semibold text-[#80551b]">Validez indefinida declarada; requiere comprobación oficial.</p>}
                       {document.review_notes && <p className="mt-1 text-xs">{document.review_notes}</p>}
                       {document.signed_url && <a href={document.signed_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-bold text-[#AA151B] underline">Abrir documento privado (15 min)</a>}
                     </div>
