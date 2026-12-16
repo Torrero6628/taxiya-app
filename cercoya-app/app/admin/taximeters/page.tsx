@@ -6,7 +6,7 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 type Vehicle = { id: string; service_type: string; make: string; model: string; plate_number: string; service_province: string; service_autonomous_community?: string | null; service_area?: string | null; verification_status: string };
 type Tariff = { id: string; jurisdiction_type: string; jurisdiction_name: string; province: string; tariff_code: string; tariff_name: string; effective_from: string; effective_to: string | null; status: string; coverage_municipalities?: string[] };
-type Device = { id: string; vehicle_id: string; provider: string; device_id: string; tariff_ids: string[]; is_active: boolean; active_trip_id: string | null; created_at: string };
+type Device = { id: string; vehicle_id: string; provider: string; device_id: string; tariff_ids: string[]; tariff_codes?: Array<{ tariff_id: string; provider_tariff_code: string }>; is_active: boolean; active_trip_id: string | null; created_at: string };
 function tariffMatchesVehicle(tariff: Tariff, vehicle: Vehicle | undefined) {
   if (!vehicle || tariff.province.trim().toLocaleLowerCase("es") !== (vehicle.service_province || "").trim().toLocaleLowerCase("es")) return false;
   const same = (a: string | null | undefined, b: string | null | undefined) => (a || "").trim().toLocaleLowerCase("es") === (b || "").trim().toLocaleLowerCase("es");
@@ -25,7 +25,7 @@ export default function AdminTaximetersPage() {
   const [tariffIds, setTariffIds] = useState<string[]>([]);
   const [provider, setProvider] = useState("other");
   const [deviceId, setDeviceId] = useState("");
-  const [secret, setSecret] = useState("");
+  const [secret, setSecret] = useState("");\n  const [codeInputs, setCodeInputs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -41,7 +41,7 @@ export default function AdminTaximetersPage() {
       setVehicles(nextVehicles);
       setDevices(result.devices || []);
       setTariffs(result.tariffs || []);
-      setTariffId((current) => current || result.tariffs?.[0]?.id || "");
+      setTariffIds((current) => current.length ? current : (result.tariffs || []).filter((tariff) => tariffMatchesVehicle(tariff, nextVehicles.find((vehicle) => vehicle.id === vehicleId) || nextVehicles[0])).map((tariff) => tariff.id));
       setVehicleId((current) => current || nextVehicles[0]?.id || "");
       setMessage("");
     } catch (error) {
@@ -99,6 +99,37 @@ export default function AdminTaximetersPage() {
       setMessage("Dispositivo desactivado.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo desactivar el dispositivo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveTariffCodes(device: Device) {
+    const session = await getTaxiyaSession();
+    if (!session) { setMessage("Inicia sesión con la cuenta administradora."); return; }
+    const tariff_codes = device.tariff_ids.map((tariff_id) => ({
+      tariff_id,
+      provider_tariff_code: (codeInputs[device.id + ":" + tariff_id] || device.tariff_codes?.find((row) => row.tariff_id === tariff_id)?.provider_tariff_code || "").trim(),
+    }));
+    if (tariff_codes.some((row) => !/^[A-Za-z0-9._-]{1,32}$/.test(row.provider_tariff_code)) ||
+        new Set(tariff_codes.map((row) => row.provider_tariff_code.toUpperCase())).size !== tariff_codes.length) {
+      setMessage("Introduce un código físico único para cada tarifa (por ejemplo, el código que muestra el taxímetro).");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/taximeter-devices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "map_tariff_codes", device_id: device.id, tariff_codes }),
+      });
+      const result = await response.json() as { error?: string; mapped_count?: number };
+      if (!response.ok) throw new Error(result.error || "No se pudieron guardar los códigos.");
+      await load();
+      setMessage("Códigos del taxímetro asociados: " + (result.mapped_count || 0) + ".");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudieron guardar los códigos.");
     } finally {
       setBusy(false);
     }
@@ -178,6 +209,20 @@ export default function AdminTaximetersPage() {
                   <p className="mt-1 text-xs text-[#64766f]">{device.is_active ? "Activo" : "Desactivado"} · {device.tariff_ids?.length || 0} tarifas asignadas{device.active_trip_id ? " · En viaje activo" : ""}</p>
                 </div>
                 {device.is_active && <button type="button" disabled={busy || Boolean(device.active_trip_id)} onClick={() => void disable(device.id)} className="rounded-lg border border-[#AA151B] px-3 py-2 text-xs font-bold text-[#AA151B] disabled:opacity-40">Desactivar</button>}
+                {device.is_active && <div className="w-full rounded-xl bg-[#FFFCF5] p-4">
+                  <p className="text-sm font-extrabold">Códigos exactos programados en este taxímetro</p>
+                  <p className="mt-1 text-xs text-[#64766f]">Copia el código que aparece en el equipo o en el certificado de programación. No escribas T1/T2 por suposición.</p>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {device.tariff_ids.map((tariffId) => {
+                      const tariff = tariffs.find((item) => item.id === tariffId);
+                      const existingCode = device.tariff_codes?.find((item) => item.tariff_id === tariffId)?.provider_tariff_code || "";
+                      return <label key={tariffId} className="text-xs font-semibold">{tariff ? tariff.tariff_code + " · " + tariff.tariff_name : "Tarifa " + tariffId}
+                        <input value={codeInputs[device.id + ":" + tariffId] ?? existingCode} onChange={(event) => setCodeInputs((current) => ({ ...current, [device.id + ":" + tariffId]: event.target.value }))} maxLength={32} pattern="[A-Za-z0-9._-]+" placeholder="Código del fabricante" className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white px-3 py-2" />
+                      </label>;
+                    })}
+                  </div>
+                  <button type="button" disabled={busy || device.tariff_ids.length === 0} onClick={() => void saveTariffCodes(device)} className="mt-3 rounded-lg bg-[#AA151B] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">Guardar correspondencia de códigos</button>
+                </div>}
               </article>;
             })}
           </div>}
