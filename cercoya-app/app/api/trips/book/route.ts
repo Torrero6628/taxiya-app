@@ -14,7 +14,7 @@ type BookingInput = {
   quote_token?: string;
   request_id?: string;
   passenger_count?: number;
-  vehicle_category?: "standard" | "estate" | "minivan" | "wheelchair_accessible";
+  vehicle_category?: "standard" | "estate" | "minivan" | "premium" | "wheelchair_accessible";
   suitcase_count?: number;
   hand_luggage_count?: number;
   extra_luggage_count?: number;
