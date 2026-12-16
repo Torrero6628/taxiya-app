@@ -53,10 +53,13 @@ export async function GET(request: Request) {
       fetch(cfg.supabaseUrl + "/rest/v1/taximeter_devices?select=id,vehicle_id,provider,device_id,tariff_id,is_active,active_trip_id,created_at&order=created_at.desc", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
+      fetch(cfg.supabaseUrl + "/rest/v1/taxi_meter_tariffs?select=id,jurisdiction_type,jurisdiction_name,province,tariff_code,tariff_name,effective_from,effective_to,status&status=eq.active&order=province.asc,effective_from.desc", {
+        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
+      }),
     ]);
-    if (!vehiclesResponse.ok || !devicesResponse.ok) return fail("Could not load approved taxis and taximeter devices.", 502);
-    const [vehicles, devices] = await Promise.all([vehiclesResponse.json(), devicesResponse.json()]);
-    return NextResponse.json({ vehicles, devices }, { headers: { "Cache-Control": "no-store" } });
+    if (!vehiclesResponse.ok || !devicesResponse.ok || !tariffsResponse.ok) return fail("Could not load approved taxis, taximeter devices and tariffs.", 502);
+    const [vehicles, devices, tariffs] = await Promise.all([vehiclesResponse.json(), devicesResponse.json(), tariffsResponse.json()]);
+    return NextResponse.json({ vehicles, devices, tariffs }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return fail("Could not load taximeter devices.", 500);
   }
@@ -72,6 +75,7 @@ export async function POST(request: Request) {
       vehicle_id?: string;
       provider?: string;
       device_id?: string;
+      tariff_id?: string;
     };
 
     if (body.action === "disable") {
@@ -129,6 +133,7 @@ export async function POST(request: Request) {
         vehicle_id: vehicle.id,
         provider: body.provider,
         device_id: body.device_id.trim(),
+        tariff_id: tariff.id,
         webhook_secret: secret,
         is_active: true,
       }),
