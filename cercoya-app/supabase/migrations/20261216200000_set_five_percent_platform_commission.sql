@@ -3,15 +3,8 @@
 alter table public.trip_payments
   drop constraint if exists trip_payments_fee_split_check;
 
-alter table public.trip_payments
-  add constraint trip_payments_fee_split_check
-  check (
-    platform_fee_cents + driver_payout_cents = amount_cents
-    and platform_fee_cents = round(amount_cents::numeric * commission_bps::numeric / 10000)::integer
-    and commission_bps = 500
-    and commission_percent = 5
-  );
-
+-- Reprice every unsettled record before enforcing the new constraint.
+-- This also repairs rows where bps was already 500 but the percent field drifted.
 update public.trip_payments
    set commission_bps = 500,
        commission_percent = 5,
@@ -19,7 +12,31 @@ update public.trip_payments
        driver_payout_cents = amount_cents - round(amount_cents::numeric * 500 / 10000)::integer,
        updated_at = now()
  where payment_status in ('pending', 'failed')
-   and commission_bps <> 500;
+   and (
+     commission_bps <> 500
+     or commission_percent <> 5
+     or platform_fee_cents <> round(amount_cents::numeric * 500 / 10000)::integer
+     or driver_payout_cents <> amount_cents - round(amount_cents::numeric * 500 / 10000)::integer
+   );
+
+-- Keep settled historical splits auditable; all unsettled/new records must be 5%.
+alter table public.trip_payments
+  add constraint trip_payments_fee_split_check
+  check (
+    platform_fee_cents + driver_payout_cents = amount_cents
+    and platform_fee_cents = round(amount_cents::numeric * commission_bps::numeric / 10000)::integer
+    and (
+      (
+        payment_status in ('pending', 'failed')
+        and commission_bps = 500
+        and commission_percent = 5
+      )
+      or (
+        payment_status not in ('pending', 'failed')
+        and commission_percent = commission_bps::numeric / 100
+      )
+    )
+  );
 
 update public.trips t
    set platform_fee_cents = p.platform_fee_cents,
