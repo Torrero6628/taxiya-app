@@ -29,9 +29,9 @@ Los servicios Taxi y VTC se gestionan por separado y el registro de conductores 
 
 ## Configuración de despliegue
 
-La aplicación Next.js está en la carpeta `cercoya-app/`. En Vercel configura:
+La aplicación Next.js está en la carpeta `taxiya-app/`. En Vercel configura:
 
-- Root Directory: `cercoya-app`
+- Root Directory: `taxiya-app`
 - Framework Preset: Next.js
 - Production Branch: `main`
 - Install Command: `npm ci`

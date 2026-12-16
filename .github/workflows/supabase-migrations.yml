@@ -43,7 +43,7 @@ jobs:
           fi
 
       - name: Link production project and apply migrations
-        working-directory: cercoya-app
+        working-directory: taxiya-app
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}

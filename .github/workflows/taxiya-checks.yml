@@ -3,11 +3,11 @@ name: TAXIYA-APP checks
 on:
   push:
     paths:
-      - "cercoya-app/**"
+      - "taxiya-app/**"
       - ".github/workflows/taxiya-checks.yml"
   pull_request:
     paths:
-      - "cercoya-app/**"
+      - "taxiya-app/**"
       - ".github/workflows/taxiya-checks.yml"
 
 permissions:
@@ -40,21 +40,21 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: cercoya-app/package-lock.json
+          cache-dependency-path: taxiya-app/package-lock.json
       - name: Install dependencies
-        working-directory: cercoya-app
+        working-directory: taxiya-app
         run: npm ci
       - name: Test taxi, VTC and Stripe API flows with mocked services
-        working-directory: cercoya-app
+        working-directory: taxiya-app
         run: npm run test:api
       - name: Lint the complete application
-        working-directory: cercoya-app
+        working-directory: taxiya-app
         run: npm run lint
       - name: Check TypeScript
-        working-directory: cercoya-app
+        working-directory: taxiya-app
         run: npx tsc --noEmit
       - name: Build Next.js app
-        working-directory: cercoya-app
+        working-directory: taxiya-app
         run: npm run build
 
   database-integration:
@@ -79,20 +79,20 @@ jobs:
         with:
           version: 3.6.0
       - name: Add CI-only baseline for the original legacy schema
-        working-directory: cercoya-app
+        working-directory: taxiya-app
         run: |
           set -euo pipefail
           cp tests/sql/qa-bootstrap.sql supabase/migrations/20261211125500_qa_bootstrap.sql
       - name: Start clean local Supabase stack
-        working-directory: cercoya-app
+        working-directory: taxiya-app
         run: supabase start
       - name: Replay every migration against a clean database
-        working-directory: cercoya-app
+        working-directory: taxiya-app
         run: supabase db reset --local
       - name: Verify database schema, commission, GPS and security invariants
-        working-directory: cercoya-app
+        working-directory: taxiya-app
         run: supabase db query --local -f tests/sql/verify-invariants.sql
       - name: Stop local Supabase stack
         if: always()
-        working-directory: cercoya-app
+        working-directory: taxiya-app
         run: supabase stop --no-backup
