@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 
 function cookie(request: Request, name: string) {
   const part = (request.headers.get("cookie") || "").split(";").map((v) => v.trim()).find((v) => v.startsWith(name + "="));
-  return part ? decodeURIComponent(part.slice(name.length + 1)) : "";
+  if (!part) return "";
+  try {
+    return decodeURIComponent(part.slice(name.length + 1));
+  } catch {
+    return "";
+  }
 }
 
 const cookieOptions = (maxAge: number) => ({
