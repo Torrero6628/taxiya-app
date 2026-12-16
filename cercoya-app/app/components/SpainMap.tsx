@@ -9,11 +9,11 @@ type LeafletMap = {
   remove(): void;
 };
 type LeafletMarker = { addTo(map: LeafletMap): LeafletMarker; bindPopup(text: string): LeafletMarker; openPopup(): void; remove(): void };
-type LeafletLayer = { addTo(map: LeafletMap): LeafletLayer };
+type LeafletLayer = { addTo(map: LeafletMap): LeafletLayer };\ntype LeafletPolyline = LeafletLayer & { remove(): void };
 type LeafletNamespace = {
   map(element: HTMLElement, options: { scrollWheelZoom: boolean }): LeafletMap;
   tileLayer(url: string, options: { attribution: string; maxZoom: number }): LeafletLayer;
-  circleMarker(point: [number, number], options: { radius: number; color: string; fillColor: string; fillOpacity: number }): LeafletMarker;
+  circleMarker(point: [number, number], options: { radius: number; color: string; fillColor: string; fillOpacity: number }): LeafletMarker;\n  polyline(points: [number, number][], options: { color: string; weight: number; opacity: number }): LeafletPolyline;
 };
 
 declare global {
@@ -37,21 +37,21 @@ export type NearbyVehicleMarker = {
 type SpainMapProps = {
   vehicles?: NearbyVehicleMarker[];
   pickup?: { latitude: number; longitude: number } | null;
-  pickupLabel?: string;
+  pickupLabel?: string;\n  routePoints?: [number, number][];
   title?: string;
   showCities?: boolean;
   showVehicleCount?: boolean;
   language?: "es" | "en" | "ru" | "fr";
 };
 
-export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, title, showCities = true, showVehicleCount = true, language = "es" }: SpainMapProps) {
+export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, routePoints = [], title, showCities = true, showVehicleCount = true, language = "es" }: SpainMapProps) {
   const labels = { es: { pickup: "Tu punto de recogida", title: "TAXIYA · ESPAÑA", coverage: "Cobertura nacional · 50 provincias + Ceuta y Melilla", referenceCities: "52 territorios señalados", gps: "GPS del conductor", locate: "◎ Mi ubicación", locating: "Localizando…", mapError: "No se pudo cargar el mapa. Comprueba la conexión e inténtalo de nuevo.", location: "Activa la ubicación del teléfono para centrar el mapa.", marked: "Tu ubicación está marcada en el mapa.", denied: "No se pudo obtener la ubicación. Comprueba los permisos del navegador.", marker: "Tu ubicación", zone: "Zona inicial TAXIYA", available: "disponible", nearby: "vehículos disponibles cerca" }, en: { pickup: "Your pickup point", title: "TAXIYA · SPAIN", coverage: "Nationwide coverage · 50 provinces + Ceuta and Melilla", referenceCities: "52 territories marked", gps: "Driver GPS", locate: "◎ My location", locating: "Locating…", mapError: "Could not load the map. Check your connection and try again.", location: "Enable your phone location to center the map.", marked: "Your location is marked on the map.", denied: "Could not get your location. Check browser permissions.", marker: "Your location", zone: "TAXIYA launch area", available: "available", nearby: "nearby vehicles available" }, ru: { pickup: "Место подачи", title: "TAXIYA · ИСПАНИЯ", coverage: "Вся Испания · 50 провинций + Сеута и Мелилья", referenceCities: "Отмечены все 52 территории", gps: "GPS водителя", locate: "◎ Моё местоположение", locating: "Определяем…", mapError: "Не удалось загрузить карту. Проверьте соединение.", location: "Включите геолокацию телефона, чтобы центрировать карту.", marked: "Ваше местоположение отмечено на карте.", denied: "Не удалось определить местоположение. Проверьте разрешения браузера.", marker: "Ваше местоположение", zone: "Стартовая зона TAXIYA", available: "свободен", nearby: "машин рядом" }, fr: { pickup: "Votre point de prise en charge", title: "TAXIYA · ESPAGNE", coverage: "Couverture nationale · 50 provinces + Ceuta et Melilla", referenceCities: "52 territoires indiqués", gps: "GPS du chauffeur", locate: "◎ Ma position", locating: "Localisation…", mapError: "Impossible de charger la carte. Vérifiez votre connexion.", location: "Activez la localisation du téléphone pour centrer la carte.", marked: "Votre position est indiquée sur la carte.", denied: "Position indisponible. Vérifiez les autorisations du navigateur.", marker: "Votre position", zone: "Zone de lancement TAXIYA", available: "disponible", nearby: "véhicules à proximité" } }[language];
   const displayPickupLabel = pickupLabel || labels.pickup;
   const displayTitle = title || labels.title;
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const vehicleMarkers = useRef<LeafletMarker[]>([]);
-  const pickupMarker = useRef<LeafletMarker | null>(null);
+  const pickupMarker = useRef<LeafletMarker | null>(null);\n  const routeLayer = useRef<LeafletPolyline | null>(null);\n  const routeDestinationMarker = useRef<LeafletMarker | null>(null);
   const userLocationMarker = useRef<LeafletMarker | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [status, setStatus] = useState<"location" | "marked" | "denied" | "mapError" | null>(null);
@@ -107,7 +107,7 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
       map.current?.remove();
       map.current = null;
       vehicleMarkers.current = [];
-      pickupMarker.current = null;
+      pickupMarker.current = null;\n      routeLayer.current?.remove();\n      routeDestinationMarker.current?.remove();
       userLocationMarker.current?.remove();
       userLocationMarker.current = null;
     };
@@ -136,7 +136,7 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
       pickupMarker.current?.remove();
       pickupMarker.current = null;
     }
-  }, [mapReady, vehicles, pickup, displayPickupLabel, showCities, labels.available]);
+  }, [mapReady, vehicles, pickup, displayPickupLabel, showCities, labels.available, routePoints, language]);
 
   function locate() {
     if (!navigator.geolocation || !map.current || !window.L) {
