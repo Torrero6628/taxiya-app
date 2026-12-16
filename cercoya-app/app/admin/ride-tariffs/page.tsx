@@ -2,6 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+type AuditEntry = {
+  id: string;
+  province: string;
+  operation: "INSERT" | "UPDATE";
+  actor_id: string | null;
+  changed_at: string;
+  old_values: Record<string, unknown> | null;
+  new_values: Record<string, unknown>;
+};
+
 type Tariff = {
   province: string;
   is_active: boolean;
@@ -21,6 +31,7 @@ const cents = (value: string) => value.trim() === "" ? null : Math.round(Number(
 
 export default function AdminRideTariffsPage() {
   const [tariffs, setTariffs] = useState<Tariff[]>([]);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [selected, setSelected] = useState("");
   const [current, setCurrent] = useState<Tariff | null>(null);
   const [message, setMessage] = useState("Cargando tarifas…");
@@ -34,6 +45,7 @@ export default function AdminRideTariffsPage() {
       if (!response.ok) throw new Error(data.error || "No se pudieron cargar las tarifas.");
       const rows = data.tariffs as Tariff[];
       setTariffs(rows);
+      setAudit(Array.isArray(data.audit) ? data.audit as AuditEntry[] : []);
       const province = selected || rows[0]?.province || "";
       setSelected(province);
       setCurrent(rows.find((row) => row.province === province) || (province ? blank(province) : null));
@@ -119,6 +131,29 @@ export default function AdminRideTariffsPage() {
             <button type="button" disabled={busy} onClick={() => void save()} className="mt-5 w-full rounded-xl bg-[#AA151B] p-4 font-extrabold text-white disabled:opacity-50">{busy ? "Guardando…" : "Guardar configuración"}</button>
           </>}
           <p role="status" className="mt-4 text-sm">{message}</p>
+        </section>
+        <section className="rounded-2xl bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-extrabold">Historial de cambios de tarifas</h2>
+          <p className="mt-1 text-sm text-[#746C62]">Últimos 100 cambios. Cada modificación conserva el valor anterior y el nuevo.</p>
+          {audit.length === 0 ? <p className="mt-4 text-sm text-[#746C62]">Todavía no hay cambios registrados.</p> : (
+            <ol className="mt-4 divide-y divide-[#EEE8DC]">
+              {audit.map((entry) => {
+                const previous = entry.old_values?.base_fare_cents;
+                const next = entry.new_values.base_fare_cents;
+                const money = (value: unknown) => typeof value === "number" ? "€" + (value / 100).toFixed(2) : "sin definir";
+                return (
+                  <li key={entry.id} className="py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <strong>{entry.province}</strong>
+                      <span className="text-xs text-[#746C62]">{new Date(entry.changed_at).toLocaleString("es-ES")}</span>
+                    </div>
+                    <p className="mt-1 text-sm">{entry.operation === "INSERT" ? "Tarifa creada" : "Tarifa modificada"} · Tarifa base: {money(previous)} → {money(next)}</p>
+                    <p className="mt-1 break-all text-xs text-[#746C62]">Administrador: {entry.actor_id || "No disponible"}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </section>
       </div>
     </main>
