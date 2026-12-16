@@ -13,7 +13,7 @@ import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type Service = "taxi" | "vtc";
 type VehicleCategory = "standard" | "estate" | "minivan" | "premium" | "wheelchair_accessible";
-type VtcQuotePreview = { token: string; amountCents: number; baseAmountCents: number; categorySurchargeCents: number; distanceMeters: number; durationSeconds: number; routePoints: [number, number][]; expiresAt: number };
+type VtcQuotePreview = { token: string; amountCents: number; baseAmountCents: number; categorySurchargeCents: number; extrasFareCents: number; extrasBreakdown: Record<string, number>; distanceMeters: number; durationSeconds: number; routePoints: [number, number][]; expiresAt: number };
 type Tab = "ride" | "driver";
 type Language = "es" | "en" | "ru" | "fr";
 
@@ -186,6 +186,14 @@ export default function Home() {
   const maximumScheduledPickup = formatDateTimeForZone(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), pickupTimeZone);
   const airportMeetGreetText = language === "ru" ? "Встреча в аэропорту с табличкой" : language === "en" ? "Airport meet and greet with name sign" : language === "fr" ? "Accueil à l’aéroport avec pancarte nominative" : "Recepción en aeropuerto con cartel con el nombre";
   const bookingSpecialRequirements = [specialRequirements.trim(), airportMeetGreet ? airportMeetGreetText : ""].filter(Boolean).join("; ");
+  const extraFeeLabels: Record<string, string> = {
+    pet: language === "ru" ? "Животное" : language === "en" ? "Pet" : language === "fr" ? "Animal" : "Mascota",
+    child_seat_infant: language === "ru" ? "Кресло для младенца" : language === "en" ? "Infant seat" : language === "fr" ? "Siège bébé" : "Silla para bebé",
+    child_seat_child: language === "ru" ? "Детское кресло" : language === "en" ? "Child seat" : language === "fr" ? "Siège enfant" : "Silla infantil",
+    child_seat_booster: language === "ru" ? "Бустер" : language === "en" ? "Booster" : language === "fr" ? "Rehausseur" : "Elevador",
+    oversized_luggage: language === "ru" ? "Негабаритный багаж" : language === "en" ? "Oversized luggage" : language === "fr" ? "Bagages volumineux" : "Equipaje especial",
+    airport_meet_greet: airportMeetGreetText,
+  };
 
   useEffect(() => {
     if (pickupTiming === "scheduled") {
@@ -300,11 +308,16 @@ export default function Home() {
             has_pet: hasPet,
             child_seat_type: childSeatType,
             special_requirements: bookingSpecialRequirements,
+            airport_meet_greet: airportMeetGreet,
           }),
         });
         const quote = await quoteResponse.json().catch(() => ({})) as {
           quote_token?: string;
           amount_cents?: number;
+          base_amount_cents?: number;
+          category_surcharge_cents?: number;
+          extras_fare_cents?: number;
+          extras_breakdown?: Record<string, number>;
           distance_meters?: number;
           encoded_polyline?: string;
           duration_seconds?: number;
@@ -313,7 +326,7 @@ export default function Home() {
         if (!quoteResponse.ok || !quote.quote_token || typeof quote.amount_cents !== "number") {
           throw new Error(quote.error || t.requestError);
         }
-        setQuotePreview({ token: quote.quote_token, amountCents: quote.amount_cents, baseAmountCents: quote.base_amount_cents ?? quote.amount_cents, categorySurchargeCents: quote.category_surcharge_cents ?? 0, distanceMeters: quote.distance_meters || 0, durationSeconds: quote.duration_seconds || 0, routePoints: quote.encoded_polyline ? decodeRoutePolyline(quote.encoded_polyline) : [], expiresAt: Date.now() + 300000 });
+        setQuotePreview({ token: quote.quote_token, amountCents: quote.amount_cents, baseAmountCents: quote.base_amount_cents ?? quote.amount_cents, categorySurchargeCents: quote.category_surcharge_cents ?? 0, extrasFareCents: quote.extras_fare_cents ?? 0, extrasBreakdown: quote.extras_breakdown ?? {}, distanceMeters: quote.distance_meters || 0, durationSeconds: quote.duration_seconds || 0, routePoints: quote.encoded_polyline ? decodeRoutePolyline(quote.encoded_polyline) : [], expiresAt: Date.now() + 300000 });
         setNotice(language === "ru" ? "Маршрут рассчитан. Проверь стоимость и подтверди заказ." : language === "en" ? "Route calculated. Review the price and confirm your booking." : language === "fr" ? "Itinéraire calculé. Vérifiez le prix et confirmez." : "Ruta calculada. Revisa el precio y confirma el servicio.");
         return;
       } else {
@@ -340,6 +353,7 @@ export default function Home() {
             has_pet: hasPet,
             child_seat_type: childSeatType,
             special_requirements: specialRequirements.trim(),
+            airport_meet_greet: airportMeetGreet,
           }),
         });
       }
@@ -493,7 +507,7 @@ export default function Home() {
                     </label>
                   </div>
                   <label className="mt-3 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={hasPet} onChange={e => { setHasPet(e.target.checked); setQuotePreview(null); }} className="h-4 w-4 accent-[#AA151B]" />{language === "ru" ? "Еду с животным" : language === "en" ? "Travelling with a pet" : language === "fr" ? "Voyage avec un animal" : "Viajo con mascota"}</label>
-                  <label className="mt-3 flex items-start gap-2 text-sm font-semibold"><input type="checkbox" checked={airportMeetGreet} onChange={e => { setAirportMeetGreet(e.target.checked); setQuotePreview(null); }} className="mt-1 h-4 w-4 accent-[#AA151B]" /><span>{airportMeetGreetText}<span className="mt-1 block text-xs font-normal text-[#625B5B]">{language === "ru" ? "Только для подачи из аэропорта. Доплата появится после настройки тарифа." : language === "en" ? "Airport pickups only. Any surcharge will appear after tariff setup." : language === "fr" ? "Uniquement pour les départs d’aéroport. Supplément après configuration du tarif." : "Solo recogidas en aeropuerto. El suplemento aparecerá al configurar la tarifa."}</span></span></label>
+                  <label className="mt-3 flex items-start gap-2 text-sm font-semibold"><input type="checkbox" checked={airportMeetGreet} onChange={e => { setAirportMeetGreet(e.target.checked); setQuotePreview(null); }} className="mt-1 h-4 w-4 accent-[#AA151B]" /><span>{airportMeetGreetText}<span className="mt-1 block text-xs font-normal text-[#625B5B]">{language === "ru" ? "Только для подачи из аэропорта. Доплата, если она установлена, будет включена в расчёт." : language === "en" ? "Airport pickups only. Any configured surcharge will be included in the quote." : language === "fr" ? "Uniquement pour les départs d’aéroport. Tout supplément configuré sera inclus dans le devis." : "Solo recogidas en aeropuerto. Cualquier suplemento configurado se incluirá en el presupuesto."}</span></span></label>
                   <label className="mt-4 block text-xs font-bold">{t.specialRequirements}
                     <textarea value={specialRequirements} maxLength={500} onChange={e => { setSpecialRequirements(e.target.value); setQuotePreview(null); }} rows={3} placeholder={t.specialRequirementsPh} className="mt-1 w-full resize-y rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm font-normal outline-none focus:border-[#AA151B]" />
                     <span className="mt-1 block text-right text-[11px] font-normal text-[#625B5B]">{specialRequirements.length}/500</span>
@@ -503,7 +517,7 @@ export default function Home() {
                 {quotePreview && service === "vtc" && <section className="mt-5 rounded-2xl border-2 border-[#AA151B] bg-white p-4 shadow-sm" aria-live="polite">
                   <div className="flex items-center justify-between gap-3"><span className="text-xs font-extrabold uppercase tracking-wide text-[#625B5B]">{language === "ru" ? "Расчёт маршрута" : language === "en" ? "Route estimate" : language === "fr" ? "Estimation du trajet" : "Estimación de ruta"}</span><span className="rounded-full bg-[#FFF0B8] px-3 py-1 text-xs font-bold text-[#80551B]">5 min</span></div>
                   {quotePreview.routePoints.length > 1 && <div className="mt-4"><SpainMap pickup={pickupCoordinates} routePoints={quotePreview.routePoints} showCities={false} showVehicleCount={false} language={language} title={language === "ru" ? "Маршрут поездки" : language === "en" ? "Trip route" : language === "fr" ? "Itinéraire" : "Ruta del viaje"} /></div>}<div className="mt-3 grid grid-cols-2 gap-3"><div><p className="text-xs font-bold uppercase text-[#625B5B]">{language === "ru" ? "Расстояние" : language === "en" ? "Distance" : language === "fr" ? "Distance" : "Distancia"}</p><p className="text-2xl font-black">{(quotePreview.distanceMeters / 1000).toFixed(0)} km</p></div><div><p className="text-xs font-bold uppercase text-[#625B5B]">{language === "ru" ? "В пути примерно" : language === "en" ? "Estimated time" : language === "fr" ? "Durée estimée" : "Tiempo aproximado"}</p><p className="text-2xl font-black">{Math.floor(quotePreview.durationSeconds / 3600)} h {Math.round((quotePreview.durationSeconds % 3600) / 60)} min</p></div></div>
-                  <div className="mt-4 border-t border-[#E8E2D6] pt-3"><div className="flex justify-between gap-3 text-sm"><span>{language === "ru" ? "Базовый тариф маршрута" : language === "en" ? "Base route fare" : language === "fr" ? "Tarif de base du trajet" : "Tarifa base del trayecto"}</span><strong>{(quotePreview.baseAmountCents / 100).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES", { style: "currency", currency: "EUR" })}</strong></div>{quotePreview.categorySurchargeCents > 0 && <div className="mt-2 flex justify-between gap-3 text-sm"><span>{language === "ru" ? "Доплата за категорию автомобиля" : language === "en" ? "Vehicle category supplement" : language === "fr" ? "Supplément de catégorie" : "Suplemento por categoría"}</span><strong>{(quotePreview.categorySurchargeCents / 100).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES", { style: "currency", currency: "EUR" })}</strong></div>}<div className="mt-3 flex justify-between gap-3 border-t border-[#E8E2D6] pt-3 text-base font-black"><span>{language === "ru" ? "Итого" : language === "en" ? "Total" : language === "fr" ? "Total" : "Total"}</span><strong>{(quotePreview.amountCents / 100).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES", { style: "currency", currency: "EUR" })}</strong></div><p className="mt-2 text-xs text-[#625B5B]">{language === "ru" ? "Доплаты будут показаны после утверждения тарифов. Предложение действует 5 минут." : language === "en" ? "Surcharges will be shown after tariffs are approved. Quote valid for 5 minutes." : language === "fr" ? "Les suppléments seront affichés après validation des tarifs. Devis valable 5 minutes." : "Los suplementos se mostrarán tras aprobar las tarifas. Presupuesto válido 5 minutos."}</p></div>
+                  <div className="mt-4 border-t border-[#E8E2D6] pt-3"><div className="flex justify-between gap-3 text-sm"><span>{language === "ru" ? "Базовый тариф маршрута" : language === "en" ? "Base route fare" : language === "fr" ? "Tarif de base du trajet" : "Tarifa base del trayecto"}</span><strong>{(quotePreview.baseAmountCents / 100).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES", { style: "currency", currency: "EUR" })}</strong></div>{quotePreview.categorySurchargeCents > 0 && <div className="mt-2 flex justify-between gap-3 text-sm"><span>{language === "ru" ? "Доплата за категорию автомобиля" : language === "en" ? "Vehicle category supplement" : language === "fr" ? "Supplément de catégorie" : "Suplemento por categoría"}</span><strong>{(quotePreview.categorySurchargeCents / 100).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES", { style: "currency", currency: "EUR" })}</strong></div>}{Object.entries(quotePreview.extrasBreakdown).map(([key, amount]) => <div key={key} className="mt-2 flex justify-between gap-3 text-sm"><span>{extraFeeLabels[key] || key}</span><strong>{(amount / 100).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES", { style: "currency", currency: "EUR" })}</strong></div>)}<div className="mt-3 flex justify-between gap-3 border-t border-[#E8E2D6] pt-3 text-base font-black"><span>{language === "ru" ? "Итого" : language === "en" ? "Total" : language === "fr" ? "Total" : "Total"}</span><strong>{(quotePreview.amountCents / 100).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES", { style: "currency", currency: "EUR" })}</strong></div><p className="mt-2 text-xs text-[#625B5B]">{language === "ru" ? "Дополнительные услуги указаны отдельными строками. Расчёт действует 5 минут." : language === "en" ? "Configured extras are listed separately. Quote valid for 5 minutes." : language === "fr" ? "Les suppléments configurés sont détaillés séparément. Devis valable 5 minutes." : "Los extras configurados aparecen desglosados. Presupuesto válido 5 minutos."}</p></div>
                   <button type="button" onClick={() => void confirmVtcQuote()} disabled={busy} className="mt-4 w-full rounded-xl bg-[#AA151B] px-4 py-3 font-extrabold text-white disabled:opacity-60">{busy ? t.sending : language === "ru" ? "Подтвердить заказ" : language === "en" ? "Confirm booking" : language === "fr" ? "Confirmer la réservation" : "Confirmar reserva"}</button>
                   <button type="button" onClick={() => setQuotePreview(null)} className="mt-2 w-full rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold">{language === "ru" ? "Изменить параметры" : language === "en" ? "Change details" : language === "fr" ? "Modifier les détails" : "Cambiar detalles"}</button>
                 </section>}
