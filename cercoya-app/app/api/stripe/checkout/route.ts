@@ -174,13 +174,42 @@ export async function POST(request: Request) {
           const reconcileResponse = await supabaseRequest(
             supabaseUrl, serviceKey,
             "/rest/v1/trip_payments?trip_id=eq." + encodeURIComponent(tripId) + "&stripe_checkout_session_id=eq." + encodeURIComponent(payment.stripe_checkout_session_id),
-            { method: "PATCH", body: JSON.stringify({
-              payment_status: "paid", provider_payment_id: intentId,
-              paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-            }) },
+            {
+              method: "PATCH",
+              headers: { Prefer: "return=representation" },
+              body: JSON.stringify({
+                payment_status: "paid", provider_payment_id: intentId,
+                paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+              }),
+            },
           );
           if (!reconcileResponse.ok) {
             return jsonError("Stripe confirms payment, but TAXIYA could not update its payment record. Contact support; do not pay again.", 502);
+          }
+          const reconciledRows = await reconcileResponse.json() as Array<{ trip_id: string; payment_status: string; stripe_checkout_session_id: string | null; provider_payment_id: string | null }>;
+          let reconciled = reconciledRows.some((row) =>
+            row.trip_id === tripId && row.payment_status === "paid" &&
+            row.stripe_checkout_session_id === payment.stripe_checkout_session_id &&
+            row.provider_payment_id === intentId
+          );
+          if (!reconciled) {
+            const verifyResponse = await supabaseRequest(
+              supabaseUrl, serviceKey,
+              "/rest/v1/trip_payments?select=trip_id,payment_status,stripe_checkout_session_id,provider_payment_id&trip_id=eq." +
+                encodeURIComponent(tripId) + "&stripe_checkout_session_id=eq." + encodeURIComponent(payment.stripe_checkout_session_id),
+            );
+            if (!verifyResponse.ok) {
+              return jsonError("Stripe confirms payment, but TAXIYA could not verify its payment record. Contact support; do not pay again.", 502);
+            }
+            const verifiedRows = await verifyResponse.json() as Array<{ trip_id: string; payment_status: string; stripe_checkout_session_id: string | null; provider_payment_id: string | null }>;
+            reconciled = verifiedRows.some((row) =>
+              row.trip_id === tripId && row.payment_status === "paid" &&
+              row.stripe_checkout_session_id === payment.stripe_checkout_session_id &&
+              row.provider_payment_id === intentId
+            );
+          }
+          if (!reconciled) {
+            return jsonError("Stripe confirms payment, but TAXIYA has not confirmed the matching ledger entry. Contact support; do not pay again.", 502);
           }
           return jsonError("Payment is already completed. Refresh your trips.", 409);
         }
