@@ -31,6 +31,10 @@ function validMoney(value: unknown, min = 0) {
   return Number.isInteger(value) && (value as number) >= min && (value as number) <= 1000000;
 }
 
+function validOptionalMoney(value: unknown) {
+  return value === null || validMoney(value);
+}
+
 export async function GET(request: Request) {
   const admin = await getAdmin(request);
   if ("error" in admin) return fail(admin.error, admin.status);
@@ -49,8 +53,8 @@ export async function PUT(request: Request) {
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!body || typeof body.province !== "string" || body.province.trim().length < 2 || body.province.length > 80 ||
       typeof body.is_active !== "boolean" ||
-      !validMoney(body.base_fare_cents) || !validMoney(body.per_km_cents) ||
-      !validMoney(body.per_minute_cents) || !validMoney(body.minimum_fare_cents, 1) ||
+      !validOptionalMoney(body.base_fare_cents) || !validOptionalMoney(body.per_km_cents) ||
+      !validOptionalMoney(body.per_minute_cents) || !validOptionalMoney(body.minimum_fare_cents) ||
       !body.category_multipliers || typeof body.category_multipliers !== "object" || Array.isArray(body.category_multipliers) ||
       !body.extra_fees_cents || typeof body.extra_fees_cents !== "object" || Array.isArray(body.extra_fees_cents)) {
     return fail("Invalid tariff settings.", 400);
@@ -58,7 +62,12 @@ export async function PUT(request: Request) {
   const categories = body.category_multipliers as Record<string, unknown>;
   const allowedCategories = ["standard", "estate", "minivan", "premium", "wheelchair_accessible"];
   if (!allowedCategories.every((key) => categories[key] === undefined || (typeof categories[key] === "number" && Number.isFinite(categories[key]) && categories[key] >= 1 && categories[key] <= 5)) ||
-      !Number.isFinite(categories.standard) || categories.standard !== 1) return fail("Category multipliers must include standard=1 and values from 1 to 5.", 400);
+      categories.standard !== 1) return fail("Category multipliers must include standard=1 and values from 1 to 5.", 400);
+  if (body.is_active === true && (
+      !validMoney(body.base_fare_cents) || !validMoney(body.per_km_cents) ||
+      !validMoney(body.per_minute_cents) || !validMoney(body.minimum_fare_cents, 1) ||
+      !allowedCategories.every((key) => typeof categories[key] === "number")
+  )) return fail("An active tariff needs all base prices and all five vehicle category multipliers.", 400);
   const fees = body.extra_fees_cents as Record<string, unknown>;
   const allowedFees = ["child_seat_infant", "child_seat_child", "child_seat_booster", "pet", "airport_meet_greet", "oversized_luggage"];
   if (Object.keys(fees).some((key) => !allowedFees.includes(key)) || Object.values(fees).some((value) => !validMoney(value))) return fail("Invalid extra service fees.", 400);
