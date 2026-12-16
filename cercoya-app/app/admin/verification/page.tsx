@@ -108,6 +108,11 @@ export default function AdminVerificationPage() {
             const missingTypes = requiredTypes.filter((type) => !vehicleDocs.some((document) => document.document_type === type && document.review_status === "approved"));
             const documentsComplete = missingTypes.length === 0;
             const localComplianceVerified = localChecks[vehicle.id] === true;
+            const equipmentDocs = vehicleDocs.filter((document) => document.document_type === "vehicle_equipment_photo" || document.document_type === "wheelchair_equipment_photo");
+            const hasEquipmentPhoto = equipmentDocs.some((document) => document.document_type === "vehicle_equipment_photo" && document.review_status === "approved");
+            const hasWheelchairPhoto = equipmentDocs.some((document) => document.document_type === "wheelchair_equipment_photo" && document.review_status === "approved");
+            const equipmentEvidenceComplete = hasEquipmentPhoto && (!vehicle.wheelchair_accessible || hasWheelchairPhoto);
+            const equipmentDeclared = vehicle.wheelchair_accessible || vehicle.wheelchair_ramp_or_lift || vehicle.wheelchair_securement_space || vehicle.foldable_wheelchair_storage || vehicle.child_stroller_capacity > 0 || vehicle.bicycle_capacity > 0 || vehicle.sports_equipment_capacity > 0;
             return <article key={vehicle.id} className="rounded-2xl border border-[#E8D9D4] p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -127,6 +132,29 @@ export default function AdminVerificationPage() {
                 <input type="checkbox" checked={localComplianceVerified} onChange={(event) => setLocalChecks((current) => ({ ...current, [vehicle.id]: event.target.checked }))} className="mt-1" />
                 He comprobado los requisitos legales y territoriales adicionales aplicables a esta licencia en la provincia indicada.
               </label>
+
+              {vehicle.equipment_verification_status === "pending" && equipmentDeclared && <section className="mt-5 rounded-xl border border-[#E8D9D4] bg-[#FFFCF5] p-4">
+                <h3 className="text-sm font-extrabold text-[#AA151B]">Verificación independiente del equipamiento</h3>
+                <p className="mt-2 text-xs text-[#64766f]">El conductor declara estas características. No se asignarán viajes especiales hasta su aprobación.</p>
+                <ul className="mt-3 space-y-1 text-sm">
+                  {vehicle.wheelchair_accessible && <li>Vehículo adaptado para silla de ruedas</li>}
+                  {vehicle.wheelchair_ramp_or_lift && <li>Rampa o elevador</li>}
+                  {vehicle.wheelchair_securement_space && <li>Anclajes y espacio de fijación</li>}
+                  {vehicle.foldable_wheelchair_storage && <li>Espacio para silla plegada</li>}
+                  {vehicle.child_stroller_capacity > 0 && <li>Carritos infantiles: {vehicle.child_stroller_capacity}</li>}
+                  {vehicle.bicycle_capacity > 0 && <li>Bicicletas: {vehicle.bicycle_capacity}</li>}
+                  {vehicle.sports_equipment_capacity > 0 && <li>Equipo deportivo: {vehicle.sports_equipment_capacity}</li>}
+                </ul>
+                <p className="mt-3 text-xs font-semibold">Foto general: {hasEquipmentPhoto ? "aprobada" : "pendiente"}{vehicle.wheelchair_accessible ? (hasWheelchairPhoto ? " · Foto de accesibilidad aprobada" : " · Falta foto de rampa/elevador y anclajes") : ""}.</p>
+                <label className="mt-4 flex items-start gap-3 text-xs leading-5 text-[#64766f]">
+                  <input type="checkbox" checked={equipmentChecks[vehicle.id] === true} onChange={(event) => setEquipmentChecks((current) => ({...current,[vehicle.id]:event.target.checked}))} className="mt-1" />
+                  He revisado las fotos y confirmado que muestran el equipamiento declarado, su instalación y su estado.
+                </label>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" disabled={busy === vehicle.id || !equipmentEvidenceComplete || equipmentChecks[vehicle.id] !== true} onClick={() => void review("review_equipment",vehicle.id,"approved",{equipment_evidence_checked:true})} className="rounded-xl bg-[#AA151B] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">Aprobar equipamiento</button>
+                  <button type="button" disabled={busy === vehicle.id} onClick={() => rejectWithReason("review_equipment",vehicle.id)} className="rounded-xl border border-[#AA151B] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-40">Rechazar equipamiento</button>
+                </div>
+              </section>}
               <div className="mt-5 border-t border-[#F2E7E3] pt-4">
                 <h3 className="text-sm font-extrabold">Documentos ({vehicleDocs.length})</h3>
                 {vehicleDocs.length === 0 ? <p className="mt-2 text-sm text-[#8B7774]">No se han enviado documentos.</p> : <div className="mt-3 space-y-3">
