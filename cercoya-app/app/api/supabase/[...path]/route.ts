@@ -27,7 +27,8 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
   const refresh = readCookie(request, "taxiya_refresh");
   if (!access && !refresh) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
-  let refreshed: { access_token: string; refresh_token?: string; expires_in?: number } | null = null;
+  type RefreshedSession = { access_token: string; refresh_token?: string; expires_in?: number };
+  let refreshed: RefreshedSession | null = null;
   const verify = async (token: string) => fetch(base + "/auth/v1/user", {
     headers: { apikey: anon, Authorization: "Bearer " + token }, cache: "no-store",
   });
