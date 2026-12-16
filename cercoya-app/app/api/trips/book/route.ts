@@ -115,6 +115,9 @@ async function getPassenger(request: Request): Promise<PassengerAccess> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !anonKey || !serviceKey) {
+    return { error: "Server authentication is not configured.", status: 503 as const };
+  }
   const cookieHeader = request.headers.get("cookie") || "";
   const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
   const token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
