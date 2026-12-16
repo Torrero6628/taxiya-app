@@ -48,7 +48,7 @@ export async function GET(request: Request) {
   const cfg = await adminConfig(request);
   if ("error" in cfg && typeof cfg.error === "string") return fail(cfg.error, cfg.status ?? 500);
   try {
-    const [vehiclesResponse, devicesResponse, tariffsResponse, deviceTariffsResponse, coverageResponse] = await Promise.all([
+    const [vehiclesResponse, devicesResponse, tariffsResponse, deviceTariffsResponse, coverageResponse, codeMappingsResponse] = await Promise.all([
       fetch(cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,service_province,service_autonomous_community,service_area,verification_status&service_type=eq.taxi&verification_status=eq.approved&order=created_at.desc", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
@@ -65,9 +65,9 @@ export async function GET(request: Request) {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
     ]);
-    if (!vehiclesResponse.ok || !devicesResponse.ok || !tariffsResponse.ok || !deviceTariffsResponse.ok || !coverageResponse.ok) return fail("Could not load approved taxis, taximeter devices and tariffs.", 502);
-    const [vehicles, rawDevices, rawTariffs, deviceTariffs, coverage] = await Promise.all([vehiclesResponse.json(), devicesResponse.json(), tariffsResponse.json(), deviceTariffsResponse.json(), coverageResponse.json()]) as [unknown[], Array<Record<string, unknown>>, Array<Record<string, unknown>>, Array<{device_id:string;tariff_id:string}>, Array<{tariff_id:string;province:string;municipality:string}>];
-    const devices = rawDevices.map((device) => ({ ...device, tariff_ids: deviceTariffs.filter((row) => row.device_id === device.id).map((row) => row.tariff_id) }));
+    if (!vehiclesResponse.ok || !devicesResponse.ok || !tariffsResponse.ok || !deviceTariffsResponse.ok || !coverageResponse.ok || !codeMappingsResponse.ok) return fail("Could not load approved taxis, taximeter devices and tariffs.", 502);
+    const [vehicles, rawDevices, rawTariffs, deviceTariffs, coverage, codeMappings] = await Promise.all([vehiclesResponse.json(), devicesResponse.json(), tariffsResponse.json(), deviceTariffsResponse.json(), coverageResponse.json(), codeMappingsResponse.json()]) as [unknown[], Array<Record<string, unknown>>, Array<Record<string, unknown>>, Array<{device_id:string;tariff_id:string}>, Array<{tariff_id:string;province:string;municipality:string}>, Array<{device_id:string;tariff_id:string;provider_tariff_code:string}>];
+    const devices = rawDevices.map((device) => ({ ...device, tariff_ids: deviceTariffs.filter((row) => row.device_id === device.id).map((row) => row.tariff_id), tariff_codes: codeMappings.filter((row) => row.device_id === device.id) }));
     const tariffs = rawTariffs.map((tariff) => ({ ...tariff, coverage_municipalities: coverage.filter((row) => row.tariff_id === tariff.id && row.province === tariff.province).map((row) => row.municipality) }));
     return NextResponse.json({ vehicles, devices, tariffs }, { headers: { "Cache-Control": "no-store" } });
   } catch {
@@ -87,6 +87,33 @@ export async function POST(request: Request) {
       device_id?: string;
       tariff_ids?: string[];
     };
+
+    if (body.action === "map_tariff_codes") {
+      if (!body.device_id || !/^[0-9a-f-]{36}$/i.test(body.device_id) ||
+          !Array.isArray(body.tariff_codes) || body.tariff_codes.length < 1 || body.tariff_codes.length > 30 ||
+          body.tariff_codes.some((row) => !row || typeof row.tariff_id !== "string" ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(row.tariff_id) ||
+            typeof row.provider_tariff_code !== "string" || !/^[A-Za-z0-9._-]{1,32}$/.test(row.provider_tariff_code)) ||
+          new Set(body.tariff_codes.map((row) => row.tariff_id.toLowerCase())).size !== body.tariff_codes.length ||
+          new Set(body.tariff_codes.map((row) => row.provider_tariff_code.toUpperCase())).size !== body.tariff_codes.length) {
+        return fail("Provide one unique physical meter code for every assigned tariff.", 400);
+      }
+      const deviceResponse = await fetch(cfg.supabaseUrl + "/rest/v1/taximeter_devices?select=id,is_active&id=eq." + encodeURIComponent(body.device_id), {
+        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
+      });
+      if (!deviceResponse.ok) return fail("Could not verify the taximeter device.", 502);
+      const deviceRows = await deviceResponse.json() as Array<{ id: string; is_active: boolean }>;
+      if (!deviceRows[0] || !deviceRows[0].is_active) return fail("Only an active registered device can receive tariff-code mappings.", 409);
+      const mappingResponse = await fetch(cfg.supabaseUrl + "/rest/v1/rpc/set_taximeter_device_tariff_codes", {
+        method: "POST",
+        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_device_id: body.device_id, p_codes: body.tariff_codes }),
+        cache: "no-store",
+      });
+      if (!mappingResponse.ok) return fail("Tariff-code mapping must cover every assigned tariff exactly once.", 409);
+      const mappedCount = await mappingResponse.json() as number;
+      return NextResponse.json({ mapped: true, mapped_count: mappedCount }, { headers: { "Cache-Control": "no-store" } });
+    }
 
     if (body.action === "disable") {
       if (!body.device_id || !/^[0-9a-f-]{36}$/i.test(body.device_id)) return fail("Invalid taximeter device.", 400);
