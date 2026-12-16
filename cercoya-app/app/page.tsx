@@ -12,7 +12,7 @@ import SavedPlaces from "./components/SavedPlaces";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type Service = "taxi" | "vtc";
-type VehicleCategory = "standard" | "estate" | "minivan" | "wheelchair_accessible";
+type VehicleCategory = "standard" | "estate" | "minivan" | "premium" | "wheelchair_accessible";
 type VtcQuotePreview = { token: string; amountCents: number; distanceMeters: number; durationSeconds: number; expiresAt: number };
 type Tab = "ride" | "driver";
 type Language = "es" | "en" | "ru" | "fr";
@@ -353,7 +353,7 @@ export default function Home() {
               <form onSubmit={requestRide}>
                 <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.13em] text-[#625B5B]">{t.serviceLabel}</p>
                 <div className="mb-5 grid grid-cols-2 gap-3">
-                  <button type="button" onClick={() => { setService("taxi"); setQuotePreview(null); setNotice(""); }} className={`rounded-2xl border p-4 text-left transition ${service === "taxi" ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
+                  <button type="button" onClick={() => { setService("taxi"); if (vehicleCategory === "premium") setVehicleCategory("standard"); setQuotePreview(null); setNotice(""); }} className={`rounded-2xl border p-4 text-left transition ${service === "taxi" ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
                     <span className="text-2xl">🚕</span><span className="mt-2 block font-extrabold">Taxi</span><span className="mt-1 block text-xs text-[#625B5B]">{t.taxiSub}</span>
                   </button>
                   <button type="button" onClick={() => { setService("vtc"); setQuotePreview(null); setNotice(""); }} className={`rounded-2xl border p-4 text-left transition ${service === "vtc" ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
@@ -379,8 +379,9 @@ export default function Home() {
                         { id: "standard" as const, title: language === "ru" ? "Стандарт" : language === "en" ? "Standard" : language === "fr" ? "Standard" : "Estándar", detail: language === "ru" ? "До 4 пассажиров · обычный багаж" : language === "en" ? "Up to 4 passengers · regular luggage" : language === "fr" ? "Jusqu’à 4 passagers · bagages standard" : "Hasta 4 pasajeros · equipaje estándar", icon: "🚘" },
                         { id: "estate" as const, title: language === "ru" ? "Универсал" : language === "en" ? "Estate" : language === "fr" ? "Break" : "Familiar", detail: language === "ru" ? "Больше места для багажа" : language === "en" ? "Extra luggage space" : language === "fr" ? "Plus d’espace pour les bagages" : "Más espacio para equipaje", icon: "🚙" },
                         { id: "minivan" as const, title: language === "ru" ? "Минивэн" : language === "en" ? "Minivan" : language === "fr" ? "Minibus" : "Minivan", detail: language === "ru" ? "6–8 пассажирских мест" : language === "en" ? "6–8 passenger seats" : language === "fr" ? "6–8 places passagers" : "6–8 plazas para pasajeros", icon: "🚐" },
+                        { id: "premium" as const, title: language === "ru" ? "Премиум" : language === "en" ? "Premium" : language === "fr" ? "Premium" : "Premium", detail: language === "ru" ? "Только VTC · автомобили повышенного комфорта" : language === "en" ? "VTC only · higher-comfort vehicles" : language === "fr" ? "VTC uniquement · véhicules haut de gamme" : "Solo VTC · vehículos de gama alta", icon: "⭐" },
                         { id: "wheelchair_accessible" as const, title: language === "ru" ? "Для пассажира на коляске" : language === "en" ? "Wheelchair accessible" : language === "fr" ? "Accessible en fauteuil" : "Adaptado para silla de ruedas", detail: language === "ru" ? "Специально оборудованный автомобиль" : language === "en" ? "Vehicle with accessibility equipment" : language === "fr" ? "Véhicule avec équipement adapté" : "Vehículo con equipamiento accesible", icon: "♿" },
-                      ]).map(option => <button key={option.id} type="button" aria-pressed={vehicleCategory === option.id} onClick={() => { setVehicleCategory(option.id); setQuotePreview(null); setNotice(""); }} className={`flex items-center gap-3 rounded-xl border p-3 text-left transition ${vehicleCategory === option.id ? "border-[#AA151B] bg-[#FFF0B8] ring-1 ring-[#AA151B]" : "border-[#E8D9D4] bg-white hover:border-[#F1BF00]"}`}>
+                      ]).filter(option => service === "vtc" || option.id !== "premium").map(option => <button key={option.id} type="button" aria-pressed={vehicleCategory === option.id} onClick={() => { setVehicleCategory(option.id); setQuotePreview(null); setNotice(""); }} className={`flex items-center gap-3 rounded-xl border p-3 text-left transition ${vehicleCategory === option.id ? "border-[#AA151B] bg-[#FFF0B8] ring-1 ring-[#AA151B]" : "border-[#E8D9D4] bg-white hover:border-[#F1BF00]"}`}>
                         <span className="text-2xl">{option.icon}</span><span className="min-w-0 flex-1"><span className="block font-extrabold">{option.title}</span><span className="mt-1 block text-xs text-[#625B5B]">{option.detail}</span></span><span className={`text-lg font-black ${vehicleCategory === option.id ? "text-[#AA151B]" : "text-[#A39A8E]"}`}>{vehicleCategory === option.id ? "✓" : "○"}</span>
                       </button>)}
                     </div>
