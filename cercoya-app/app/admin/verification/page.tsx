@@ -5,7 +5,7 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
-type Vehicle = { id: string; driver_id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; permit_reference: string; permit_holder_name: string | null; permit_issuing_authority: string | null; permit_valid_until: string | null; service_province: string; verification_status: string };
+type Vehicle = { id: string; driver_id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; permit_reference: string; permit_holder_name: string | null; permit_issuing_authority: string | null; permit_valid_until: string | null; service_province: string; verification_status: string; equipment_verification_status: string; wheelchair_accessible: boolean; wheelchair_ramp_or_lift: boolean; wheelchair_securement_space: boolean; foldable_wheelchair_storage: boolean; child_stroller_capacity: number; bicycle_capacity: number; sports_equipment_capacity: number };
 type Document = { id: string; owner_id: string; vehicle_id: string; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string; signed_url: string | null };
 
 const names: Record<string, string> = {
@@ -16,6 +16,8 @@ const names: Record<string, string> = {
   vehicle_registration: "Permiso de circulación",
   insurance: "Seguro del vehículo",
   itv: "ITV",
+  vehicle_equipment_photo: "Fotos del equipamiento del vehículo",
+  wheelchair_equipment_photo: "Fotos de rampa, elevador y anclajes para silla de ruedas",
   other: "Otro documento",
 };
 
@@ -26,6 +28,7 @@ export default function AdminVerificationPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [localChecks, setLocalChecks] = useState<Record<string, boolean>>({});
+  const [equipmentChecks, setEquipmentChecks] = useState<Record<string, boolean>>({});
 
   const hasSession = useCallback(async () => Boolean(await getTaxiyaSession()), []);
 
@@ -51,7 +54,7 @@ export default function AdminVerificationPage() {
     return () => window.cancelAnimationFrame(frame);
   }, [load]);
 
-  async function review(action: "review_document" | "review_vehicle", id: string, decision: "approved" | "rejected", checklist?: { local_compliance_verified?: boolean }, notes = "") {
+  async function review(action: "review_document" | "review_vehicle" | "review_equipment", id: string, decision: "approved" | "rejected", checklist?: { local_compliance_verified?: boolean; equipment_evidence_checked?: boolean }, notes = "") {
     const authenticated = await hasSession();
     if (!authenticated) { setMessage("Inicia sesión con la cuenta administradora."); return; }
     setBusy(id);
@@ -75,7 +78,7 @@ export default function AdminVerificationPage() {
     }
   }
 
-  function rejectWithReason(action: "review_document" | "review_vehicle", id: string) {
+  function rejectWithReason(action: "review_document" | "review_vehicle" | "review_equipment", id: string) {
     const notes = window.prompt("Indica el motivo del rechazo (obligatorio):");
     if (notes === null) return;
     if (notes.trim().length < 5) {
