@@ -329,7 +329,7 @@ export async function POST(request: Request) {
       } catch {
         return fail("VTC category tariffs are not configured correctly.", 503);
       }
-      const categoryMultiplier = body.vehicle_category === "premium" ? categoryMultipliers.premium : categoryMultipliers[body.vehicle_category || "standard"] ?? 1;
+      const categoryMultiplier = body.vehicle_category === "standard" ? categoryMultipliers.standard ?? 1 : categoryMultipliers[body.vehicle_category || "standard"];
       if (typeof categoryMultiplier !== "number" || !Number.isFinite(categoryMultiplier) || categoryMultiplier < 1 || categoryMultiplier > 5) {
         return fail("The selected VTC category tariff is not configured yet.", 503);
       }
