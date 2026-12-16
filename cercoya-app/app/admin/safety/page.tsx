@@ -6,7 +6,7 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type Status = "open" | "reviewing" | "escalated" | "resolved" | "closed";
-type Report = { id:string; trip_id:string; reporter_id:string; incident_type:string; severity:string; description:string; incident_at:string; latitude:number|null; longitude:number|null; immediate_danger:boolean; status:Status; created_at:string; resolved_at:string|null };
+type Report = { id:string; trip_id:string; reporter_id:string; incident_type:string; severity:string; description:string; incident_at:string; latitude:number|null; longitude:number|null; immediate_danger:boolean; status:Status; created_at:string; resolved_at:string|null; admin_notes:string };
 const words = {
   es:{title:"Revisión de seguridad",intro:"Cola privada de incidentes de seguridad de viajes.",denied:"Acceso restringido al personal administrador.",error:"No se pudieron cargar o guardar los informes.",loading:"Cargando informes…",empty:"No hay informes de seguridad.",status:"Estado",notes:"Notas internas de administración",save:"Guardar revisión",saving:"Guardando…",saved:"Guardado",open:"Abierto",reviewing:"En revisión",escalated:"Escalado",resolved:"Resuelto",closed:"Cerrado",danger:"Peligro inmediato",trip:"Viaje",reporter:"Usuario",created:"Recibido",back:"Volver"},
   en:{title:"Safety review",intro:"Private queue of ride safety incidents.",denied:"Access is restricted to administrator staff.",error:"Could not load or save reports.",loading:"Loading reports…",empty:"There are no safety reports.",status:"Status",notes:"Internal administrator notes",save:"Save review",saving:"Saving…",saved:"Saved",open:"Open",reviewing:"Under review",escalated:"Escalated",resolved:"Resolved",closed:"Closed",danger:"Immediate danger",trip:"Ride",reporter:"User",created:"Received",back:"Back"},
@@ -33,11 +33,17 @@ export default function AdminSafetyPage(){
       if(!profile.ok)throw new Error(t.error);
       const profileRows=await profile.json() as Array<{is_admin:boolean}>;
       if(profileRows[0]?.is_admin!==true){setDenied(true);return;}
-      const response=await fetch("/api/supabase/rest/v1/trip_safety_reports?"+new URLSearchParams({select:"id,trip_id,reporter_id,incident_type,severity,description,incident_at,latitude,longitude,immediate_danger,status,created_at,resolved_at",order:"created_at.desc",limit:"100"}),{cache:"no-store"});
-      if(!response.ok)throw new Error(t.error);
-      const rows=await response.json() as Report[];
-      setReports(rows);
-      setDrafts(Object.fromEntries(rows.map(row=>[row.id,{status:row.status,notes:row.admin_notes??""}])));
+      const [response,reviewsResponse]=await Promise.all([
+        fetch("/api/supabase/rest/v1/trip_safety_reports?"+new URLSearchParams({select:"id,trip_id,reporter_id,incident_type,severity,description,incident_at,latitude,longitude,immediate_danger,status,created_at,resolved_at",order:"immediate_danger.desc,created_at.desc",limit:"100"}),{cache:"no-store"}),
+        fetch("/api/supabase/rest/v1/trip_safety_report_reviews?"+new URLSearchParams({select:"report_id,admin_notes"}),{cache:"no-store"})
+      ]);
+      if(!response.ok||!reviewsResponse.ok)throw new Error(t.error);
+      const rows=await response.json() as Omit<Report,"admin_notes">[];
+      const reviews=await reviewsResponse.json() as Array<{report_id:string;admin_notes:string}>;
+      const notesByReport=new Map(reviews.map(review=>[review.report_id,review.admin_notes]));
+      const enrichedRows:Report[]=rows.map(row=>({...row,admin_notes:notesByReport.get(row.id)??""}));
+      setReports(enrichedRows);
+      setDrafts(Object.fromEntries(enrichedRows.map(row=>[row.id,{status:row.status,notes:row.admin_notes}])));
     }catch{setError(t.error);}
     finally{setLoading(false);}
   },[t]);
