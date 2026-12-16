@@ -12,7 +12,7 @@ alter table public.trip_completion_acts enable row level security;
 alter table public.trip_completion_acts force row level security;
 drop policy if exists "Trip parties can read completion acts" on public.trip_completion_acts;
 create policy "Trip parties can read completion acts" on public.trip_completion_acts for select to authenticated using((select auth.uid())=passenger_id or (select auth.uid())=driver_id);
-revoke all on public.trip_completion_acts from public,anon,authenticated;
+revoke all on public.trip_completion_acts from public,anon,authenticated,service_role;
 grant select on public.trip_completion_acts to authenticated;
 create or replace function private.guard_trip_completion_act_update() returns trigger language plpgsql set search_path=''
 as $function$
@@ -28,6 +28,15 @@ begin
 end;$function$;
 drop trigger if exists guard_trip_completion_act_update on public.trip_completion_acts;
 create trigger guard_trip_completion_act_update before update on public.trip_completion_acts for each row execute function private.guard_trip_completion_act_update();
+create or replace function private.guard_trip_completion_act_delete()
+returns trigger language plpgsql set search_path=''
+as $function$
+begin
+ raise exception 'Trip completion acts cannot be deleted';
+end;$function$;
+drop trigger if exists guard_trip_completion_act_delete on public.trip_completion_acts;
+create trigger guard_trip_completion_act_delete before delete on public.trip_completion_acts
+for each row execute function private.guard_trip_completion_act_delete();
 create or replace function public.confirm_trip_completion_act(p_trip_id uuid) returns timestamptz language plpgsql security definer set search_path=''
 as $function$
 declare act public.trip_completion_acts%rowtype;
@@ -122,7 +131,7 @@ begin
   if not found then raise exception 'Trip completion conflict; refresh and try again'; end if;
   insert into public.trip_completion_acts(trip_id,passenger_id,driver_id,snapshot,content_sha256,driver_confirmed_at)
   select t.id,t.passenger_id,t.assigned_driver_id,jsonb_build_object('act_version',1,'trip_id',t.id,'service_type',t.service_type,'currency',t.currency,'pickup_address',t.pickup_address,'destination_address',t.destination_address,'requested_at',t.requested_at,'accepted_at',t.accepted_at,'driver_arrived_at',t.driver_arrived_at,'passenger_boarding_confirmed_at',t.passenger_boarding_confirmed_at,'waiting_duration_seconds',t.waiting_duration_seconds,'trip_started_at',t.trip_started_at,'completed_at',t.completed_at,'final_fare_cents',t.final_fare_cents,'fare_source',t.fare_source,'meter_verified_at',t.meter_verified_at,'meter_tariff_id',t.meter_tariff_id,'platform_commission_percent',t.platform_commission_percent,'platform_fee_cents',t.platform_fee_cents,'driver_payout_cents',t.driver_payout_cents),
-    encode(digest(convert_to((jsonb_build_object('act_version',1,'trip_id',t.id,'service_type',t.service_type,'currency',t.currency,'pickup_address',t.pickup_address,'destination_address',t.destination_address,'requested_at',t.requested_at,'accepted_at',t.accepted_at,'driver_arrived_at',t.driver_arrived_at,'passenger_boarding_confirmed_at',t.passenger_boarding_confirmed_at,'waiting_duration_seconds',t.waiting_duration_seconds,'trip_started_at',t.trip_started_at,'completed_at',t.completed_at,'final_fare_cents',t.final_fare_cents,'fare_source',t.fare_source,'meter_verified_at',t.meter_verified_at,'meter_tariff_id',t.meter_tariff_id,'platform_commission_percent',t.platform_commission_percent,'platform_fee_cents',t.platform_fee_cents,'driver_payout_cents',t.driver_payout_cents))::text,'UTF8'),'sha256'),'hex'),t.completed_at
+    encode(extensions.digest(convert_to((jsonb_build_object('act_version',1,'trip_id',t.id,'service_type',t.service_type,'currency',t.currency,'pickup_address',t.pickup_address,'destination_address',t.destination_address,'requested_at',t.requested_at,'accepted_at',t.accepted_at,'driver_arrived_at',t.driver_arrived_at,'passenger_boarding_confirmed_at',t.passenger_boarding_confirmed_at,'waiting_duration_seconds',t.waiting_duration_seconds,'trip_started_at',t.trip_started_at,'completed_at',t.completed_at,'final_fare_cents',t.final_fare_cents,'fare_source',t.fare_source,'meter_verified_at',t.meter_verified_at,'meter_tariff_id',t.meter_tariff_id,'platform_commission_percent',t.platform_commission_percent,'platform_fee_cents',t.platform_fee_cents,'driver_payout_cents',t.driver_payout_cents))::text,'UTF8'),'sha256'),'hex'),t.completed_at
   from public.trips t where t.id=p_trip_id
   on conflict (trip_id) do nothing;
   insert into public.trip_payments(trip_id,passenger_id,driver_id,currency,amount_cents,platform_fee_cents,
