@@ -6,7 +6,7 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type Status = "open" | "reviewing" | "escalated" | "resolved" | "closed";
-type Report = { id:string; trip_id:string; reporter_id:string; incident_type:string; severity:string; description:string; incident_at:string; latitude:number|null; longitude:number|null; immediate_danger:boolean; status:Status; admin_notes:string|null; created_at:string; resolved_at:string|null };
+type Report = { id:string; trip_id:string; reporter_id:string; incident_type:string; severity:string; description:string; incident_at:string; latitude:number|null; longitude:number|null; immediate_danger:boolean; status:Status; created_at:string; resolved_at:string|null };
 const words = {
   es:{title:"Revisión de seguridad",intro:"Cola privada de incidentes de seguridad de viajes.",denied:"Acceso restringido al personal administrador.",error:"No se pudieron cargar o guardar los informes.",loading:"Cargando informes…",empty:"No hay informes de seguridad.",status:"Estado",notes:"Notas internas de administración",save:"Guardar revisión",saving:"Guardando…",saved:"Guardado",open:"Abierto",reviewing:"En revisión",escalated:"Escalado",resolved:"Resuelto",closed:"Cerrado",danger:"Peligro inmediato",trip:"Viaje",reporter:"Usuario",created:"Recibido",back:"Volver"},
   en:{title:"Safety review",intro:"Private queue of ride safety incidents.",denied:"Access is restricted to administrator staff.",error:"Could not load or save reports.",loading:"Loading reports…",empty:"There are no safety reports.",status:"Status",notes:"Internal administrator notes",save:"Save review",saving:"Saving…",saved:"Saved",open:"Open",reviewing:"Under review",escalated:"Escalated",resolved:"Resolved",closed:"Closed",danger:"Immediate danger",trip:"Ride",reporter:"User",created:"Received",back:"Back"},
@@ -48,9 +48,15 @@ export default function AdminSafetyPage(){
     try{
       const response=await fetch("/api/supabase/rest/v1/trip_safety_reports?id=eq."+report.id,{
         method:"PATCH",headers:{"Content-Type":"application/json","Prefer":"return=minimal"},
-        body:JSON.stringify({status:draft.status,admin_notes:draft.notes.trim()||null})
+        body:JSON.stringify({status:draft.status})
       });
       if(!response.ok)throw new Error(t.error);
+      const reviewResponse=await fetch("/api/supabase/rest/v1/trip_safety_report_reviews?on_conflict=report_id",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
+        body:JSON.stringify({report_id:report.id,admin_notes:draft.notes.trim()})
+      });
+      if(!reviewResponse.ok)throw new Error(t.error);
       await load();
     }catch{setError(t.error);}
     finally{setBusy(null);}
