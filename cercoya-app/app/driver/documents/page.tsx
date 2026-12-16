@@ -6,7 +6,7 @@ import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-type Vehicle = { id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; verification_status: string };
+type Vehicle = { id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; verification_status: string; wheelchair_accessible: boolean; wheelchair_ramp_or_lift: boolean; wheelchair_securement_space: boolean; foldable_wheelchair_storage: boolean; child_stroller_capacity: number; bicycle_capacity: number; sports_equipment_capacity: number };
 type DriverDocument = { id: string; vehicle_id: string | null; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string };
 
 const labels = {
@@ -93,8 +93,8 @@ export default function DriverDocumentsPage() {
     ...(selectedVehicle?.service_type === "taxi" ? ["taxi_license"] : []),
     ...(selectedVehicle?.service_type === "vtc" ? ["vtc_authorization"] : []),
     "vehicle_registration", "insurance", "itv",
-    ...(selectedVehicle ? ["vehicle_equipment_photo"] : []),
-    ...(selectedVehicle ? ["wheelchair_equipment_photo"] : []), "other",
+    ...(selectedVehicle && (selectedVehicle.wheelchair_accessible || selectedVehicle.wheelchair_ramp_or_lift || selectedVehicle.wheelchair_securement_space || selectedVehicle.foldable_wheelchair_storage || selectedVehicle.child_stroller_capacity > 0 || selectedVehicle.bicycle_capacity > 0 || selectedVehicle.sports_equipment_capacity > 0) ? ["vehicle_equipment_photo"] : []),
+    ...(selectedVehicle?.wheelchair_accessible ? ["wheelchair_equipment_photo"] : []), "other",
   ] as const;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
