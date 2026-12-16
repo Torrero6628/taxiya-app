@@ -364,9 +364,12 @@ export async function POST(request: Request) {
       return NextResponse.json({
         quote_token: makeToken(payload, signingSecret),
         amount_cents: fare,
+        base_amount_cents: baseFare,
+        category_surcharge_cents: fare - baseFare,
         currency: "EUR",
         distance_meters: payload.distance_meters,
         duration_seconds: payload.duration_seconds,
+        encoded_polyline: route?.polyline?.encodedPolyline || "",
         expires_in_seconds: 300,
       });
     }
