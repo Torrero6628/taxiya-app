@@ -350,13 +350,19 @@ export async function POST(request: Request) {
       const categorySurcharge = categoryFare - baseFare;
       const configuredFees = tariff.extra_fees_cents || {};
       const extrasBreakdown: Record<string, number> = {};
-      if (body.has_pet && configuredFees.pet) extrasBreakdown.pet = configuredFees.pet;
+      const requiredFeeKeys: string[] = [];
+      if (body.has_pet) requiredFeeKeys.push("pet");
       if (body.child_seat_type !== "none") {
-        const seatKey = body.child_seat_type === "infant" ? "child_seat_infant" : body.child_seat_type === "child" ? "child_seat_child" : "child_seat_booster";
-        if (configuredFees[seatKey]) extrasBreakdown[seatKey] = configuredFees[seatKey];
+        requiredFeeKeys.push(body.child_seat_type === "infant" ? "child_seat_infant" : body.child_seat_type === "child" ? "child_seat_child" : "child_seat_booster");
       }
-      if ((body.extra_luggage_count || 0) > 0 && configuredFees.oversized_luggage) extrasBreakdown.oversized_luggage = configuredFees.oversized_luggage * (body.extra_luggage_count || 0);
-      if (body.airport_meet_greet && configuredFees.airport_meet_greet) extrasBreakdown.airport_meet_greet = configuredFees.airport_meet_greet;
+      if ((body.extra_luggage_count || 0) > 0) requiredFeeKeys.push("oversized_luggage");
+      if (body.airport_meet_greet) requiredFeeKeys.push("airport_meet_greet");
+      const missingFee = requiredFeeKeys.find((key) => !Number.isInteger(configuredFees[key]) || configuredFees[key] < 0);
+      if (missingFee) return fail("The selected extra service is not priced in this province yet: " + missingFee + ".", 503);
+      for (const key of requiredFeeKeys) {
+        const multiplier = key === "oversized_luggage" ? (body.extra_luggage_count || 0) : 1;
+        extrasBreakdown[key] = configuredFees[key] * multiplier;
+      }
       const extrasFare = Object.values(extrasBreakdown).reduce((sum, value) => sum + value, 0);
       const fare = categoryFare + extrasFare;
       if (!Number.isSafeInteger(fare) || fare > 10000000) return fail("The calculated fare is outside the permitted range.", 422);
