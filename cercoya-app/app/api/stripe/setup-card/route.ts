@@ -3,7 +3,18 @@ import { NextResponse } from "next/server";
 const stripeApi = "https://api.stripe.com/v1";
 const fail = (message: string, status: number) => NextResponse.json({ error: message }, { status });
 
+function hasSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) return fail("Cross-origin card setup is not allowed.", 403);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -13,7 +24,12 @@ export async function POST(request: Request) {
   if (!stripeKey.startsWith("sk_test_")) return fail("Passenger card setup is available only with a Stripe test key.", 503);
   const cookieHeader = request.headers.get("cookie") || "";
   const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
-  const token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  let token = "";
+  try {
+    token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  } catch {
+    return fail("Authentication required.", 401);
+  }
   if (!token) return fail("Authentication required.", 401);
 
   try {
