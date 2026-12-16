@@ -17,6 +17,16 @@ const DOCUMENT_TYPES = new Set([
 
 type AuthenticatedUser = { id: string; email?: string };
 
+function hasSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -93,6 +103,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) return fail("Cross-origin document submissions are not allowed.", 403);
+
   const cfg = config();
   if (!cfg) return fail("Document service is not configured.", 503);
 
