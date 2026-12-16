@@ -17,7 +17,7 @@ type Vehicle = {
   is_available: boolean;
   is_online: boolean;
   service_province: string | null;
-  vehicle_category: "standard" | "estate" | "minivan" | "wheelchair_accessible" | null;
+  vehicle_category: "standard" | "estate" | "minivan" | "premium" | "wheelchair_accessible" | null;
   passenger_capacity: number | null;
   suitcase_capacity: number | null;
   hand_luggage_capacity: number | null;
@@ -405,6 +405,7 @@ export default function DriverPage() {
                     <option value="standard">{language === "ru" ? "Обычный автомобиль" : language === "en" ? "Standard car" : language === "fr" ? "Voiture standard" : "Vehículo estándar"}</option>
                     <option value="estate">{language === "ru" ? "Универсал" : language === "en" ? "Estate / station wagon" : language === "fr" ? "Break" : "Familiar"}</option>
                     <option value="minivan">{language === "ru" ? "Минивэн (6–8 мест)" : language === "en" ? "Minivan (6–8 seats)" : language === "fr" ? "Monospace (6–8 places)" : "Monovolumen (6–8 plazas)"}</option>
+                    <option value="premium">{language === "ru" ? "Премиум (VTC)" : language === "en" ? "Premium (VTC)" : language === "fr" ? "Premium (VTC)" : "Premium (VTC)"}</option>
                     <option value="wheelchair_accessible">{language === "ru" ? "Для пассажира на коляске" : language === "en" ? "Wheelchair-accessible" : language === "fr" ? "Accessible en fauteuil" : "Adaptado para silla de ruedas"}</option>
                   </select>
                 </label>\n                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
