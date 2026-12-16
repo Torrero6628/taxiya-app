@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     let event: MeterEvent;
     try { event=JSON.parse(rawBody) as MeterEvent; } catch { return fail("Taximeter event is not valid JSON.",400); }
     if (event.provider!==device.provider || typeof event.event_id!=="string" || !/^[A-Za-z0-9._:-]{3,160}$/.test(event.event_id) || (event.trip_id!==undefined && !isUuid(event.trip_id)) || event.state!=="stopped" || !Number.isSafeInteger(event.fare_cents) || event.fare_cents<1 || event.fare_cents>10000000 || event.currency!=="EUR" || (!isUuid(event.tariff_id)) || (event.distance_meters!==undefined && (!Number.isSafeInteger(event.distance_meters) || event.distance_meters<0)) || !validIsoDate(event.ended_at) || (event.started_at!==undefined && !validIsoDate(event.started_at))) return fail("Taximeter event fields are invalid or incomplete.",400);
-    if (!device.tariff_id || event.tariff_id !== device.tariff_id) return fail("Taximeter event tariff does not match the tariff assigned to this device.",409);\n    if (event.trip_id && device.active_trip_id && event.trip_id!==device.active_trip_id) return fail("Taximeter event references a different active trip.",409);
+    if (!device.tariff_id || event.tariff_id.toLowerCase() !== device.tariff_id.toLowerCase()) return fail("Taximeter event tariff does not match the tariff assigned to this device.",409);\n    if (event.trip_id && device.active_trip_id && event.trip_id!==device.active_trip_id) return fail("Taximeter event references a different active trip.",409);
     const tripId = event.trip_id || device.active_trip_id;
     if (!tripId) return fail("No active TAXIYA trip is bound to this taximeter.",409);
     const endedAt=Date.parse(event.ended_at);
