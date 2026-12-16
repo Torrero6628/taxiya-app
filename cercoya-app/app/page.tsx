@@ -233,6 +233,8 @@ export default function Home() {
         const quote = await quoteResponse.json().catch(() => ({})) as {
           quote_token?: string;
           amount_cents?: number;
+          distance_meters?: number;
+          duration_seconds?: number;
           error?: string;
         };
         if (!quoteResponse.ok || !quote.quote_token || typeof quote.amount_cents !== "number") {
@@ -383,19 +385,19 @@ export default function Home() {
                     </div>
                   </div>
                     <label className="text-xs font-bold">{language === "ru" ? "Пассажиры" : language === "en" ? "Passengers" : language === "fr" ? "Passagers" : "Pasajeros"}
-                      <select value={passengerCount} onChange={e => setPassengerCount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:8},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select>
+                      <select value={passengerCount} onChange={e => setPassengerCount(Number(e.target.value)); setQuotePreview(null)} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:8},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select>
                     </label>
                     <label className="text-xs font-bold">{language === "ru" ? "Чемоданы" : language === "en" ? "Suitcases" : language === "fr" ? "Valises" : "Maletas"}
-                      <select value={suitcaseCount} onChange={e => setSuitcaseCount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:13},(_,i)=><option key={i} value={i}>{i}</option>)}</select>
+                      <select value={suitcaseCount} onChange={e => setSuitcaseCount(Number(e.target.value)); setQuotePreview(null)} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:13},(_,i)=><option key={i} value={i}>{i}</option>)}</select>
                     </label>
                     <label className="text-xs font-bold">{language === "ru" ? "Ручная кладь" : language === "en" ? "Hand luggage" : language === "fr" ? "Bagages cabine" : "Equipaje de mano"}
-                      <select value={handLuggageCount} onChange={e => setHandLuggageCount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:13},(_,i)=><option key={i} value={i}>{i}</option>)}</select>
+                      <select value={handLuggageCount} onChange={e => setHandLuggageCount(Number(e.target.value)); setQuotePreview(null)} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:13},(_,i)=><option key={i} value={i}>{i}</option>)}</select>
                     </label>
                     <label className="text-xs font-bold">{language === "ru" ? "Негабаритный багаж" : language === "en" ? "Oversized items" : language === "fr" ? "Bagages volumineux" : "Equipaje especial"}
-                      <select value={extraLuggageCount} onChange={e => setExtraLuggageCount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:13},(_,i)=><option key={i} value={i}>{i}</option>)}</select>
+                      <select value={extraLuggageCount} onChange={e => setExtraLuggageCount(Number(e.target.value)); setQuotePreview(null)} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:13},(_,i)=><option key={i} value={i}>{i}</option>)}</select>
                     </label>
                     <label className="col-span-2 text-xs font-bold">{language === "ru" ? "Детское кресло" : language === "en" ? "Child seat" : language === "fr" ? "Siège enfant" : "Silla infantil"}
-                      <select value={childSeatType} onChange={e => setChildSeatType(e.target.value as typeof childSeatType)} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">
+                      <select value={childSeatType} onChange={e => setChildSeatType(e.target.value as typeof childSeatType); setQuotePreview(null)} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">
                         <option value="none">{language === "ru" ? "Не требуется" : language === "en" ? "Not needed" : language === "fr" ? "Aucun" : "No se necesita"}</option>
                         <option value="infant">{language === "ru" ? "Для младенца (0+)" : language === "en" ? "Infant seat" : language === "fr" ? "Siège bébé" : "Grupo 0+"}</option>
                         <option value="child">{language === "ru" ? "Детское кресло" : language === "en" ? "Child seat" : language === "fr" ? "Siège enfant" : "Silla infantil"}</option>
@@ -403,9 +405,9 @@ export default function Home() {
                       </select>
                     </label>
                   </div>
-                  <label className="mt-3 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={hasPet} onChange={e => setHasPet(e.target.checked)} className="h-4 w-4 accent-[#AA151B]" />{language === "ru" ? "Еду с животным" : language === "en" ? "Travelling with a pet" : language === "fr" ? "Voyage avec un animal" : "Viajo con mascota"}</label>
+                  <label className="mt-3 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={hasPet} onChange={e => setHasPet(e.target.checked); setQuotePreview(null)} className="h-4 w-4 accent-[#AA151B]" />{language === "ru" ? "Еду с животным" : language === "en" ? "Travelling with a pet" : language === "fr" ? "Voyage avec un animal" : "Viajo con mascota"}</label>
                   <label className="mt-4 block text-xs font-bold">{t.specialRequirements}
-                    <textarea value={specialRequirements} maxLength={500} onChange={e => setSpecialRequirements(e.target.value)} rows={3} placeholder={t.specialRequirementsPh} className="mt-1 w-full resize-y rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm font-normal outline-none focus:border-[#AA151B]" />
+                    <textarea value={specialRequirements} maxLength={500} onChange={e => setSpecialRequirements(e.target.value); setQuotePreview(null)} rows={3} placeholder={t.specialRequirementsPh} className="mt-1 w-full resize-y rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm font-normal outline-none focus:border-[#AA151B]" />
                     <span className="mt-1 block text-right text-[11px] font-normal text-[#625B5B]">{specialRequirements.length}/500</span>
                   </label>
                   <p className="mt-2 text-xs leading-5 text-[#625B5B]">{language === "ru" ? "Эти данные нужны, чтобы подобрать автомобиль по вместимости и оснащению. Доплаты будут показаны отдельно после настройки тарифов." : language === "en" ? "These details help match vehicle capacity and equipment. Any surcharges will be shown separately once tariffs are configured." : language === "fr" ? "Ces informations servent à choisir un véhicule adapté. Les suppléments seront affichés séparément après configuration des tarifs." : "Estos datos permiten elegir un vehículo adecuado. Los suplementos se mostrarán por separado cuando se configuren las tarifas."}</p>
