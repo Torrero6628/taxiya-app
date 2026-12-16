@@ -104,6 +104,39 @@ const copy = {
   },
 } as const;
 
+function pickupTimeZoneForProvince(province: string) {
+  return province === "Las Palmas" || province === "Santa Cruz de Tenerife" ? "Atlantic/Canary" : "Europe/Madrid";
+}
+
+function formatDateTimeForZone(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value || "";
+  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+}
+
+function localDateTimeToIso(value: string, timeZone: string) {
+  const [datePart, timePart] = value.split("T");
+  const [year, month, day] = (datePart || "").split("-").map(Number);
+  const [hour, minute] = (timePart || "").split(":").map(Number);
+  if (![year, month, day, hour, minute].every(Number.isFinite)) return null;
+  const targetUtc = Date.UTC(year, month - 1, day, hour, minute);
+  let timestamp = targetUtc;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(new Date(timestamp));
+    const part = (type: string) => Number(parts.find((entry) => entry.type === type)?.value);
+    const representedUtc = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"));
+    timestamp += targetUtc - representedUtc;
+  }
+  const result = new Date(timestamp);
+  return formatDateTimeForZone(result, timeZone) === value ? result.toISOString() : null;
+}
+
 function decodeRoutePolyline(encoded: string): [number, number][] {
   const points: [number, number][] = [];
   let index = 0, latitude = 0, longitude = 0;
@@ -127,6 +160,11 @@ export default function Home() {
   const [pickup, setPickup] = useState("");
   const [pickupProvince, setPickupProvince] = useState("");
   const [destination, setDestination] = useState("");
+  const [pickupTiming, setPickupTiming] = useState<"asap" | "scheduled">("asap");
+  const [scheduledPickupAt, setScheduledPickupAt] = useState(() => {
+    const date = new Date(Date.now() + 60 * 60 * 1000);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  });
   const [passengerCount, setPassengerCount] = useState(1);
   const [vehicleCategory, setVehicleCategory] = useState<VehicleCategory>("standard");
   const [suitcaseCount, setSuitcaseCount] = useState(0);
@@ -143,8 +181,17 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [quotePreview, setQuotePreview] = useState<VtcQuotePreview | null>(null);
   const t = copy[language];
+  const pickupTimeZone = pickupTimeZoneForProvince(pickupProvince);
+  const minimumScheduledPickup = formatDateTimeForZone(new Date(Date.now() + 10 * 60 * 1000), pickupTimeZone);
+  const maximumScheduledPickup = formatDateTimeForZone(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), pickupTimeZone);
   const airportMeetGreetText = language === "ru" ? "Встреча в аэропорту с табличкой" : language === "en" ? "Airport meet and greet with name sign" : language === "fr" ? "Accueil à l’aéroport avec pancarte nominative" : "Recepción en aeropuerto con cartel con el nombre";
   const bookingSpecialRequirements = [specialRequirements.trim(), airportMeetGreet ? airportMeetGreetText : ""].filter(Boolean).join("; ");
+
+  useEffect(() => {
+    if (pickupTiming === "scheduled") {
+      setScheduledPickupAt(formatDateTimeForZone(new Date(Date.now() + 60 * 60 * 1000), pickupTimeZone));
+    }
+  }, [pickupTimeZone, pickupTiming]);
 
   useEffect(() => {
     if (!pickupCoordinates || !pickupProvince) return;
@@ -154,7 +201,12 @@ export default function Home() {
       if (loadingNearby || controller.signal.aborted) return;
       loadingNearby = true;
       try {
-        const session = await getTaxiyaSession();
+        const scheduledPickupIso = pickupTiming === "scheduled" ? localDateTimeToIso(scheduledPickupAt, pickupTimeZone) : null;
+    if (pickupTiming === "scheduled" && (!scheduledPickupIso || Date.parse(scheduledPickupIso) < Date.now() + 10 * 60 * 1000 || Date.parse(scheduledPickupIso) > Date.now() + 90 * 24 * 60 * 60 * 1000)) {
+      setNotice(language === "ru" ? "Выбери корректные дату и время подачи: не раньше чем через 10 минут и не позднее 90 дней. Учитывается часовой пояс провинции." : language === "en" ? "Choose a valid pickup time between 10 minutes and 90 days from now, using the pickup province time zone." : language === "fr" ? "Choisissez une heure valide entre 10 minutes et 90 jours, selon le fuseau horaire de la province." : "Elige una hora válida entre 10 minutos y 90 días, según la zona horaria de la provincia.");
+      return;
+    }
+    const session = await getTaxiyaSession();
         if (!session) {
           if (!controller.signal.aborted) setNearbyVehicles([]);
           return;
@@ -239,6 +291,7 @@ export default function Home() {
             pickup_province: pickupProvince,
             pickup_latitude: pickupCoordinates.latitude,
             pickup_longitude: pickupCoordinates.longitude,
+            scheduled_pickup_at: scheduledPickupIso,
             passenger_count: passengerCount,
             vehicle_category: vehicleCategory,
             suitcase_count: suitcaseCount,
@@ -278,6 +331,7 @@ export default function Home() {
             pickup_province: pickupProvince,
             pickup_latitude: pickupCoordinates.latitude,
             pickup_longitude: pickupCoordinates.longitude,
+            scheduled_pickup_at: scheduledPickupIso,
             passenger_count: passengerCount,
             vehicle_category: vehicleCategory,
             suitcase_count: suitcaseCount,
@@ -388,6 +442,18 @@ export default function Home() {
                 <label htmlFor="destination" className="mb-2 block text-sm font-bold">{t.destination}</label>
                 <input id="destination" required maxLength={300} value={destination} onChange={(e) => { setDestination(e.target.value); setQuotePreview(null); setNotice(""); }} placeholder={t.destinationPh} className="w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10" />
                 <SavedPlaces language={language} pickup={pickup} destination={destination} onPickup={setPickup} onDestination={setDestination} />
+                <section className="mt-4 rounded-2xl border border-[#F2E7E3] bg-[#FFFCF5] p-4" aria-labelledby="pickup-time-title">
+                  <h3 id="pickup-time-title" className="mb-3 text-sm font-extrabold">{language === "ru" ? "Когда подать автомобиль?" : language === "en" ? "When should the vehicle arrive?" : language === "fr" ? "Quand souhaitez-vous le véhicule ?" : "¿Cuándo necesitas el vehículo?"}</h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" aria-pressed={pickupTiming === "asap"} onClick={() => { setPickupTiming("asap"); setQuotePreview(null); }} className={`rounded-xl border px-3 py-3 text-sm font-bold ${pickupTiming === "asap" ? "border-[#AA151B] bg-[#FFF0B8] text-[#AA151B]" : "border-[#E8D9D4] bg-white"}`}>{language === "ru" ? "Как можно скорее" : language === "en" ? "As soon as possible" : language === "fr" ? "Dès que possible" : "Lo antes posible"}</button>
+                    <button type="button" aria-pressed={pickupTiming === "scheduled"} onClick={() => { setPickupTiming("scheduled"); setQuotePreview(null); }} className={`rounded-xl border px-3 py-3 text-sm font-bold ${pickupTiming === "scheduled" ? "border-[#AA151B] bg-[#FFF0B8] text-[#AA151B]" : "border-[#E8D9D4] bg-white"}`}>{language === "ru" ? "Запланировать" : language === "en" ? "Schedule" : language === "fr" ? "Programmer" : "Programar"}</button>
+                  </div>
+                  {pickupTiming === "scheduled" && <div className="mt-3">
+                    <label htmlFor="scheduled-pickup-at" className="mb-2 block text-xs font-bold">{language === "ru" ? "Дата и время подачи" : language === "en" ? "Pickup date and time" : language === "fr" ? "Date et heure de prise en charge" : "Fecha y hora de recogida"}</label>
+                    <input id="scheduled-pickup-at" type="datetime-local" required min={minimumScheduledPickup} max={maximumScheduledPickup} value={scheduledPickupAt} onChange={e => { setScheduledPickupAt(e.target.value); setQuotePreview(null); setNotice(""); }} className="w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B]" />
+                    <p className="mt-2 text-xs leading-5 text-[#625B5B]">{language === "ru" ? "Заказ будет предложен водителям ближе ко времени подачи, не раньше чем за 10 минут. Время указано по часовому поясу провинции подачи." : language === "en" ? "Drivers will receive the request closer to pickup time, no earlier than 10 minutes beforehand. Time uses the pickup province’s local time zone." : language === "fr" ? "La demande sera proposée aux chauffeurs à l’approche de l’heure prévue, au plus tôt 10 minutes avant. Heure locale du lieu de prise en charge." : "La solicitud se ofrecerá a los conductores cerca de la hora prevista, como máximo 10 minutos antes. Hora local del lugar de recogida."}</p>
+                  </div>}
+                </section>
                 <section className="mt-5 rounded-2xl border border-[#F2E7E3] bg-[#FFFCF5] p-4" aria-labelledby="ride-requirements-title">
                   <h3 id="ride-requirements-title" className="mb-3 text-sm font-extrabold">{language === "ru" ? "Параметры поездки" : language === "en" ? "Ride requirements" : language === "fr" ? "Besoins du trajet" : "Detalles del viaje"}</h3>
                   <div className="grid grid-cols-2 gap-3">
