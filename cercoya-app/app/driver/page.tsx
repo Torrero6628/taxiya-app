@@ -70,7 +70,7 @@ export default function DriverPage() {
       if (!session) { setMessage(t.login); setVehicles([]); setTrips([]); setOpenTrips([]); return; }
       const url = "/api/supabase";
           if (!url) throw new Error(t.error);
-      const headers = { Authorization: "Bearer " + session.access_token };
+      const headers: Record<string, string> = {};
       const [vehicleResponse, tripResponse, openTripResponse, ratingResponse] = await Promise.all([
         fetch("/api/supabase/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province&order=created_at.desc", { headers, cache: "no-store" }),
         fetch("/api/supabase/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
@@ -99,10 +99,9 @@ export default function DriverPage() {
     let active = true;
     async function checkPayoutStatus() {
       const session = await getTaxiyaSession();
-      const accessToken = session?.access_token || "";
-      if (!accessToken) { if (active) setPayoutStatusChecked(true); return; }
+      if (!session) { if (active) setPayoutStatusChecked(true); return; }
       try {
-        const response = await fetch("/api/stripe/connect/status", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" });
+        const response = await fetch("/api/stripe/connect/status", { headers: {}, cache: "no-store" });
         const result = response.ok ? await response.json() as { payouts_enabled?: boolean; transfers_active?: boolean } : null;
         if (active) setPayoutReady(result?.payouts_enabled === true && result?.transfers_active === true);
       } catch { if (active) setPayoutReady(false); }
@@ -125,15 +124,14 @@ export default function DriverPage() {
       if (now - lastVehicleGpsSentAt.current < 15000) return;
       const session = await getTaxiyaSession();
       if (!session) return;
-      const accessToken = session.access_token;
-      const url = "/api/supabase";
-          if (!accessToken || !url) return;
+            const url = "/api/supabase";
+          if (!url) return;
       lastVehicleGpsSentAt.current = now;
       const locationResults = await Promise.all(vehicleIds.map(async (vehicleId) => {
         try {
           const response = await fetch("/api/supabase/rest/v1/rpc/update_my_vehicle_location", {
             method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: "Bearer " + accessToken },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ p_vehicle_id: vehicleId, p_latitude: position.coords.latitude, p_longitude: position.coords.longitude }),
           });
           if (!response.ok) return false;
@@ -160,14 +158,13 @@ export default function DriverPage() {
         if (now - lastGpsSentAt.current < 15000) return;
         const session = await getTaxiyaSession();
         if (!session) return;
-        const accessToken = session.access_token;
-        const url = "/api/supabase";
-              if (!accessToken || !url) return;
+                const url = "/api/supabase";
+              if (!url) return;
         lastGpsSentAt.current = now;
         try {
           const response = await fetch("/api/supabase/rest/v1/rpc/update_driver_trip_location", {
             method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: "Bearer " + accessToken },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               p_trip_id: activeTripId,
               p_latitude: position.coords.latitude,
@@ -213,12 +210,12 @@ export default function DriverPage() {
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
     const url = "/api/supabase";
-      if (!session.access_token || !url) { setMessage(t.error); return; }
+      if (!url) { setMessage(t.error); return; }
     setSaving(vehicle.id); setMessage("");
     try {
       const response = await fetch("/api/supabase/rest/v1/rpc/set_vehicle_availability", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ p_vehicle_id: vehicle.id, p_is_available: !vehicle.is_online }),
       });
       const result = await response.json().catch(() => null);
@@ -232,12 +229,12 @@ export default function DriverPage() {
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
     const url = "/api/supabase";
-      if (!session.access_token || !url) { setMessage(t.error); return; }
+      if (!url) { setMessage(t.error); return; }
     setSaving(trip.trip_id); setMessage("");
     try {
       const response = await fetch("/api/supabase/rest/v1/rpc/accept_trip_request", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ p_trip_id: trip.trip_id, p_vehicle_id: trip.vehicle_id }),
       });
       const result = await response.json().catch(() => null);
@@ -251,12 +248,12 @@ export default function DriverPage() {
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
     const url = "/api/supabase";
-      if (!session.access_token || !url) { setMessage(t.error); return; }
+      if (!url) { setMessage(t.error); return; }
     setSaving(trip.trip_id); setMessage("");
     try {
       const response = await fetch("/api/supabase/rest/v1/rpc/decline_trip_offer", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ p_offer_id: trip.offer_id }),
       });
       const result = response.ok ? await response.json().catch(() => false) : false;
@@ -271,7 +268,7 @@ export default function DriverPage() {
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
     const url = "/api/supabase";
-      if (!session.access_token || !url) { setMessage(t.error); return; }
+      if (!url) { setMessage(t.error); return; }
     setSaving(trip.id); setMessage("");
     try {
       const rpcName = next === "completed" ? "complete_driver_trip" : "update_driver_trip_status";
@@ -280,7 +277,7 @@ export default function DriverPage() {
         : { p_trip_id: trip.id, p_new_status: next };
       const response = await fetch("/api/supabase/rest/v1/rpc/" + rpcName, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(rpcBody),
       });
       const result = response.ok ? await response.json().catch(() => null) : null;
@@ -296,14 +293,13 @@ export default function DriverPage() {
 
   async function setupPayouts() {
     const session = await getTaxiyaSession();
-    const accessToken = session?.access_token || "";
-    if (!accessToken) { setPayoutMessage(t.login); return; }
+    if (!session) { setPayoutMessage(t.login); return; }
     setPayoutBusy(true);
     setPayoutMessage("");
     try {
       const response = await fetch("/api/stripe/connect", {
         method: "POST",
-        headers: { Authorization: "Bearer " + accessToken },
+        headers: {},
       });
       const result = await response.json() as { url?: string; error?: string };
       if (!response.ok || !result.url) throw new Error(result.error || t.payoutsError);
