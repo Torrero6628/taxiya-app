@@ -282,6 +282,24 @@ export default function Home() {
     } finally { setBusy(false); }
   }
 
+  async function confirmVtcQuote() {
+    if (!quotePreview || busy) return;
+    if (Date.now() >= quotePreview.expiresAt) {
+      setQuotePreview(null);
+      setNotice(language === "ru" ? "Расчёт устарел. Рассчитай маршрут заново." : language === "en" ? "The quote expired. Calculate the route again." : language === "fr" ? "Le devis a expiré. Recalculez l’itinéraire." : "El presupuesto ha caducado. Calcula la ruta de nuevo.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetch("/api/trips/book", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "create", quote_token: quotePreview.token }) });
+      const result = await response.json().catch(() => ({})) as { trip_id?: string; error?: string };
+      if (!response.ok || !result.trip_id) throw new Error(result.error || t.requestError);
+      setQuotePreview(null); setNotice(t.ready); setPickup(""); setDestination(""); setPickupCoordinates(null); setNearbyVehicles([]); setSpecialRequirements("");
+      router.push("/trips");
+    } catch (error) { setNotice(error instanceof Error ? error.message : t.requestError); }
+    finally { setBusy(false); }
+  }
+
   return (
     <main className="min-h-screen bg-white text-[#28191A]">
       <div aria-hidden="true" className="h-3 w-full bg-[#AA151B]"><div className="mx-auto h-full w-2/3 bg-[#F1BF00]" /></div>
