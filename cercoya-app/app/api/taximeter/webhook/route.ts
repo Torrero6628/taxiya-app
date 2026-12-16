@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-type MeterEvent = { provider: "spartan_titan" | "taxitronic" | "hale" | "other"; event_id: string; trip_id?: string; state: "stopped"; fare_cents: number; currency: "EUR"; tariff_id: string; distance_meters?: number; started_at?: string; ended_at: string; };
+type MeterEvent = { provider: "spartan_titan" | "taxitronic" | "hale" | "other"; event_id: string; trip_id?: string; state: "stopped"; fare_cents: number; currency: "EUR"; provider_tariff_code: string; tariff_id?: string; distance_meters?: number; started_at?: string; ended_at: string; };
 type Device = { id: string; provider: MeterEvent["provider"]; webhook_secret: string; active_trip_id: string | null; };
 const fail = (message: string, status: number) => NextResponse.json({ error: message }, { status });
 function isUuid(value: unknown): value is string { return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
@@ -28,11 +28,12 @@ export async function POST(request: Request) {
     if (expected.length!==supplied.length || !timingSafeEqual(expected,supplied)) return fail("Taximeter signature verification failed.", 401);
     let event: MeterEvent;
     try { event=JSON.parse(rawBody) as MeterEvent; } catch { return fail("Taximeter event is not valid JSON.",400); }
-    if (event.provider!==device.provider || typeof event.event_id!=="string" || !/^[A-Za-z0-9._:-]{3,160}$/.test(event.event_id) || (event.trip_id!==undefined && !isUuid(event.trip_id)) || event.state!=="stopped" || !Number.isSafeInteger(event.fare_cents) || event.fare_cents<1 || event.fare_cents>10000000 || event.currency!=="EUR" || (!isUuid(event.tariff_id)) || (event.distance_meters!==undefined && (!Number.isSafeInteger(event.distance_meters) || event.distance_meters<0)) || !validIsoDate(event.ended_at) || (event.started_at!==undefined && !validIsoDate(event.started_at))) return fail("Taximeter event fields are invalid or incomplete.",400);
-    const assignmentResponse = await fetch(supabaseUrl+"/rest/v1/taximeter_device_tariffs?select=tariff_id&device_id=eq."+encodeURIComponent(device.id)+"&tariff_id=eq."+encodeURIComponent(event.tariff_id),{headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey},cache:"no-store"});
-    if (!assignmentResponse.ok) return fail("Taximeter tariff assignment registry is unavailable.",502);
-    const assignments = await assignmentResponse.json() as Array<{tariff_id:string}>;
-    if (!assignments.some((row) => row.tariff_id.toLowerCase() === event.tariff_id.toLowerCase())) return fail("Taximeter event tariff is not part of this device's approved tariff package.",409);
+    if (event.provider!==device.provider || typeof event.event_id!=="string" || !/^[A-Za-z0-9._:-]{3,160}$/.test(event.event_id) || (event.trip_id!==undefined && !isUuid(event.trip_id)) || event.state!=="stopped" || !Number.isSafeInteger(event.fare_cents) || event.fare_cents<1 || event.fare_cents>10000000 || event.currency!=="EUR" || (typeof event.provider_tariff_code !== "string" || !/^[A-Za-z0-9._-]{1,32}$/.test(event.provider_tariff_code)) || (event.distance_meters!==undefined && (!Number.isSafeInteger(event.distance_meters) || event.distance_meters<0)) || !validIsoDate(event.ended_at) || (event.started_at!==undefined && !validIsoDate(event.started_at))) return fail("Taximeter event fields are invalid or incomplete.",400);
+    const codeResponse = await fetch(supabaseUrl+"/rest/v1/taximeter_device_tariff_codes?select=tariff_id,provider_tariff_code&device_id=eq."+encodeURIComponent(device.id)+"&normalized_code=eq."+encodeURIComponent(event.provider_tariff_code.toUpperCase()),{headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey},cache:"no-store"});
+    if (!codeResponse.ok) return fail("Taximeter tariff-code registry is unavailable.",502);
+    const codeRows = await codeResponse.json() as Array<{tariff_id:string;provider_tariff_code:string}>;
+    if (codeRows.length !== 1) return fail("Taximeter tariff code is not mapped to this device's approved tariff package.",409);
+    event.tariff_id = codeRows[0].tariff_id;
     if (event.trip_id && device.active_trip_id && event.trip_id!==device.active_trip_id) return fail("Taximeter event references a different active trip.",409);
     const tripId = event.trip_id || device.active_trip_id;
     if (!tripId) return fail("No active TAXIYA trip is bound to this taximeter.",409);
