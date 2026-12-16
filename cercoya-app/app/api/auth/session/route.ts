@@ -37,7 +37,7 @@ export async function GET(request: Request) {
       cache: "no-store",
     });
     if (response.ok) {
-      refreshed = await response.json() as typeof refreshed;
+      refreshed = await response.json() as RefreshedSession;
       access = refreshed?.access_token || "";
       if (access) auth = await verify(access);
     }
