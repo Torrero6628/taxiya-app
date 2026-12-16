@@ -24,6 +24,13 @@ type Vehicle = {
   extra_luggage_capacity: number | null;
   accepts_pets: boolean;
   child_seat_types: string[];
+  wheelchair_accessible: boolean;
+  wheelchair_ramp_or_lift: boolean;
+  wheelchair_securement_space: boolean;
+  foldable_wheelchair_storage: boolean;
+  child_stroller_capacity: number;
+  bicycle_capacity: number;
+  sports_equipment_capacity: number;
 };
 type Trip = {
   id: string;
@@ -33,7 +40,7 @@ type Trip = {
   status: "accepted" | "driver_arriving" | "in_progress";
   requested_at: string;
 };
-type OpenTrip = { offer_id: string; trip_id: string; vehicle_id: string; expires_at: string; service_type: "taxi" | "vtc"; pickup_address: string; destination_address: string; pickup_province: string | null; requested_at: string; passenger_count: number; suitcase_count: number; hand_luggage_count: number; extra_luggage_count: number; has_pet: boolean; child_seat_type: "none" | "infant" | "child" | "booster"; special_requirements: string | null; vehicle_category: "standard" | "estate" | "minivan" | "premium" | "wheelchair_accessible"; };
+type OpenTrip = { offer_id: string; trip_id: string; vehicle_id: string; expires_at: string; service_type: "taxi" | "vtc"; pickup_address: string; destination_address: string; pickup_province: string | null; requested_at: string; passenger_count: number; suitcase_count: number; hand_luggage_count: number; extra_luggage_count: number; has_pet: boolean; child_seat_type: "none" | "infant" | "child" | "booster"; special_requirements: string | null; requires_wheelchair_access: boolean; requires_foldable_wheelchair_storage: boolean; requires_child_stroller: boolean; requires_bicycle_transport: boolean; requires_sports_equipment_transport: boolean; vehicle_category: "standard" | "estate" | "minivan" | "premium" | "wheelchair_accessible"; };
 
 const words = {
   es: { title: "Panel del conductor", subtitle: "Gestiona tu vehículo y tus viajes.", login: "Inicia sesión para acceder al panel del conductor.", loading: "Cargando tus datos…", empty: "No hay vehículos asociados a esta cuenta. Registra tu vehículo primero.", error: "No se pudieron cargar los datos.", refresh: "Actualizar", available: "Disponible para recibir viajes", unavailable: "No disponible", pending: "Pendiente de verificación", approved: "Verificado", rejected: "Verificación rechazada", suspended: "Suspendido", enable: "Activar disponibilidad", disable: "Dejar de recibir viajes", saving: "Guardando…", saved: "Disponibilidad actualizada.", saveError: "No se pudo cambiar la disponibilidad.", permit: "Permiso", back: "Volver al inicio", taxi: "Taxi", vtc: "VTC", register: "Registrar vehículo", trips: "Viajes asignados", openRequests: "Solicitudes disponibles", noOpenRequests: "No hay solicitudes compatibles en este momento.", accept: "Aceptar pedido", decline: "Rechazar", offerExpires: "Responder antes de", accepting: "Aceptando…", acceptedRequest: "Pedido aceptado correctamente.", acceptError: "No se pudo aceptar el pedido.", declineError: "No se pudo rechazar la solicitud.", noTrips: "No tienes viajes activos.", from: "Recogida", to: "Destino", accepted: "Pedido aceptado", driver_arriving: "En camino al pasajero", in_progress: "Viaje en curso", go: "Ir al pasajero", start: "Iniciar viaje", complete: "Completar viaje", tripSaved: "Estado del viaje actualizado.", tripError: "No se pudo actualizar el viaje.", payouts: "Configurar cobros", payoutsText: "Conecta tu cuenta bancaria de forma segura para recibir tus pagos.", payoutReady: "Cuenta de cobros activa.", payoutPending: "Completa la configuración de Stripe para recibir pagos.", payoutsBusy: "Abriendo Stripe…", payoutsError: "No se pudo iniciar la configuración de cobros.", gpsActive: "GPS activo: compartiendo tu ubicación para recibir solicitudes.", gpsWaiting: "El GPS se activa al aceptar un viaje.", gpsDenied: "Permite la ubicación en el teléfono para compartir tu posición.", gpsSyncError: "No se pudo enviar la ubicación. Comprueba tu conexión y los permisos GPS.", offerPassengers: "Pasajeros", offerSuitcases: "Maletas", offerHandLuggage: "Equipaje de mano", offerExtraLuggage: "Bultos voluminosos", offerPet: "Viaja con animal", offerChildSeat: "Silla infantil", offerSpecial: "Requisitos adicionales", capacityTitle: "Capacidad y equipamiento", passengers: "Plazas para pasajeros", suitcases: "Maletas grandes", handLuggage: "Equipaje de mano", extraLuggage: "Bultos voluminosos", pets: "Acepta animales", childSeats: "Sillas infantiles disponibles", infantSeat: "Bebé", childSeat: "Niño", boosterSeat: "Elevador", saveCapacity: "Guardar capacidad", capacitySaved: "Capacidad del vehículo guardada.", capacityError: "No se pudo guardar la capacidad.", offlineToEdit: "Desconecta el vehículo para editar estos datos.", rating: "Tu valoración", reviews: "valoraciones" },
@@ -79,7 +86,7 @@ export default function DriverPage() {
           if (!url) throw new Error(t.error);
       const headers: Record<string, string> = {};
       const [vehicleResponse, tripResponse, openTripResponse, ratingResponse] = await Promise.all([
-        fetch("/api/supabase/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province,passenger_capacity,suitcase_capacity,hand_luggage_capacity,extra_luggage_capacity,accepts_pets,child_seat_types&order=created_at.desc", { headers, cache: "no-store" }),
+        fetch("/api/supabase/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province,passenger_capacity,suitcase_capacity,hand_luggage_capacity,extra_luggage_capacity,accepts_pets,child_seat_types,wheelchair_accessible,wheelchair_ramp_or_lift,wheelchair_securement_space,foldable_wheelchair_storage,child_stroller_capacity,bicycle_capacity,sports_equipment_capacity&order=created_at.desc", { headers, cache: "no-store" }),
         fetch("/api/supabase/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
         fetch("/api/supabase/rest/v1/rpc/get_my_trip_offers", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}", cache: "no-store" }),
         fetch("/api/supabase/rest/v1/trip_ratings?select=stars&driver_id=eq." + encodeURIComponent(session.user_id), { headers, cache: "no-store" }),
@@ -253,6 +260,13 @@ export default function DriverPage() {
           p_extra_luggage_capacity: vehicle.extra_luggage_capacity,
           p_accepts_pets: vehicle.accepts_pets,
           p_child_seat_types: vehicle.child_seat_types,
+          p_wheelchair_accessible: vehicle.wheelchair_accessible,
+          p_wheelchair_ramp_or_lift: vehicle.wheelchair_ramp_or_lift,
+          p_wheelchair_securement_space: vehicle.wheelchair_securement_space,
+          p_foldable_wheelchair_storage: vehicle.foldable_wheelchair_storage,
+          p_child_stroller_capacity: vehicle.child_stroller_capacity,
+          p_bicycle_capacity: vehicle.bicycle_capacity,
+          p_sports_equipment_capacity: vehicle.sports_equipment_capacity,
         }),
       });
       const result = response.ok ? await response.json().catch(() => false) : false;
@@ -452,6 +466,22 @@ export default function DriverPage() {
                     ))}
                   </div>
                 </fieldset>
+                <fieldset className="mt-4 rounded-xl border border-[#E5E5E5] p-3">
+                  <legend className="px-1 text-xs font-extrabold">{language === "ru" ? "Специальное оснащение" : language === "en" ? "Special equipment" : language === "fr" ? "Équipements spéciaux" : "Equipamiento especial"}</legend>
+                  {([
+                    ["wheelchair_accessible",language === "ru" ? "Автомобиль адаптирован для инвалидной коляски" : language === "en" ? "Wheelchair-accessible vehicle" : language === "fr" ? "Véhicule accessible en fauteuil" : "Vehículo adaptado para silla de ruedas"],
+                    ["wheelchair_ramp_or_lift",language === "ru" ? "Есть пандус или подъёмник" : language === "en" ? "Ramp or lift fitted" : language === "fr" ? "Rampe ou élévateur installé" : "Dispone de rampa o elevador"],
+                    ["wheelchair_securement_space",language === "ru" ? "Есть крепления для фиксации коляски" : language === "en" ? "Wheelchair securement points" : language === "fr" ? "Fixations pour fauteuil" : "Anclajes para silla de ruedas"],
+                    ["foldable_wheelchair_storage",language === "ru" ? "Можно разместить сложенную коляску" : language === "en" ? "Storage for folded wheelchair" : language === "fr" ? "Rangement pour fauteuil plié" : "Espacio para silla plegada"],
+                  ] as const).map(([field,label]) => <label key={field} className="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" checked={vehicle[field]} disabled={vehicle.is_online || vehicle.is_available || saving === vehicle.id} onChange={event => setVehicles(current => current.map(item => item.id === vehicle.id ? {...item,[field]:event.target.checked} : item))} className="mt-1 h-4 w-4 accent-[#AA151B]" /><span>{label}</span></label>)}
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    {([
+                      ["child_stroller_capacity",language === "ru" ? "Детские коляски" : language === "en" ? "Strollers" : language === "fr" ? "Poussettes" : "Carritos",4],
+                      ["bicycle_capacity",language === "ru" ? "Велосипеды" : language === "en" ? "Bicycles" : language === "fr" ? "Vélos" : "Bicicletas",6],
+                      ["sports_equipment_capacity",language === "ru" ? "Спорт. багаж" : language === "en" ? "Sports gear" : language === "fr" ? "Matériel sport" : "Equipo deportivo",8],
+                    ] as const).map(([field,label,max]) => <label key={field} className="text-xs font-semibold">{label}<input type="number" min={0} max={max} step={1} value={vehicle[field]} disabled={vehicle.is_online || vehicle.is_available || saving === vehicle.id} onChange={event => {const value=Number(event.target.value);setVehicles(current=>current.map(item=>item.id===vehicle.id?{...item,[field]:Number.isInteger(value)?Math.max(0,Math.min(max,value)):0}:item));}} className="mt-1 w-full rounded-lg border border-[#E5E5E5] px-2 py-2 text-sm" /></label>)}
+                  </div>
+                </fieldset>
                 <button type="button" disabled={vehicle.is_online || vehicle.is_available || saving === vehicle.id}
                   onClick={() => void saveVehicleCapacity(vehicle)}
                   className="mt-4 rounded-xl border border-[#AA151B] px-4 py-2.5 text-sm font-extrabold text-[#AA151B] disabled:opacity-40">
@@ -491,6 +521,7 @@ export default function DriverPage() {
                       <p><span className="font-semibold">{t.offerPet}:</span> {trip.has_pet ? "✓" : "—"}</p>
                       <p><span className="font-semibold">{t.offerChildSeat}:</span> {trip.child_seat_type === "none" ? "—" : trip.child_seat_type === "infant" ? t.infantSeat : trip.child_seat_type === "child" ? t.childSeat : t.boosterSeat}</p>
                     </div>
+                    {(trip.requires_wheelchair_access || trip.requires_foldable_wheelchair_storage || trip.requires_child_stroller || trip.requires_bicycle_transport || trip.requires_sports_equipment_transport) && <div className="mt-3 border-t border-[#E8D9D4] pt-3"><p className="text-xs font-extrabold uppercase text-[#AA151B]">{language === "ru" ? "Особые требования" : language === "en" ? "Special requirements" : language === "fr" ? "Besoins spécifiques" : "Necesidades especiales"}</p><ul className="mt-2 space-y-1 text-sm">{trip.requires_wheelchair_access && <li>♿ {language === "ru" ? "Доступ для пассажира на коляске" : language === "en" ? "Wheelchair-accessible passenger space" : language === "fr" ? "Accès passager en fauteuil" : "Acceso para pasajero en silla de ruedas"}</li>}{trip.requires_foldable_wheelchair_storage && <li>{language === "ru" ? "Хранение сложенной коляски" : language === "en" ? "Folded wheelchair storage" : language === "fr" ? "Rangement fauteuil plié" : "Espacio para silla plegada"}</li>}{trip.requires_child_stroller && <li>{language === "ru" ? "Детская коляска" : language === "en" ? "Child stroller" : language === "fr" ? "Poussette" : "Carrito infantil"}</li>}{trip.requires_bicycle_transport && <li>🚲 {language === "ru" ? "Велосипед" : language === "en" ? "Bicycle" : language === "fr" ? "Vélo" : "Bicicleta"}</li>}{trip.requires_sports_equipment_transport && <li>{language === "ru" ? "Спортивное снаряжение" : language === "en" ? "Sports equipment" : language === "fr" ? "Équipement sportif" : "Equipo deportivo"}</li>}</ul></div>}
                     {trip.special_requirements && <p className="mt-2 text-sm"><span className="font-semibold">{t.offerSpecial}:</span> {trip.special_requirements}</p>}
                   </div>
                   <p className="mt-4 text-xs font-semibold text-[#80551b]">{t.offerExpires} {new Date(trip.expires_at).toLocaleTimeString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES")}</p>
