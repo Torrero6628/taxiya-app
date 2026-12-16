@@ -22,9 +22,7 @@ async function adminConfig(request: Request) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const admins = (process.env.TAXIYA_ADMIN_EMAILS || "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
   if (!supabaseUrl || !anonKey || !serviceKey) return { error: "Admin service is not configured.", status: 503 as const };
-  if (admins.length === 0) return { error: "Set TAXIYA_ADMIN_EMAILS in the server environment.", status: 503 as const };
   const cookieHeader = request.headers.get("cookie") || "";
   const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
   const token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
@@ -35,10 +33,14 @@ async function adminConfig(request: Request) {
   });
   if (!response.ok) return { error: "Invalid session.", status: 401 as const };
   const user = await response.json() as User;
-  const email = user.email?.trim().toLowerCase();
-  if (!user.id || !email || !(user.email_confirmed_at || user.confirmed_at) || !admins.includes(email)) {
-    return { error: "Administrator access required.", status: 403 as const };
-  }
+  if (!user.id || !(user.email_confirmed_at || user.confirmed_at)) return { error: "Confirmed administrator session required.", status: 403 as const };
+  const profileResponse = await fetch(supabaseUrl + "/rest/v1/profiles?select=is_admin&id=eq." + encodeURIComponent(user.id) + "&limit=1", {
+    headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+    cache: "no-store",
+  });
+  if (!profileResponse.ok) return { error: "Administrator access could not be verified.", status: 503 as const };
+  const profiles = await profileResponse.json() as Array<{ is_admin?: boolean }>;
+  if (profiles[0]?.is_admin !== true) return { error: "Administrator access required.", status: 403 as const };
   return { supabaseUrl, serviceKey };
 }
 
