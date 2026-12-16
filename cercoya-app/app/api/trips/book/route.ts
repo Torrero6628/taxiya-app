@@ -27,6 +27,7 @@ type BookingInput = {
   child_seat_type?: "none" | "infant" | "child" | "booster";
   special_requirements?: string;
   airport_meet_greet?: boolean;
+  scheduled_pickup_at?: string | null;
 };
 
 type QuotePayload = {
@@ -62,6 +63,7 @@ type QuotePayload = {
   category_surcharge_cents: number;
   extras_fare_cents: number;
   extras_breakdown: Record<string, number>;
+  scheduled_pickup_at: string | null;
 };
 
 const provinces = new Set<string>(launchProvinces);
@@ -107,6 +109,14 @@ function validRideRequirements(body: BookingInput) {
 
 function rideRequirements(body: BookingInput) {
   return { vehicle_category: body.vehicle_category, passenger_count: body.passenger_count, suitcase_count: body.suitcase_count, hand_luggage_count: body.hand_luggage_count, extra_luggage_count: body.extra_luggage_count, has_pet: body.has_pet, requires_wheelchair_access: body.requires_wheelchair_access === true, requires_foldable_wheelchair_storage: body.requires_foldable_wheelchair_storage === true, requires_child_stroller: body.requires_child_stroller === true, requires_bicycle_transport: body.requires_bicycle_transport === true, requires_sports_equipment_transport: body.requires_sports_equipment_transport === true, child_seat_type: body.child_seat_type, special_requirements: body.special_requirements.trim() || null, airport_meet_greet: body.airport_meet_greet === true };
+}
+
+function validScheduledPickup(value: unknown): value is string | null | undefined {
+  if (value === undefined || value === null || value === "") return true;
+  if (typeof value !== "string") return false;
+  const time = Date.parse(value);
+  const now = Date.now();
+  return Number.isFinite(time) && time >= now + 5 * 60 * 1000 && time <= now + 90 * 24 * 60 * 60 * 1000;
 }
 
 function validCoordinates(lat: unknown, lng: unknown) {
@@ -251,7 +261,7 @@ export async function POST(request: Request) {
           typeof body.pickup_address !== "string" || !body.pickup_address.trim() || body.pickup_address.length > 300 ||
           typeof body.destination_address !== "string" || !body.destination_address.trim() || body.destination_address.length > 300 ||
           typeof body.pickup_province !== "string" || !provinces.has(body.pickup_province) ||
-          !validCoordinates(body.pickup_latitude, body.pickup_longitude) || !validRideRequirements(body)) {
+          !validCoordinates(body.pickup_latitude, body.pickup_longitude) || !validRideRequirements(body) || !validScheduledPickup(body.scheduled_pickup_at)) {
         return fail("Check the pickup, destination, province and GPS position.", 400);
       }
       const provinceCheck = await verifyPickupProvince(body.pickup_latitude!, body.pickup_longitude!, body.pickup_province);
@@ -266,6 +276,7 @@ export async function POST(request: Request) {
         pickup_province: body.pickup_province,
         pickup_latitude: body.pickup_latitude,
         pickup_longitude: body.pickup_longitude,
+        scheduled_pickup_at: body.scheduled_pickup_at ? new Date(body.scheduled_pickup_at).toISOString() : null,
         ...rideRequirements(body),
       }, true);
       if (!trip?.id) return fail("Taxi request could not be created.", 502);
@@ -280,7 +291,7 @@ export async function POST(request: Request) {
           typeof body.pickup_address !== "string" || !body.pickup_address.trim() || body.pickup_address.length > 300 ||
           typeof body.destination_address !== "string" || !body.destination_address.trim() || body.destination_address.length > 300 ||
           typeof body.pickup_province !== "string" || !provinces.has(body.pickup_province) ||
-          !validCoordinates(body.pickup_latitude, body.pickup_longitude)) {
+          !validCoordinates(body.pickup_latitude, body.pickup_longitude) || !validScheduledPickup(body.scheduled_pickup_at)) {
         return fail("Check the pickup, destination, province and GPS position.", 400);
       }
 
@@ -393,6 +404,7 @@ export async function POST(request: Request) {
         distance_meters: Math.round(distance!),
         duration_seconds: Math.round(durationSeconds),
         expires_at: Math.floor(Date.now() / 1000) + 300,
+        scheduled_pickup_at: body.scheduled_pickup_at ? new Date(body.scheduled_pickup_at).toISOString() : null,
         ...rideRequirements(body),
       };
       return NextResponse.json({
@@ -423,6 +435,7 @@ export async function POST(request: Request) {
         pickup_province: quote.pickup_province,
         pickup_latitude: quote.pickup_latitude,
         pickup_longitude: quote.pickup_longitude,
+        scheduled_pickup_at: quote.scheduled_pickup_at,
         destination_latitude: quote.destination_latitude,
         destination_longitude: quote.destination_longitude,
         quoted_fare_cents: quote.quoted_fare_cents,
