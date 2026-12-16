@@ -22,6 +22,7 @@ type BookingInput = {
   child_seat_type?: "none" | "infant" | "child" | "booster";
   special_requirements?: string;
   airport_meet_greet?: boolean;
+  scheduled_pickup_at?: string | null;
 };
 
 type QuotePayload = {
@@ -52,6 +53,7 @@ type QuotePayload = {
   category_surcharge_cents: number;
   extras_fare_cents: number;
   extras_breakdown: Record<string, number>;
+  scheduled_pickup_at: string | null;
 };
 
 const provinces = new Set<string>(launchProvinces);
@@ -97,6 +99,14 @@ function validRideRequirements(body: BookingInput) {
 
 function rideRequirements(body: BookingInput) {
   return { vehicle_category: body.vehicle_category, passenger_count: body.passenger_count, suitcase_count: body.suitcase_count, hand_luggage_count: body.hand_luggage_count, extra_luggage_count: body.extra_luggage_count, has_pet: body.has_pet, child_seat_type: body.child_seat_type, special_requirements: body.special_requirements.trim() || null, airport_meet_greet: body.airport_meet_greet === true };
+}
+
+function validScheduledPickupAt(value: unknown) {
+  if (value === null || value === undefined) return true;
+  if (typeof value !== "string") return false;
+  const timestamp = Date.parse(value);
+  const now = Date.now();
+  return Number.isFinite(timestamp) && timestamp >= now + 10 * 60 * 1000 && timestamp <= now + 90 * 24 * 60 * 60 * 1000;
 }
 
 function validCoordinates(lat: unknown, lng: unknown) {
@@ -241,7 +251,7 @@ export async function POST(request: Request) {
           typeof body.pickup_address !== "string" || !body.pickup_address.trim() || body.pickup_address.length > 300 ||
           typeof body.destination_address !== "string" || !body.destination_address.trim() || body.destination_address.length > 300 ||
           typeof body.pickup_province !== "string" || !provinces.has(body.pickup_province) ||
-          !validCoordinates(body.pickup_latitude, body.pickup_longitude) || !validRideRequirements(body)) {
+          !validCoordinates(body.pickup_latitude, body.pickup_longitude) || !validScheduledPickupAt(body.scheduled_pickup_at) || !validRideRequirements(body)) {
         return fail("Check the pickup, destination, province and GPS position.", 400);
       }
       const provinceCheck = await verifyPickupProvince(body.pickup_latitude!, body.pickup_longitude!, body.pickup_province);
@@ -255,6 +265,7 @@ export async function POST(request: Request) {
         pickup_province: body.pickup_province,
         pickup_latitude: body.pickup_latitude,
         pickup_longitude: body.pickup_longitude,
+        scheduled_pickup_at: body.scheduled_pickup_at ?? null,
         ...rideRequirements(body),
       }, true);
       if (!trip?.id) return fail("Taxi request could not be created.", 502);
@@ -269,7 +280,7 @@ export async function POST(request: Request) {
           typeof body.pickup_address !== "string" || !body.pickup_address.trim() || body.pickup_address.length > 300 ||
           typeof body.destination_address !== "string" || !body.destination_address.trim() || body.destination_address.length > 300 ||
           typeof body.pickup_province !== "string" || !provinces.has(body.pickup_province) ||
-          !validCoordinates(body.pickup_latitude, body.pickup_longitude)) {
+          !validCoordinates(body.pickup_latitude, body.pickup_longitude) || !validScheduledPickupAt(body.scheduled_pickup_at)) {
         return fail("Check the pickup, destination, province and GPS position.", 400);
       }
 
@@ -376,6 +387,7 @@ export async function POST(request: Request) {
         distance_meters: Math.round(distance!),
         duration_seconds: Math.round(durationSeconds),
         expires_at: Math.floor(Date.now() / 1000) + 300,
+        scheduled_pickup_at: body.scheduled_pickup_at ?? null,
         ...rideRequirements(body),
       };
       return NextResponse.json({
@@ -415,6 +427,7 @@ export async function POST(request: Request) {
         fare_source: "server_vtc_quote",
         vehicle_category: quote.vehicle_category, passenger_count: quote.passenger_count, suitcase_count: quote.suitcase_count, hand_luggage_count: quote.hand_luggage_count, extra_luggage_count: quote.extra_luggage_count, has_pet: quote.has_pet, child_seat_type: quote.child_seat_type,
         special_requirements: quote.special_requirements,
+        scheduled_pickup_at: quote.scheduled_pickup_at,
       }, true);
       if (!trip?.id) return fail("The VTC request could not be saved.", 502);
       return NextResponse.json({ trip_id: trip.id, created: true, amount_cents: quote.quoted_fare_cents });
