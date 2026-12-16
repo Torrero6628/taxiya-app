@@ -97,7 +97,8 @@ export async function POST(request: Request) {
 
     if (body.action !== "register" || !body.vehicle_id || !/^[0-9a-f-]{36}$/i.test(body.vehicle_id) ||
         typeof body.provider !== "string" || !PROVIDERS.has(body.provider) ||
-        typeof body.device_id !== "string" || body.device_id.trim().length < 3 || body.device_id.trim().length > 160 ||\n        typeof body.tariff_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.tariff_id)) {
+        typeof body.device_id !== "string" || body.device_id.trim().length < 3 || body.device_id.trim().length > 160 ||
+        typeof body.tariff_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.tariff_id)) {
       return fail("Choose an approved Taxi vehicle, provider and valid device identifier.", 400);
     }
 
