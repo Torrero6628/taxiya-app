@@ -408,7 +408,8 @@ export default function DriverPage() {
                     <option value="premium">{language === "ru" ? "Премиум (VTC)" : language === "en" ? "Premium (VTC)" : language === "fr" ? "Premium (VTC)" : "Premium (VTC)"}</option>
                     <option value="wheelchair_accessible">{language === "ru" ? "Для пассажира на коляске" : language === "en" ? "Wheelchair-accessible" : language === "fr" ? "Accessible en fauteuil" : "Adaptado para silla de ruedas"}</option>
                   </select>
-                </label>\n                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                </label>
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {([
                     ["passenger_capacity", t.passengers, 1, 8],
                     ["suitcase_capacity", t.suitcases, 0, 12],
@@ -482,7 +483,8 @@ export default function DriverPage() {
                   <div className="mt-4 rounded-xl bg-[#FFF9E5] p-4">
                     <p className="text-xs font-extrabold uppercase tracking-wide text-[#625B5B]">{language === "ru" ? "Параметры заказа" : language === "fr" ? "Détails de la demande" : language === "en" ? "Ride requirements" : "Detalles del servicio"}</p>
                     <div className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-                      <p><span className="font-semibold">{language === "ru" ? "Категория" : language === "en" ? "Category" : language === "fr" ? "Catégorie" : "Categoría"}:</span> {trip.vehicle_category === "standard" ? (language === "ru" ? "Обычный" : "Standard") : trip.vehicle_category === "estate" ? (language === "ru" ? "Универсал" : "Estate") : trip.vehicle_category === "minivan" ? "Minivan" : trip.vehicle_category === "premium" ? "Premium" : (language === "ru" ? "Для коляски" : "Wheelchair accessible")}</p>\n                      <p><span className="font-semibold">{t.offerPassengers}:</span> {trip.passenger_count}</p>
+                      <p><span className="font-semibold">{language === "ru" ? "Категория" : language === "en" ? "Category" : language === "fr" ? "Catégorie" : "Categoría"}:</span> {trip.vehicle_category === "standard" ? (language === "ru" ? "Обычный" : "Standard") : trip.vehicle_category === "estate" ? (language === "ru" ? "Универсал" : "Estate") : trip.vehicle_category === "minivan" ? "Minivan" : trip.vehicle_category === "premium" ? "Premium" : (language === "ru" ? "Для коляски" : "Wheelchair accessible")}</p>
+                      <p><span className="font-semibold">{t.offerPassengers}:</span> {trip.passenger_count}</p>
                       <p><span className="font-semibold">{t.offerSuitcases}:</span> {trip.suitcase_count}</p>
                       <p><span className="font-semibold">{t.offerHandLuggage}:</span> {trip.hand_luggage_count}</p>
                       <p><span className="font-semibold">{t.offerExtraLuggage}:</span> {trip.extra_luggage_count}</p>
