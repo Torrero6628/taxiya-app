@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { useState, type FormEvent } from "react";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 type Role = "passenger" | "driver";
 type Service = "taxi" | "vtc";
@@ -19,8 +19,9 @@ const words = {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [language, setLanguage] = useTaxiyaLanguage();
-  const [role, setRole] = useState<Role>("passenger");
+  const [role, setRole] = useState<Role>(searchParams.get("role") === "driver" ? "driver" : "passenger");
   const [service, setService] = useState<Service>("taxi");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
