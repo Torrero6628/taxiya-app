@@ -343,7 +343,7 @@ export default function DriverPage() {
           </div>}
           {loading && <p className="mt-8 text-sm text-[#625B5B]">{t.loading}</p>}
           {!loading && message && <p role="status" className="mt-7 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message}</p>}
-          {!loading && vehicles.length === 0 && !message && <div className="mt-7 rounded-xl bg-[#F1BF00] p-5"><p className="text-sm text-[#625B5B]">{t.empty}</p><Link href="/register" className="mt-4 inline-block text-sm font-bold text-[#AA151B] hover:underline">{t.register} →</Link></div>}
+          {!loading && vehicles.length === 0 && !message && <div className="mt-7 rounded-xl bg-[#F1BF00] p-5"><p className="text-sm text-[#625B5B]">{t.empty}</p><Link href="/register?role=driver" className="mt-4 inline-block text-sm font-bold text-[#AA151B] hover:underline">{t.register} →</Link></div>}
           {!loading && vehicles.length > 0 && <div className="mt-7 space-y-4">
             {vehicles.map((vehicle) => <article key={vehicle.id} className="rounded-2xl border border-[#E5E5E5] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
