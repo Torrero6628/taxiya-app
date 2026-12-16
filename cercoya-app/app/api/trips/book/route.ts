@@ -102,7 +102,7 @@ function validRideRequirements(body: BookingInput) {
     Number.isInteger(body.suitcase_count) && body.suitcase_count! >= 0 && body.suitcase_count! <= 12 &&
     Number.isInteger(body.hand_luggage_count) && body.hand_luggage_count! >= 0 && body.hand_luggage_count! <= 12 &&
     Number.isInteger(body.extra_luggage_count) && body.extra_luggage_count! >= 0 && body.extra_luggage_count! <= 12 &&
-    typeof body.has_pet === "boolean" && [body.requires_wheelchair_access, body.requires_foldable_wheelchair_storage, body.requires_child_stroller, body.requires_bicycle_transport, body.requires_sports_equipment_transport].every(value => typeof value === "boolean") && ["none", "infant", "child", "booster"].includes(body.child_seat_type || "") && typeof body.special_requirements === "string" && body.special_requirements.length <= 500 && (body.airport_meet_greet === undefined || typeof body.airport_meet_greet === "boolean");
+    typeof body.has_pet === "boolean" && [body.requires_wheelchair_access, body.requires_foldable_wheelchair_storage, body.requires_child_stroller, body.requires_bicycle_transport, body.requires_sports_equipment_transport].every(value => typeof value === "boolean") && (!body.requires_foldable_wheelchair_storage || body.requires_wheelchair_access || body.vehicle_category === "wheelchair_accessible") && ["none", "infant", "child", "booster"].includes(body.child_seat_type || "") && typeof body.special_requirements === "string" && body.special_requirements.length <= 500 && (body.airport_meet_greet === undefined || typeof body.airport_meet_greet === "boolean");
 }
 
 function rideRequirements(body: BookingInput) {
