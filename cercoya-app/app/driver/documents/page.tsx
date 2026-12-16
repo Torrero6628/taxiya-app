@@ -16,9 +16,9 @@ const labels = {
     file: "Archivo (PDF, JPG, PNG o WebP; máximo 10 MB)", upload: "Enviar para revisión", uploading: "Subiendo…",
     empty: "Primero registra un vehículo.", noDocs: "Todavía no has enviado documentos.",
     pending: "Pendiente de revisión", approved: "Aprobado", rejected: "Rechazado", error: "No se pudo completar la operación.",
-    success: "Documento enviado de forma segura. El vehículo permanece pendiente hasta que TAXIYA revise la documentación.",
+    success: "Documento enviado de forma segura. Las pruebas del equipamiento se revisan por separado y no habilitan el vehículo automáticamente.",
     back: "Volver al panel", note: "Los documentos se guardan en un almacenamiento privado. Solo tú y el personal autorizado pueden revisarlos.",
-    types: { driver_identity: "Documento de identidad", driving_license: "Permiso de conducir", taxi_license: "Licencia de taxi", vtc_authorization: "Autorización VTC", vehicle_registration: "Permiso de circulación", insurance: "Seguro del vehículo", itv: "ITV", other: "Otro documento" },
+    types: { driver_identity: "Documento de identidad", driving_license: "Permiso de conducir", taxi_license: "Licencia de taxi", vtc_authorization: "Autorización VTC", vehicle_registration: "Permiso de circulación", insurance: "Seguro del vehículo", itv: "ITV", vehicle_equipment_photo: "Fotos del equipamiento del vehículo", wheelchair_equipment_photo: "Fotos de rampa, elevador y anclajes para silla de ruedas", other: "Otro documento" },
   },
   ru: {
     title: "Документы водителя", subtitle: "Загрузи документы на каждый автомобиль для проверки разрешений TAXIYA.",
@@ -26,9 +26,9 @@ const labels = {
     file: "Файл (PDF, JPG, PNG или WebP; максимум 10 МБ)", upload: "Отправить на проверку", uploading: "Загружаем…",
     empty: "Сначала зарегистрируй автомобиль.", noDocs: "Ты ещё не отправлял документы.",
     pending: "Ожидает проверки", approved: "Одобрен", rejected: "Отклонён", error: "Не удалось выполнить операцию.",
-    success: "Документ безопасно отправлен. Автомобиль останется на проверке до решения TAXIYA.",
+    success: "Документ отправлен. Специальное оснащение не будет использоваться для подбора поездок до отдельного одобрения TAXIYA.",
     back: "Назад в кабинет", note: "Документы хранятся в закрытом хранилище. Доступ есть только у тебя и уполномоченных сотрудников.",
-    types: { driver_identity: "Документ личности", driving_license: "Водительское удостоверение", taxi_license: "Лицензия такси", vtc_authorization: "Разрешение VTC", vehicle_registration: "Регистрация автомобиля", insurance: "Страховка автомобиля", itv: "Техосмотр ITV", other: "Другой документ" },
+    types: { driver_identity: "Документ личности", driving_license: "Водительское удостоверение", taxi_license: "Лицензия такси", vtc_authorization: "Разрешение VTC", vehicle_registration: "Регистрация автомобиля", insurance: "Страховка автомобиля", itv: "Техосмотр ITV", vehicle_equipment_photo: "Фотографии оснащения автомобиля", wheelchair_equipment_photo: "Фото пандуса, подъёмника и креплений коляски", other: "Другой документ" },
   },
   en: {
     title: "Driver documents", subtitle: "Upload the documents for each vehicle so TAXIYA can verify its permits.",
@@ -36,9 +36,9 @@ const labels = {
     file: "File (PDF, JPG, PNG or WebP; maximum 10 MB)", upload: "Submit for review", uploading: "Uploading…",
     empty: "Register a vehicle first.", noDocs: "You have not submitted any documents yet.",
     pending: "Pending review", approved: "Approved", rejected: "Rejected", error: "The operation could not be completed.",
-    success: "Document securely submitted. The vehicle remains pending until TAXIYA reviews the documents.",
+    success: "Document securely submitted. Special equipment cannot be used for trip matching until TAXIYA approves it separately.",
     back: "Back to dashboard", note: "Documents are stored privately. Only you and authorized staff can review them.",
-    types: { driver_identity: "Identity document", driving_license: "Driving licence", taxi_license: "Taxi licence", vtc_authorization: "VTC authorization", vehicle_registration: "Vehicle registration", insurance: "Vehicle insurance", itv: "ITV inspection", other: "Other document" },
+    types: { driver_identity: "Identity document", driving_license: "Driving licence", taxi_license: "Taxi licence", vtc_authorization: "VTC authorization", vehicle_registration: "Vehicle registration", insurance: "Vehicle insurance", itv: "ITV inspection", vehicle_equipment_photo: "Vehicle equipment photos", wheelchair_equipment_photo: "Wheelchair ramp, lift and securement photos", other: "Other document" },
   },
   fr: {
     title: "Documents du chauffeur", subtitle: "Téléversez les documents de chaque véhicule afin que TAXIYA puisse vérifier ses autorisations.",
@@ -46,9 +46,9 @@ const labels = {
     file: "Fichier (PDF, JPG, PNG ou WebP ; 10 Mo maximum)", upload: "Envoyer pour vérification", uploading: "Envoi…",
     empty: "Enregistrez d’abord un véhicule.", noDocs: "Vous n’avez pas encore envoyé de documents.",
     pending: "En attente de vérification", approved: "Approuvé", rejected: "Refusé", error: "L’opération n’a pas pu être effectuée.",
-    success: "Document envoyé de manière sécurisée. Le véhicule reste en attente jusqu’à la vérification par TAXIYA.",
+    success: "Document envoyé. Les équipements spéciaux ne seront utilisés pour les trajets qu’après validation séparée par TAXIYA.",
     back: "Retour au tableau de bord", note: "Les documents sont conservés dans un espace privé. Seuls vous et le personnel autorisé pouvez les consulter.",
-    types: { driver_identity: "Pièce d’identité", driving_license: "Permis de conduire", taxi_license: "Licence de taxi", vtc_authorization: "Autorisation VTC", vehicle_registration: "Certificat d’immatriculation", insurance: "Assurance du véhicule", itv: "Contrôle technique ITV", other: "Autre document" },
+    types: { driver_identity: "Pièce d’identité", driving_license: "Permis de conduire", taxi_license: "Licence de taxi", vtc_authorization: "Autorisation VTC", vehicle_registration: "Certificat d’immatriculation", insurance: "Assurance du véhicule", itv: "Contrôle technique ITV", vehicle_equipment_photo: "Photos des équipements du véhicule", wheelchair_equipment_photo: "Photos de la rampe, du hayon et des fixations", other: "Autre document" },
   },
 } as const;
 
@@ -92,7 +92,9 @@ export default function DriverDocumentsPage() {
     "driver_identity", "driving_license",
     ...(selectedVehicle?.service_type === "taxi" ? ["taxi_license"] : []),
     ...(selectedVehicle?.service_type === "vtc" ? ["vtc_authorization"] : []),
-    "vehicle_registration", "insurance", "itv", "other",
+    "vehicle_registration", "insurance", "itv",
+    ...(selectedVehicle ? ["vehicle_equipment_photo"] : []),
+    ...(selectedVehicle ? ["wheelchair_equipment_photo"] : []), "other",
   ] as const;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
