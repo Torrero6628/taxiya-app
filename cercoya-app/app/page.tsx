@@ -133,6 +133,11 @@ export default function Home() {
   const [handLuggageCount, setHandLuggageCount] = useState(0);
   const [extraLuggageCount, setExtraLuggageCount] = useState(0);
   const [hasPet, setHasPet] = useState(false);
+  const [requiresWheelchairAccess, setRequiresWheelchairAccess] = useState(false);
+  const [requiresFoldableWheelchairStorage, setRequiresFoldableWheelchairStorage] = useState(false);
+  const [requiresChildStroller, setRequiresChildStroller] = useState(false);
+  const [requiresBicycleTransport, setRequiresBicycleTransport] = useState(false);
+  const [requiresSportsEquipmentTransport, setRequiresSportsEquipmentTransport] = useState(false);
   const [airportMeetGreet, setAirportMeetGreet] = useState(false);
   const [specialRequirements, setSpecialRequirements] = useState("");
   const [childSeatType, setChildSeatType] = useState<"none" | "infant" | "child" | "booster">("none");
@@ -433,6 +438,17 @@ export default function Home() {
                   </div>
                   <label className="mt-3 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={hasPet} onChange={e => { setHasPet(e.target.checked); setQuotePreview(null); }} className="h-4 w-4 accent-[#AA151B]" />{language === "ru" ? "Еду с животным" : language === "en" ? "Travelling with a pet" : language === "fr" ? "Voyage avec un animal" : "Viajo con mascota"}</label>
                   <label className="mt-3 flex items-start gap-2 text-sm font-semibold"><input type="checkbox" checked={airportMeetGreet} onChange={e => { setAirportMeetGreet(e.target.checked); setQuotePreview(null); }} className="mt-1 h-4 w-4 accent-[#AA151B]" /><span>{airportMeetGreetText}<span className="mt-1 block text-xs font-normal text-[#625B5B]">{language === "ru" ? "Только для подачи из аэропорта. Доплата появится после настройки тарифа." : language === "en" ? "Airport pickups only. Any surcharge will appear after tariff setup." : language === "fr" ? "Uniquement pour les départs d’aéroport. Supplément après configuration du tarif." : "Solo recogidas en aeropuerto. El suplemento aparecerá al configurar la tarifa."}</span></span></label>
+                  <fieldset className="col-span-2 mt-2 rounded-xl border border-[#E8D9D4] p-3">
+                    <legend className="px-1 text-xs font-extrabold text-[#AA151B]">{language === "ru" ? "Особые требования к автомобилю" : language === "en" ? "Special vehicle requirements" : language === "fr" ? "Besoins spécifiques du véhicule" : "Necesidades especiales del vehículo"}</legend>
+                    {([
+                      [requiresWheelchairAccess,setRequiresWheelchairAccess,language === "ru" ? "Место для пассажира в инвалидной коляске" : language === "en" ? "Wheelchair-accessible passenger space" : language === "fr" ? "Place pour passager en fauteuil roulant" : "Espacio para pasajero en silla de ruedas"],
+                      [requiresFoldableWheelchairStorage,setRequiresFoldableWheelchairStorage,language === "ru" ? "Перевозка сложенной инвалидной коляски" : language === "en" ? "Storage for a folded wheelchair" : language === "fr" ? "Rangement pour fauteuil pliant" : "Espacio para silla de ruedas plegada"],
+                      [requiresChildStroller,setRequiresChildStroller,language === "ru" ? "Детская коляска" : language === "en" ? "Child stroller" : language === "fr" ? "Poussette" : "Carrito infantil"],
+                      [requiresBicycleTransport,setRequiresBicycleTransport,language === "ru" ? "Перевозка велосипеда" : language === "en" ? "Bicycle transport" : language === "fr" ? "Transport de vélo" : "Transporte de bicicleta"],
+                      [requiresSportsEquipmentTransport,setRequiresSportsEquipmentTransport,language === "ru" ? "Спортивное снаряжение" : language === "en" ? "Sports equipment" : language === "fr" ? "Équipement sportif" : "Equipo deportivo"],
+                    ] as const).map(([checked,setter,label]) => <label key={label} className="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" checked={checked} onChange={event => { setter(event.target.checked); setQuotePreview(null); }} className="mt-1 h-4 w-4 accent-[#AA151B]" /><span>{label}</span></label>)}
+                    {requiresFoldableWheelchairStorage && !requiresWheelchairAccess && <p className="mt-2 text-xs font-semibold text-[#AA151B]">{language === "ru" ? "Для перевозки коляски укажите также пассажира в инвалидной коляске." : language === "en" ? "Select wheelchair-accessible passenger space as well." : language === "fr" ? "Sélectionnez également l’accès en fauteuil roulant." : "Seleccione también el espacio accesible para silla de ruedas."}</p>}
+                  </fieldset>
                   <label className="mt-4 block text-xs font-bold">{t.specialRequirements}
                     <textarea value={specialRequirements} maxLength={500} onChange={e => { setSpecialRequirements(e.target.value); setQuotePreview(null); }} rows={3} placeholder={t.specialRequirementsPh} className="mt-1 w-full resize-y rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm font-normal outline-none focus:border-[#AA151B]" />
                     <span className="mt-1 block text-right text-[11px] font-normal text-[#625B5B]">{specialRequirements.length}/500</span>
