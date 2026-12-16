@@ -13,6 +13,13 @@ type BookingInput = {
   pickup_longitude?: number;
   quote_token?: string;
   request_id?: string;
+  passenger_count?: number;
+  suitcase_count?: number;
+  hand_luggage_count?: number;
+  extra_luggage_count?: number;
+  has_pet?: boolean;
+  child_seat_type?: "none" | "infant" | "child" | "booster";
+  special_requirements?: string;
 };
 
 type QuotePayload = {
@@ -30,6 +37,13 @@ type QuotePayload = {
   distance_meters: number;
   duration_seconds: number;
   expires_at: number;
+  passenger_count: number;
+  suitcase_count: number;
+  hand_luggage_count: number;
+  extra_luggage_count: number;
+  has_pet: boolean;
+  child_seat_type: "none" | "infant" | "child" | "booster";
+  special_requirements: string | null;
 };
 
 const provinces = new Set<string>(launchProvinces);
@@ -65,7 +79,19 @@ function readToken(token: string, secret: string): QuotePayload | null {
   }
 }
 
-function validRideRequirements(body: BookingInput) {\n  return Number.isInteger(body.passenger_count) && body.passenger_count! >= 1 && body.passenger_count! <= 8 &&\n    Number.isInteger(body.suitcase_count) && body.suitcase_count! >= 0 && body.suitcase_count! <= 12 &&\n    Number.isInteger(body.hand_luggage_count) && body.hand_luggage_count! >= 0 && body.hand_luggage_count! <= 12 &&\n    Number.isInteger(body.extra_luggage_count) && body.extra_luggage_count! >= 0 && body.extra_luggage_count! <= 12 &&\n    typeof body.has_pet === "boolean" && ["none", "infant", "child", "booster"].includes(body.child_seat_type || "");\n}\n\nfunction rideRequirements(body: BookingInput) {\n  return { passenger_count: body.passenger_count, suitcase_count: body.suitcase_count, hand_luggage_count: body.hand_luggage_count, extra_luggage_count: body.extra_luggage_count, has_pet: body.has_pet, child_seat_type: body.child_seat_type };\n}\n\nfunction validCoordinates(lat: unknown, lng: unknown) {
+function validRideRequirements(body: BookingInput) {
+  return Number.isInteger(body.passenger_count) && body.passenger_count! >= 1 && body.passenger_count! <= 8 &&
+    Number.isInteger(body.suitcase_count) && body.suitcase_count! >= 0 && body.suitcase_count! <= 12 &&
+    Number.isInteger(body.hand_luggage_count) && body.hand_luggage_count! >= 0 && body.hand_luggage_count! <= 12 &&
+    Number.isInteger(body.extra_luggage_count) && body.extra_luggage_count! >= 0 && body.extra_luggage_count! <= 12 &&
+    typeof body.has_pet === "boolean" && ["none", "infant", "child", "booster"].includes(body.child_seat_type || "") && typeof body.special_requirements === "string" && body.special_requirements.length <= 500;
+}
+
+function rideRequirements(body: BookingInput) {
+  return { passenger_count: body.passenger_count, suitcase_count: body.suitcase_count, hand_luggage_count: body.hand_luggage_count, extra_luggage_count: body.extra_luggage_count, has_pet: body.has_pet, child_seat_type: body.child_seat_type, special_requirements: body.special_requirements.trim() || null };
+}
+
+function validCoordinates(lat: unknown, lng: unknown) {
   // Cover all Spanish territory: mainland, Balearic and Canary Islands, Ceuta and Melilla.
   // The province geocoder below performs the authoritative pickup-area check.
   return typeof lat === "number" && Number.isFinite(lat) && lat >= 27 && lat <= 44.5 &&
@@ -207,7 +233,7 @@ export async function POST(request: Request) {
           typeof body.pickup_address !== "string" || !body.pickup_address.trim() || body.pickup_address.length > 300 ||
           typeof body.destination_address !== "string" || !body.destination_address.trim() || body.destination_address.length > 300 ||
           typeof body.pickup_province !== "string" || !provinces.has(body.pickup_province) ||
-          !validCoordinates(body.pickup_latitude, body.pickup_longitude)) {
+          !validCoordinates(body.pickup_latitude, body.pickup_longitude) || !validRideRequirements(body)) {
         return fail("Check the pickup, destination, province and GPS position.", 400);
       }
       const provinceCheck = await verifyPickupProvince(body.pickup_latitude!, body.pickup_longitude!, body.pickup_province);
@@ -221,6 +247,7 @@ export async function POST(request: Request) {
         pickup_province: body.pickup_province,
         pickup_latitude: body.pickup_latitude,
         pickup_longitude: body.pickup_longitude,
+        ...rideRequirements(body),
       }, true);
       if (!trip?.id) return fail("Taxi request could not be created.", 502);
       return NextResponse.json({ trip_id: trip.id, created: true });
@@ -318,7 +345,8 @@ export async function POST(request: Request) {
         quoted_fare_cents: fare,
         distance_meters: Math.round(distance!),
         duration_seconds: Math.round(durationSeconds),
-        expires_at: Math.floor(Date.now() / 1000) + 300,\n        passenger_count: body.passenger_count!, suitcase_count: body.suitcase_count!, hand_luggage_count: body.hand_luggage_count!, extra_luggage_count: body.extra_luggage_count!, has_pet: body.has_pet!, child_seat_type: body.child_seat_type!,
+        expires_at: Math.floor(Date.now() / 1000) + 300,
+        ...rideRequirements(body),
       };
       return NextResponse.json({
         quote_token: makeToken(payload, signingSecret),
@@ -346,7 +374,9 @@ export async function POST(request: Request) {
         destination_latitude: quote.destination_latitude,
         destination_longitude: quote.destination_longitude,
         quoted_fare_cents: quote.quoted_fare_cents,
-        fare_source: "server_vtc_quote",\n        passenger_count: quote.passenger_count, suitcase_count: quote.suitcase_count, hand_luggage_count: quote.hand_luggage_count, extra_luggage_count: quote.extra_luggage_count, has_pet: quote.has_pet, child_seat_type: quote.child_seat_type,
+        fare_source: "server_vtc_quote",
+        passenger_count: quote.passenger_count, suitcase_count: quote.suitcase_count, hand_luggage_count: quote.hand_luggage_count, extra_luggage_count: quote.extra_luggage_count, has_pet: quote.has_pet, child_seat_type: quote.child_seat_type,
+        special_requirements: quote.special_requirements,
       }, true);
       if (!trip?.id) return fail("The VTC request could not be saved.", 502);
       return NextResponse.json({ trip_id: trip.id, created: true, amount_cents: quote.quoted_fare_cents });
