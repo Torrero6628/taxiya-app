@@ -128,7 +128,8 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [quotePreview, setQuotePreview] = useState<VtcQuotePreview | null>(null);
   const t = copy[language];
-  const airportMeetGreetText = language === "ru" ? "Встреча в аэропорту с табличкой" : language === "en" ? "Airport meet and greet with name sign" : language === "fr" ? "Accueil à l’aéroport avec pancarte nominative" : "Recepción en aeropuerto con cartel con el nombre";\n  const bookingSpecialRequirements = [specialRequirements.trim(), airportMeetGreet ? airportMeetGreetText : ""].filter(Boolean).join("; ");
+  const airportMeetGreetText = language === "ru" ? "Встреча в аэропорту с табличкой" : language === "en" ? "Airport meet and greet with name sign" : language === "fr" ? "Accueil à l’aéroport avec pancarte nominative" : "Recepción en aeropuerto con cartel con el nombre";
+  const bookingSpecialRequirements = [specialRequirements.trim(), airportMeetGreet ? airportMeetGreetText : ""].filter(Boolean).join("; ");
 
   useEffect(() => {
     if (!pickupCoordinates || !pickupProvince) return;
