@@ -42,7 +42,12 @@ function config() {
 async function authenticate(request: Request, cfg: NonNullable<ReturnType<typeof config>>) {
   const cookieHeader = request.headers.get("cookie") || "";
   const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
-  const token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  let token = "";
+  try {
+    token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  } catch {
+    return null;
+  }
   if (!token) return null;
   const response = await fetch(cfg.supabaseUrl + "/auth/v1/user", {
     headers: { apikey: cfg.anonKey, Authorization: "Bearer " + token },
