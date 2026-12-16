@@ -7,6 +7,7 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 type Vehicle = { id: string; service_type: string; make: string; model: string; plate_number: string; service_province: string; service_autonomous_community?: string | null; service_area?: string | null; verification_status: string };
 type Tariff = { id: string; jurisdiction_type: string; jurisdiction_name: string; province: string; tariff_code: string; tariff_name: string; effective_from: string; effective_to: string | null; status: string; coverage_municipalities?: string[] };
 type Device = { id: string; vehicle_id: string; provider: string; device_id: string; tariff_ids: string[]; is_active: boolean; active_trip_id: string | null; created_at: string };
+type Device = { id: string; vehicle_id: string; provider: string; device_id: string; tariff_ids: string[]; is_active: boolean; active_trip_id: string | null; created_at: string };
 function tariffMatchesVehicle(tariff: Tariff, vehicle: Vehicle | undefined) {
   if (!vehicle || tariff.province.trim().toLocaleLowerCase("es") !== (vehicle.service_province || "").trim().toLocaleLowerCase("es")) return false;
   const same = (a: string | null | undefined, b: string | null | undefined) => (a || "").trim().toLocaleLowerCase("es") === (b || "").trim().toLocaleLowerCase("es");
