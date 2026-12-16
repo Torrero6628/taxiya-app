@@ -270,21 +270,24 @@ export async function POST(request: Request) {
       const mapsKey = process.env.GOOGLE_MAPS_SERVER_API_KEY;
       if (!mapsKey) return fail("VTC route calculation is not configured yet.", 503);
 
-      let tariffs: Record<string, {
-        base_fare_cents: number;
-        per_km_cents: number;
-        per_minute_cents: number;
-        minimum_fare_cents: number;
+      const tariffResponse = await fetch(
+        supabaseUrl + "/rest/v1/ride_tariff_settings?select=base_fare_cents,per_km_cents,per_minute_cents,minimum_fare_cents,category_multipliers,extra_fees_cents,is_active&province=eq." + encodeURIComponent(body.pickup_province!),
+        { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }, cache: "no-store" },
+      );
+      if (!tariffResponse.ok) return fail("Provincial VTC tariff settings could not be loaded.", 503);
+      const tariffRows = await tariffResponse.json() as Array<{
+        is_active: boolean;
+        base_fare_cents: number | null;
+        per_km_cents: number | null;
+        per_minute_cents: number | null;
+        minimum_fare_cents: number | null;
+        category_multipliers: Record<string, number>;
+        extra_fees_cents: Record<string, number>;
       }>;
-      try {
-        tariffs = JSON.parse(process.env.VTC_TARIFFS_JSON || "{}");
-      } catch {
-        return fail("VTC tariffs are not configured correctly.", 503);
-      }
-      const tariff = tariffs[body.pickup_province];
-      if (!tariff || ![tariff.base_fare_cents, tariff.per_km_cents, tariff.per_minute_cents, tariff.minimum_fare_cents].every(
-        (value) => Number.isInteger(value) && value >= 0,
-      ) || tariff.minimum_fare_cents < 1) {
+      const tariff = tariffRows[0];
+      if (!tariff?.is_active || ![tariff.base_fare_cents, tariff.per_km_cents, tariff.per_minute_cents, tariff.minimum_fare_cents].every(
+        (value) => Number.isInteger(value) && value! >= 0,
+      ) || tariff.minimum_fare_cents! < 1) {
         return fail("There is no approved VTC tariff configured for this province yet.", 503);
       }
 
@@ -324,25 +327,20 @@ export async function POST(request: Request) {
           !destinationPoint || !validCoordinates(destinationPoint.latitude, destinationPoint.longitude)) {
         return fail("A valid driving route was not found.", 422);
       }
-      let categoryMultipliers: Record<string, number> = {};
-      try {
-        categoryMultipliers = JSON.parse(process.env.VTC_CATEGORY_MULTIPLIERS_JSON || "{}");
-      } catch {
-        return fail("VTC category tariffs are not configured correctly.", 503);
-      }
-      const categoryMultiplier = body.vehicle_category === "standard" ? categoryMultipliers.standard ?? 1 : categoryMultipliers[body.vehicle_category || "standard"];
+      const categoryMultipliers = tariff.category_multipliers || {};
+      const categoryMultiplier = categoryMultipliers[body.vehicle_category || "standard"];
       if (typeof categoryMultiplier !== "number" || !Number.isFinite(categoryMultiplier) || categoryMultiplier < 1 || categoryMultiplier > 5) {
         return fail("The selected VTC category tariff is not configured yet.", 503);
       }
       const distanceKm = distance! / 1000;
       const durationMinutes = durationSeconds / 60;
       const calculated = Math.ceil(
-        tariff.base_fare_cents +
-        distanceKm * tariff.per_km_cents +
-        durationMinutes * tariff.per_minute_cents,
+        tariff.base_fare_cents! +
+        distanceKm * tariff.per_km_cents! +
+        durationMinutes * tariff.per_minute_cents!,
       );
-      const baseFare = Math.max(tariff.minimum_fare_cents, calculated);
-      const fare = Math.max(tariff.minimum_fare_cents, Math.ceil(calculated * categoryMultiplier));
+      const baseFare = Math.max(tariff.minimum_fare_cents!, calculated);
+      const fare = Math.max(tariff.minimum_fare_cents!, Math.ceil(calculated * categoryMultiplier));
       if (!Number.isSafeInteger(fare) || fare > 10000000) return fail("The calculated fare is outside the permitted range.", 422);
 
       const payload: QuotePayload = {
