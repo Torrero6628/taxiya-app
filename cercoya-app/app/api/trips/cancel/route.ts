@@ -93,6 +93,30 @@ export async function POST(request: Request) {
       body: JSON.stringify({ cancellation_fee_status: "paid", stripe_cancellation_payment_intent_id: intent.id }), cache: "no-store",
     });
     if (!saved.ok) return fail("Fee charged, but confirmation is delayed. Contact support with trip reference " + body.trip_id + ".", 502);
+    const savedRows = await saved.json().catch(() => []) as Array<{ id?: string; cancellation_fee_status?: string; stripe_cancellation_payment_intent_id?: string | null }>;
+    const persisted = savedRows.some((row) =>
+      row.id === body.trip_id &&
+      row.cancellation_fee_status === "paid" &&
+      row.stripe_cancellation_payment_intent_id === intent.id
+    );
+    if (!persisted) {
+      const confirmed = await fetch(
+        supabaseUrl + "/rest/v1/trips?select=id,cancellation_fee_status,stripe_cancellation_payment_intent_id&id=eq." +
+          encodeURIComponent(body.trip_id) + "&passenger_id=eq." + encodeURIComponent(user.id),
+        { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }, cache: "no-store" },
+      );
+      const rows = confirmed.ok ? await confirmed.json().catch(() => []) as Array<{
+        id?: string; cancellation_fee_status?: string; stripe_cancellation_payment_intent_id?: string | null;
+      }> : [];
+      const alreadyPersisted = rows.some((row) =>
+        row.id === body.trip_id &&
+        row.cancellation_fee_status === "paid" &&
+        row.stripe_cancellation_payment_intent_id === intent.id
+      );
+      if (!alreadyPersisted) {
+        return fail("Fee was charged by Stripe, but its payment record could not be confirmed. Contact support with trip reference " + body.trip_id + ".", 502);
+      }
+    }
     return NextResponse.json({ cancelled: true, fee_charged: true, fee_cents: 500 });
   } catch {
     return fail("Could not process trip cancellation.", 500);
