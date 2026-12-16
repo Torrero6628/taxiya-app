@@ -86,11 +86,11 @@ function validRideRequirements(body: BookingInput) {
     Number.isInteger(body.suitcase_count) && body.suitcase_count! >= 0 && body.suitcase_count! <= 12 &&
     Number.isInteger(body.hand_luggage_count) && body.hand_luggage_count! >= 0 && body.hand_luggage_count! <= 12 &&
     Number.isInteger(body.extra_luggage_count) && body.extra_luggage_count! >= 0 && body.extra_luggage_count! <= 12 &&
-    typeof body.has_pet === "boolean" && ["none", "infant", "child", "booster"].includes(body.child_seat_type || "") && typeof body.special_requirements === "string" && body.special_requirements.length <= 500;
+    typeof body.has_pet === "boolean" && ["none", "infant", "child", "booster"].includes(body.child_seat_type || "") && typeof body.special_requirements === "string" && body.special_requirements.length <= 500 && (body.airport_meet_greet === undefined || typeof body.airport_meet_greet === "boolean");
 }
 
 function rideRequirements(body: BookingInput) {
-  return { vehicle_category: body.vehicle_category, passenger_count: body.passenger_count, suitcase_count: body.suitcase_count, hand_luggage_count: body.hand_luggage_count, extra_luggage_count: body.extra_luggage_count, has_pet: body.has_pet, child_seat_type: body.child_seat_type, special_requirements: body.special_requirements.trim() || null };
+  return { vehicle_category: body.vehicle_category, passenger_count: body.passenger_count, suitcase_count: body.suitcase_count, hand_luggage_count: body.hand_luggage_count, extra_luggage_count: body.extra_luggage_count, has_pet: body.has_pet, child_seat_type: body.child_seat_type, special_requirements: body.special_requirements.trim() || null, airport_meet_greet: body.airport_meet_greet === true };
 }
 
 function validCoordinates(lat: unknown, lng: unknown) {
@@ -340,7 +340,19 @@ export async function POST(request: Request) {
         durationMinutes * tariff.per_minute_cents!,
       );
       const baseFare = Math.max(tariff.minimum_fare_cents!, calculated);
-      const fare = Math.max(tariff.minimum_fare_cents!, Math.ceil(calculated * categoryMultiplier));
+      const categoryFare = Math.max(tariff.minimum_fare_cents!, Math.ceil(calculated * categoryMultiplier));
+      const categorySurcharge = categoryFare - baseFare;
+      const configuredFees = tariff.extra_fees_cents || {};
+      const extrasBreakdown: Record<string, number> = {};
+      if (body.has_pet && configuredFees.pet) extrasBreakdown.pet = configuredFees.pet;
+      if (body.child_seat_type !== "none") {
+        const seatKey = body.child_seat_type === "infant" ? "child_seat_infant" : body.child_seat_type === "child" ? "child_seat_child" : "child_seat_booster";
+        if (configuredFees[seatKey]) extrasBreakdown[seatKey] = configuredFees[seatKey];
+      }
+      if ((body.extra_luggage_count || 0) > 0 && configuredFees.oversized_luggage) extrasBreakdown.oversized_luggage = configuredFees.oversized_luggage * (body.extra_luggage_count || 0);
+      if (body.airport_meet_greet && configuredFees.airport_meet_greet) extrasBreakdown.airport_meet_greet = configuredFees.airport_meet_greet;
+      const extrasFare = Object.values(extrasBreakdown).reduce((sum, value) => sum + value, 0);
+      const fare = categoryFare + extrasFare;
       if (!Number.isSafeInteger(fare) || fare > 10000000) return fail("The calculated fare is outside the permitted range.", 422);
 
       const payload: QuotePayload = {
@@ -364,7 +376,7 @@ export async function POST(request: Request) {
         quote_token: makeToken(payload, signingSecret),
         amount_cents: fare,
         base_amount_cents: baseFare,
-        category_surcharge_cents: fare - baseFare,
+        category_surcharge_cents: categorySurcharge,\n        extras_fare_cents: extrasFare,\n        extras_breakdown: extrasBreakdown,
         currency: "EUR",
         distance_meters: payload.distance_meters,
         duration_seconds: payload.duration_seconds,
