@@ -1,4 +1,4 @@
-export const PLATFORM_COMMISSION_BPS = 1000;
+export const PLATFORM_COMMISSION_BPS = 500;
 
 export const PUBLIC_MAP_SERVICE_TYPES = ["taxi"] as const;
 
