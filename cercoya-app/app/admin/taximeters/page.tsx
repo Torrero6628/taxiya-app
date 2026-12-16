@@ -4,13 +4,16 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 
-type Vehicle = { id: string; service_type: string; make: string; model: string; plate_number: string; service_province: string; verification_status: string };
-type Device = { id: string; vehicle_id: string; provider: string; device_id: string; is_active: boolean; active_trip_id: string | null; created_at: string };
+type Vehicle = { id: string; service_type: string; make: string; model: string; plate_number: string; service_province: string; service_autonomous_community?: string | null; service_area?: string | null; verification_status: string };
+type Tariff = { id: string; jurisdiction_type: string; jurisdiction_name: string; province: string; tariff_code: string; tariff_name: string; effective_from: string; effective_to: string | null; status: string };
+type Device = { id: string; vehicle_id: string; provider: string; device_id: string; tariff_id: string | null; is_active: boolean; active_trip_id: string | null; created_at: string };
 
 export default function AdminTaximetersPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [devices, setDevices] = useState<Device[]>([]);
+  const [tariffs, setTariffs] = useState<Tariff[]>([]);
   const [vehicleId, setVehicleId] = useState("");
+  const [tariffId, setTariffId] = useState("");
   const [provider, setProvider] = useState("other");
   const [deviceId, setDeviceId] = useState("");
   const [secret, setSecret] = useState("");
@@ -23,11 +26,13 @@ export default function AdminTaximetersPage() {
     if (!session) { setMessage("Inicia sesión con la cuenta administradora."); setLoading(false); return; }
     try {
       const response = await fetch("/api/admin/taximeter-devices", { headers: {}, cache: "no-store" });
-      const result = await response.json() as { vehicles?: Vehicle[]; devices?: Device[]; error?: string };
+      const result = await response.json() as { vehicles?: Vehicle[]; devices?: Device[]; tariffs?: Tariff[]; error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudieron cargar los taxímetros.");
       const nextVehicles = result.vehicles || [];
       setVehicles(nextVehicles);
       setDevices(result.devices || []);
+      setTariffs(result.tariffs || []);
+      setTariffId((current) => current || result.tariffs?.[0]?.id || "");
       setVehicleId((current) => current || nextVehicles[0]?.id || "");
       setMessage("");
     } catch (error) {
@@ -53,7 +58,7 @@ export default function AdminTaximetersPage() {
       const response = await fetch("/api/admin/taximeter-devices", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "register", vehicle_id: vehicleId, provider, device_id: deviceId.trim() }),
+        body: JSON.stringify({ action: "register", vehicle_id: vehicleId, provider, device_id: deviceId.trim(), tariff_id: tariffId }),
       });
       const result = await response.json() as { webhook_secret?: string; error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudo registrar el taxímetro.");
@@ -129,10 +134,16 @@ export default function AdminTaximetersPage() {
               <option value="other">Otro gateway compatible</option>
             </select>
           </label>
+          <label className="text-sm font-bold md:col-span-2">Tarifa oficial vigente asignada al dispositivo
+            <select value={tariffId} onChange={(event) => setTariffId(event.target.value)} required className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3">
+              {tariffs.map((tariff) => <option key={tariff.id} value={tariff.id}>{tariff.province} · {tariff.jurisdiction_name} · {tariff.tariff_code} · {tariff.tariff_name}</option>)}
+            </select>
+            <span className="mt-1 block text-xs font-normal text-[#64766f]">Solo aparecen tarifas activas; el servidor vuelve a comprobar territorio y fechas.</span>
+          </label>
           <label className="text-sm font-bold md:col-span-2">Identificador único del dispositivo
             <input value={deviceId} onChange={(event) => setDeviceId(event.target.value)} minLength={3} maxLength={160} required className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3" placeholder="ID del fabricante o del gateway" />
           </label>
-          <button type="submit" disabled={busy || vehicles.length === 0} className="rounded-xl bg-[#AA151B] px-5 py-3 font-extrabold text-white disabled:opacity-50 md:col-span-2">{busy ? "Guardando…" : "Registrar dispositivo y generar secreto"}</button>
+          <button type="submit" disabled={busy || vehicles.length === 0 || tariffs.length === 0 || !tariffId} className="rounded-xl bg-[#AA151B] px-5 py-3 font-extrabold text-white disabled:opacity-50 md:col-span-2">{busy ? "Guardando…" : "Registrar dispositivo con tarifa y generar secreto"}</button>
         </form>
         <div className="mt-8 rounded-2xl bg-[#FFFCF5] p-5">
           <h2 className="font-extrabold">Contrato de webhook TAXIYA</h2>
@@ -148,7 +159,7 @@ export default function AdminTaximetersPage() {
                 <div>
                   <p className="text-sm font-bold">{device.provider.toUpperCase()} · {device.device_id}</p>
                   <p className="mt-1 text-xs text-[#64766f]">{vehicle ? vehicle.make + " " + vehicle.model + " · " + vehicle.plate_number : "Vehículo " + device.vehicle_id}</p>
-                  <p className="mt-1 text-xs text-[#64766f]">{device.is_active ? "Activo" : "Desactivado"}{device.active_trip_id ? " · En viaje activo" : ""}</p>
+                  <p className="mt-1 text-xs text-[#64766f]">{device.is_active ? "Activo" : "Desactivado"}{device.tariff_id ? " · Tarifa asignada" : " · Sin tarifa"}{device.active_trip_id ? " · En viaje activo" : ""}</p>
                 </div>
                 {device.is_active && <button type="button" disabled={busy || Boolean(device.active_trip_id)} onClick={() => void disable(device.id)} className="rounded-lg border border-[#AA151B] px-3 py-2 text-xs font-bold text-[#AA151B] disabled:opacity-40">Desactivar</button>}
               </article>;
