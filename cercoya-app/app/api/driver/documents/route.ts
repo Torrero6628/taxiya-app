@@ -136,6 +136,7 @@ export async function POST(request: Request) {
     if (!["fixed", "indefinite"].includes(validityType) ||
         (validityType === "indefinite" && !permitType) ||
         (expiryRequired && !expiresOn) ||
+        (permitType && !issuedOn) ||
         !validDate(issuedOn) || !validDate(expiresOn) ||
         (issuedOn && expiresOn && expiresOn < issuedOn) ||
         (validityType === "indefinite" && expiresOn)) {
