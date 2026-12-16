@@ -22,7 +22,7 @@ export default function AdminTaximetersPage() {
     const session = await getTaxiyaSession();
     if (!session) { setMessage("Inicia sesión con la cuenta administradora."); setLoading(false); return; }
     try {
-      const response = await fetch("/api/admin/taximeter-devices", { headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store" });
+      const response = await fetch("/api/admin/taximeter-devices", { headers: {}, cache: "no-store" });
       const result = await response.json() as { vehicles?: Vehicle[]; devices?: Device[]; error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudieron cargar los taxímetros.");
       const nextVehicles = result.vehicles || [];
@@ -52,7 +52,7 @@ export default function AdminTaximetersPage() {
     try {
       const response = await fetch("/api/admin/taximeter-devices", {
         method: "POST",
-        headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "register", vehicle_id: vehicleId, provider, device_id: deviceId.trim() }),
       });
       const result = await response.json() as { webhook_secret?: string; error?: string };
@@ -76,7 +76,7 @@ export default function AdminTaximetersPage() {
     try {
       const response = await fetch("/api/admin/taximeter-devices", {
         method: "POST",
-        headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "disable", device_id: id }),
       });
       const result = await response.json() as { error?: string };
