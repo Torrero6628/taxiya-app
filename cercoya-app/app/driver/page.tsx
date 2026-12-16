@@ -246,6 +246,7 @@ export default function DriverPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           p_vehicle_id: vehicle.id,
+          p_vehicle_category: vehicle.vehicle_category,
           p_passenger_capacity: vehicle.passenger_capacity,
           p_suitcase_capacity: vehicle.suitcase_capacity,
           p_hand_luggage_capacity: vehicle.hand_luggage_capacity,
