@@ -99,9 +99,18 @@ export async function POST(request: Request) {
       cache: "no-store",
     });
     const account = await accountResponse.json() as {
-      payouts_enabled?: boolean; capabilities?: { transfers?: string }; error?: { message?: string };
+      payouts_enabled?: boolean;
+      capabilities?: { transfers?: string };
+      metadata?: { taxiya_user_id?: string };
+      error?: { message?: string };
     };
-    if (!accountResponse.ok || !account.payouts_enabled || account.capabilities?.transfers !== "active") {
+    if (!accountResponse.ok) {
+      return jsonError("Could not verify the driver's Stripe payout account.", 502);
+    }
+    if (account.metadata?.taxiya_user_id !== trip.assigned_driver_id) {
+      return jsonError("The Stripe payout account does not belong to the assigned driver. Contact TAXIYA support.", 409);
+    }
+    if (!account.payouts_enabled || account.capabilities?.transfers !== "active") {
       return jsonError("The driver's Stripe payout account is not ready to receive this payment.", 409);
     }
 
