@@ -77,7 +77,7 @@ begin
     raise exception 'Unsupported trip service type';
   end if;
   if fare_cents > 5000000 then raise exception 'Fare exceeds the permitted maximum'; end if;
-  fee_cents := round(fare_cents::numeric * 500 / 5000)::integer;
+  fee_cents := round(fare_cents::numeric * 500 / 10000)::integer;
   payout_cents := fare_cents - fee_cents;
   update public.trips
      set status = 'completed', final_fare_cents = fare_cents,
