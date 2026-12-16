@@ -265,6 +265,13 @@ export default function Home() {
             pickup_province: pickupProvince,
             pickup_latitude: pickupCoordinates.latitude,
             pickup_longitude: pickupCoordinates.longitude,
+            passenger_count: passengerCount,
+            suitcase_count: suitcaseCount,
+            hand_luggage_count: handLuggageCount,
+            extra_luggage_count: extraLuggageCount,
+            has_pet: hasPet,
+            child_seat_type: childSeatType,
+            special_requirements: specialRequirements.trim(),
           }),
         });
       }
@@ -276,7 +283,7 @@ export default function Home() {
       if (!created.trip_id) throw new Error(t.requestError);
       sessionStorage.removeItem("taxiya_taxi_request_id");
       setNotice(t.ready);
-      setPickup(""); setDestination(""); setPickupCoordinates(null); setNearbyVehicles([]);
+      setPickup(""); setDestination(""); setPickupCoordinates(null); setNearbyVehicles([]); setSpecialRequirements("");
       router.push("/trips");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : t.requestError);
