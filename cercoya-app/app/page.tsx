@@ -34,6 +34,7 @@ const copy = {
     stepsTitle: ["Indica tu destino", "Encuentra tu vehículo", "Disfruta del viaje"],
     stepsText: ["Dinos dónde estás y a dónde quieres ir.", "Conectaremos tu solicitud con las opciones disponibles.", "Viaja con conductores y vehículos verificados."],
     footer: "Movilidad conectada en 50 provincias + Ceuta y Melilla.", footerTag: "Taxi y VTC · Verificación de conductores", rights: "Todos los derechos reservados.",
+    specialRequirements: "Otros detalles importantes", specialRequirementsPh: "Carrito de bebé, silla de ruedas, bicicleta, esquís, tabla de surf u otra necesidad…",
     noticeDriver: "Ya puedes crear tu cuenta de conductor y registrar tu vehículo aquí.",
   },
   en: {
@@ -54,6 +55,7 @@ const copy = {
     stepsTitle: ["Enter your destination", "Find your vehicle", "Enjoy the ride"],
     stepsText: ["Tell us where you are and where you want to go.", "We'll match your request with available options.", "Travel with verified drivers and vehicles."],
     footer: "Connected mobility across 50 provinces + Ceuta and Melilla.", footerTag: "Taxi & VTC · Driver verification", rights: "All rights reserved.",
+    specialRequirements: "Other important details", specialRequirementsPh: "Baby stroller, wheelchair, bicycle, skis, surfboard or another requirement…",
     noticeDriver: "You can create your driver account and register your vehicle here now.",
   },
   ru: {
@@ -74,6 +76,7 @@ const copy = {
     stepsTitle: ["Укажи маршрут", "Найди автомобиль", "Наслаждайся поездкой"],
     stepsText: ["Укажи, где находишься и куда нужно приехать.", "Мы подберём доступные варианты.", "Поездка с проверенными водителями и автомобилями."],
     footer: "Поездки по всей Испании: 50 провинций, Сеута и Мелилья.", footerTag: "Taxi и VTC · Проверка водителей", rights: "Все права защищены.",
+    specialRequirements: "Другие важные детали", specialRequirementsPh: "Детская коляска, инвалидная коляска, велосипед, лыжи, доска для сёрфинга или другое…",
     noticeDriver: "Уже можно создать аккаунт водителя и зарегистрировать автомобиль здесь.",
   },
   fr: {
@@ -94,6 +97,7 @@ const copy = {
     stepsTitle: ["Indiquez votre destination", "Trouvez votre véhicule", "Profitez du trajet"],
     stepsText: ["Dites-nous où vous êtes et où vous souhaitez aller.", "Nous associerons votre demande aux véhicules disponibles.", "Voyagez avec des chauffeurs et des véhicules vérifiés."],
     footer: "Mobilité connectée dans 50 provinces + Ceuta et Melilla.", footerTag: "Taxi et VTC · Vérification des chauffeurs", rights: "Tous droits réservés.",
+    specialRequirements: "Autres détails importants", specialRequirementsPh: "Poussette, fauteuil roulant, vélo, skis, planche de surf ou autre besoin…",
     noticeDriver: "Vous pouvez dès maintenant créer votre compte chauffeur et enregistrer votre véhicule ici.",
   },
 } as const;
@@ -111,6 +115,7 @@ export default function Home() {
   const [handLuggageCount, setHandLuggageCount] = useState(0);
   const [extraLuggageCount, setExtraLuggageCount] = useState(0);
   const [hasPet, setHasPet] = useState(false);
+  const [specialRequirements, setSpecialRequirements] = useState("");
   const [childSeatType, setChildSeatType] = useState<"none" | "infant" | "child" | "booster">("none");
   const [pickupCoordinates, setPickupCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [nearbyVehicles, setNearbyVehicles] = useState<NearbyVehicleMarker[]>([]);
@@ -217,6 +222,7 @@ export default function Home() {
             extra_luggage_count: extraLuggageCount,
             has_pet: hasPet,
             child_seat_type: childSeatType,
+            special_requirements: specialRequirements.trim(),
           }),
         });
         const quote = await quoteResponse.json().catch(() => ({})) as {
@@ -368,6 +374,10 @@ export default function Home() {
                     </label>
                   </div>
                   <label className="mt-3 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={hasPet} onChange={e => setHasPet(e.target.checked)} className="h-4 w-4 accent-[#AA151B]" />{language === "ru" ? "Еду с животным" : language === "en" ? "Travelling with a pet" : language === "fr" ? "Voyage avec un animal" : "Viajo con mascota"}</label>
+                  <label className="mt-4 block text-xs font-bold">{t.specialRequirements}
+                    <textarea value={specialRequirements} maxLength={500} onChange={e => setSpecialRequirements(e.target.value)} rows={3} placeholder={t.specialRequirementsPh} className="mt-1 w-full resize-y rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm font-normal outline-none focus:border-[#AA151B]" />
+                    <span className="mt-1 block text-right text-[11px] font-normal text-[#625B5B]">{specialRequirements.length}/500</span>
+                  </label>
                   <p className="mt-2 text-xs leading-5 text-[#625B5B]">{language === "ru" ? "Эти данные нужны, чтобы подобрать автомобиль по вместимости и оснащению. Доплаты будут показаны отдельно после настройки тарифов." : language === "en" ? "These details help match vehicle capacity and equipment. Any surcharges will be shown separately once tariffs are configured." : language === "fr" ? "Ces informations servent à choisir un véhicule adapté. Les suppléments seront affichés séparément après configuration des tarifs." : "Estos datos permiten elegir un vehículo adecuado. Los suplementos se mostrarán por separado cuando se configuren las tarifas."}</p>
                 </section>
                 <button type="submit" disabled={busy} className="mt-5 w-full rounded-xl bg-[#AA151B] px-5 py-4 font-extrabold text-white shadow-lg shadow-red-900/20 transition hover:-translate-y-0.5 hover:bg-[#870F16] disabled:cursor-wait disabled:opacity-60">{busy ? t.sending : t.search} <span aria-hidden="true">→</span></button>
