@@ -33,7 +33,7 @@ export default function AdminSafetyPage(){
       if(!profile.ok)throw new Error(t.error);
       const profileRows=await profile.json() as Array<{is_admin:boolean}>;
       if(profileRows[0]?.is_admin!==true){setDenied(true);return;}
-      const response=await fetch("/api/supabase/rest/v1/trip_safety_reports?"+new URLSearchParams({select:"id,trip_id,reporter_id,incident_type,severity,description,incident_at,latitude,longitude,immediate_danger,status,admin_notes,created_at,resolved_at",order:"created_at.desc",limit:"100"}),{cache:"no-store"});
+      const response=await fetch("/api/supabase/rest/v1/trip_safety_reports?"+new URLSearchParams({select:"id,trip_id,reporter_id,incident_type,severity,description,incident_at,latitude,longitude,immediate_danger,status,created_at,resolved_at",order:"created_at.desc",limit:"100"}),{cache:"no-store"});
       if(!response.ok)throw new Error(t.error);
       const rows=await response.json() as Report[];
       setReports(rows);
