@@ -92,7 +92,7 @@ export async function GET(request: Request) {
     if (profiles[0]?.role !== "driver") return fail("Driver account required.", 403);
 
     const [vehiclesResponse, documentsResponse] = await Promise.all([
-      fetch(cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,verification_status&driver_id=eq." + encodeURIComponent(user.id) + "&order=created_at.desc", {
+      fetch(cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,verification_status,wheelchair_accessible,wheelchair_ramp_or_lift,wheelchair_securement_space,foldable_wheelchair_storage,child_stroller_capacity,bicycle_capacity,sports_equipment_capacity&driver_id=eq." + encodeURIComponent(user.id) + "&order=created_at.desc", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
       fetch(cfg.supabaseUrl + "/rest/v1/documents?select=id,vehicle_id,document_type,review_status,review_notes,reviewed_at,created_at&owner_id=eq." + encodeURIComponent(user.id) + "&order=created_at.desc", {
