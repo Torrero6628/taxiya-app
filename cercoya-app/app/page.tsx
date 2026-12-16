@@ -132,7 +132,6 @@ export default function Home() {
           service,
         });
         const response = await fetch("/api/vehicles/nearby?" + params.toString(), {
-          headers: { Authorization: "Bearer " + session.access_token },
           cache: "no-store",
           signal: controller.signal,
         });
@@ -191,7 +190,6 @@ export default function Home() {
     try {
       const headers = {
         "Content-Type": "application/json",
-        Authorization: "Bearer " + session.access_token,
       };
       let response: Response;
       if (service === "vtc") {
