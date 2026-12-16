@@ -176,7 +176,8 @@ export default function Home() {
     setLocationBusy(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setPickupCoordinates({ latitude: position.coords.latitude, longitude: position.coords.longitude });\n        setQuotePreview(null);
+        setPickupCoordinates({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        setQuotePreview(null);
         setNearbyVehicles([]);
         setLocationBusy(false);
         setNotice(language === "ru" ? "Координаты подачи получены. Проверь, что адрес указан правильно." : language === "fr" ? "Position obtenue. Vérifiez que l’adresse de prise en charge est correcte." : language === "en" ? "Pickup coordinates captured. Make sure the pickup address is correct." : "Ubicación obtenida. Comprueba que la dirección de recogida sea correcta.");
