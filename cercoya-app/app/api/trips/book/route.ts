@@ -21,6 +21,7 @@ type BookingInput = {
   has_pet?: boolean;
   child_seat_type?: "none" | "infant" | "child" | "booster";
   special_requirements?: string;
+  airport_meet_greet?: boolean;
 };
 
 type QuotePayload = {
@@ -46,6 +47,11 @@ type QuotePayload = {
   has_pet: boolean;
   child_seat_type: "none" | "infant" | "child" | "booster";
   special_requirements: string | null;
+  airport_meet_greet: boolean;
+  base_fare_cents: number;
+  category_surcharge_cents: number;
+  extras_fare_cents: number;
+  extras_breakdown: Record<string, number>;
 };
 
 const provinces = new Set<string>(launchProvinces);
