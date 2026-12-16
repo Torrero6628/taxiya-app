@@ -312,6 +312,7 @@ export async function POST(request: Request) {
         routes?: Array<{
           distanceMeters?: number;
           duration?: string;
+          polyline?: { encodedPolyline?: string };
           legs?: Array<{ endLocation?: { latLng?: { latitude?: number; longitude?: number } } }>;
         }>;
       };
