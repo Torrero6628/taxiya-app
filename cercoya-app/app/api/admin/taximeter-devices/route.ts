@@ -46,11 +46,11 @@ export async function GET(request: Request) {
   const cfg = await adminConfig(request);
   if ("error" in cfg && typeof cfg.error === "string") return fail(cfg.error, cfg.status ?? 500);
   try {
-    const [vehiclesResponse, devicesResponse] = await Promise.all([
-      fetch(cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,service_province,verification_status&service_type=eq.taxi&verification_status=eq.approved&order=created_at.desc", {
+    const [vehiclesResponse, devicesResponse, tariffsResponse] = await Promise.all([
+      fetch(cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,service_province,service_autonomous_community,service_area,verification_status&service_type=eq.taxi&verification_status=eq.approved&order=created_at.desc", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
-      fetch(cfg.supabaseUrl + "/rest/v1/taximeter_devices?select=id,vehicle_id,provider,device_id,is_active,active_trip_id,created_at&order=created_at.desc", {
+      fetch(cfg.supabaseUrl + "/rest/v1/taximeter_devices?select=id,vehicle_id,provider,device_id,tariff_id,is_active,active_trip_id,created_at&order=created_at.desc", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
     ]);
@@ -93,20 +93,33 @@ export async function POST(request: Request) {
 
     if (body.action !== "register" || !body.vehicle_id || !/^[0-9a-f-]{36}$/i.test(body.vehicle_id) ||
         typeof body.provider !== "string" || !PROVIDERS.has(body.provider) ||
-        typeof body.device_id !== "string" || body.device_id.trim().length < 3 || body.device_id.trim().length > 160) {
+        typeof body.device_id !== "string" || body.device_id.trim().length < 3 || body.device_id.trim().length > 160 ||\n        typeof body.tariff_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.tariff_id)) {
       return fail("Choose an approved Taxi vehicle, provider and valid device identifier.", 400);
     }
 
     const vehicleResponse = await fetch(
-      cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,verification_status&id=eq." + encodeURIComponent(body.vehicle_id),
+      cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,verification_status,service_province,service_autonomous_community,service_area&id=eq." + encodeURIComponent(body.vehicle_id),
       { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
     );
     if (!vehicleResponse.ok) return fail("Could not verify the vehicle.", 502);
-    const vehicles = await vehicleResponse.json() as Array<{ id: string; service_type: string; verification_status: string }>;
+    const vehicles = await vehicleResponse.json() as Array<{ id: string; service_type: string; verification_status: string; service_province: string | null; service_autonomous_community: string | null; service_area: string | null }>;
     const vehicle = vehicles[0];
     if (!vehicle || vehicle.service_type !== "taxi" || vehicle.verification_status !== "approved") {
       return fail("A taximeter can only be registered to an approved Taxi vehicle.", 409);
     }
+
+    const tariffResponse = await fetch(cfg.supabaseUrl + "/rest/v1/taxi_meter_tariffs?select=id,jurisdiction_type,jurisdiction_name,province,status,effective_from,effective_to&id=eq." + encodeURIComponent(body.tariff_id) + "&status=eq.active", { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" });
+    if (!tariffResponse.ok) return fail("Could not verify the official tariff.", 502);
+    const tariffs = await tariffResponse.json() as Array<{ id: string; jurisdiction_type: string; jurisdiction_name: string; province: string; status: string; effective_from: string; effective_to: string | null }>;
+    const tariff = tariffs[0];
+    const same = (a: string | null | undefined, b: string | null | undefined) => (a || "").trim().toLocaleLowerCase("es") === (b || "").trim().toLocaleLowerCase("es");
+    const jurisdictionMatches = tariff && same(tariff.province, vehicle.service_province) && (
+      tariff.jurisdiction_type === "province" ||
+      (tariff.jurisdiction_type === "municipality" && same(tariff.jurisdiction_name, vehicle.service_area)) ||
+      (tariff.jurisdiction_type === "autonomous_community" && same(tariff.jurisdiction_name, vehicle.service_autonomous_community))
+    );
+    const today = new Date().toISOString().slice(0, 10);
+    if (!tariff || !jurisdictionMatches || tariff.effective_from > today || (tariff.effective_to && tariff.effective_to < today)) return fail("Select an active official tariff that matches the vehicle's registered territory and effective date.", 409);
 
     const secret = randomBytes(32).toString("hex");
     const insert = await fetch(cfg.supabaseUrl + "/rest/v1/taximeter_devices", {
