@@ -296,7 +296,7 @@ export async function POST(request: Request) {
         headers: {
           "Content-Type": "application/json",
           "X-Goog-Api-Key": mapsKey,
-          "X-Goog-FieldMask": "routes.distanceMeters,routes.duration,routes.legs.endLocation",
+          "X-Goog-FieldMask": "routes.distanceMeters,routes.duration,routes.legs.endLocation,routes.polyline.encodedPolyline",
         },
         body: JSON.stringify({
           origin: { location: { latLng: { latitude: body.pickup_latitude, longitude: body.pickup_longitude } } },
