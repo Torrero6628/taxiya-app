@@ -196,17 +196,6 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "The stored payment split does not match TAXIYA's 5% commission policy." }, { status: 409 });
       }
 
-      const driverResponse = await fetch(
-        supabaseUrl + "/rest/v1/profiles?select=stripe_account_id&id=eq." + encodeURIComponent(payment.driver_id),
-        { headers, cache: "no-store" },
-      );
-      if (!driverResponse.ok) return NextResponse.json({ error: "Could not verify the driver's payout account." }, { status: 502 });
-      const driverRows = await driverResponse.json() as Array<{ stripe_account_id: string | null }>;
-      const expectedDestination = driverRows[0]?.stripe_account_id;
-      if (!expectedDestination) {
-        return NextResponse.json({ error: "The assigned driver's Stripe payout account is missing." }, { status: 409 });
-      }
-
       const intentResponse = await fetch(
         "https://api.stripe.com/v1/payment_intents/" + encodeURIComponent(intentId),
         { headers: { Authorization: "Bearer " + stripeKey }, cache: "no-store" },
@@ -230,12 +219,24 @@ export async function POST(request: Request) {
         intent.amount_received !== payment.amount_cents ||
         intent.currency?.toLowerCase() !== "eur" ||
         intent.application_fee_amount !== expectedFee ||
-        actualDestination !== expectedDestination ||
+        !actualDestination ||
         intent.metadata?.trip_id !== tripId ||
         intent.metadata?.passenger_id !== payment.passenger_id ||
         intent.metadata?.driver_id !== payment.driver_id
       ) {
         return NextResponse.json({ error: "Stripe's actual payment, 5% commission, or driver destination does not match the trip ledger." }, { status: 409 });
+      }
+
+      const destinationAccountResponse = await fetch(
+        "https://api.stripe.com/v1/accounts/" + encodeURIComponent(actualDestination),
+        { headers: { Authorization: "Bearer " + stripeKey }, cache: "no-store" },
+      );
+      if (!destinationAccountResponse.ok) {
+        return NextResponse.json({ error: "Could not verify the Stripe destination account owner." }, { status: 502 });
+      }
+      const destinationAccount = await destinationAccountResponse.json() as { metadata?: { taxiya_user_id?: string } };
+      if (destinationAccount.metadata?.taxiya_user_id !== payment.driver_id) {
+        return NextResponse.json({ error: "Stripe's destination account does not belong to the assigned TAXIYA driver." }, { status: 409 });
       }
 
       if (payment.payment_status === "paid") {
