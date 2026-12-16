@@ -376,8 +376,13 @@ export default function Home() {
       <footer id="conductores" className="bg-[#AA151B] px-5 py-10 text-white sm:px-8">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div><p className="text-lg font-black tracking-[0.16em]">TAXIYA</p><p className="mt-1 text-sm text-white/80">{t.footer}</p></div>
-          <p className="text-sm text-white/80">{t.footerTag}</p>
-          <p className="text-xs text-white/65">© 2026 TAXIYA. {t.rights}</p>
+          <div className="flex flex-col gap-2 text-sm sm:items-end">
+            <p className="text-white/80">{t.footerTag}</p>
+            <a href="/support" className="font-bold text-[#F1BF00] underline decoration-[#F1BF00]/60 underline-offset-4 hover:text-white">
+              {language === "ru" ? "Связаться с администрацией · Вопросы и жалобы" : language === "fr" ? "Contacter l’administration · Questions et réclamations" : language === "en" ? "Contact administration · Questions and complaints" : "Contactar con administración · Consultas y reclamaciones"}
+            </a>
+            <p className="text-xs text-white/65">© 2026 TAXIYA. {t.rights}</p>
+          </div>
         </div>
       </footer>
     </main>
