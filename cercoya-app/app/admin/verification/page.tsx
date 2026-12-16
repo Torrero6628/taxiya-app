@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 type Vehicle = { id: string; driver_id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; permit_reference: string; permit_holder_name: string | null; permit_issuing_authority: string | null; permit_valid_until: string | null; service_province: string; verification_status: string; equipment_verification_status: string; wheelchair_accessible: boolean; wheelchair_ramp_or_lift: boolean; wheelchair_securement_space: boolean; foldable_wheelchair_storage: boolean; child_stroller_capacity: number; bicycle_capacity: number; sports_equipment_capacity: number };
-type Document = { id: string; owner_id: string; vehicle_id: string; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string; signed_url: string | null };
+type Document = { id: string; owner_id: string; vehicle_id: string; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string; signed_url: string | null; issued_on: string | null; expires_on: string | null; validity_type: "fixed" | "indefinite" };
 
 const names: Record<string, string> = {
   driver_identity: "Documento de identidad",
@@ -161,7 +161,7 @@ export default function AdminVerificationPage() {
                   {vehicleDocs.map((document) => <div key={document.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FFFCF5] p-4">
                     <div>
                       <p className="text-sm font-bold">{names[document.document_type] || document.document_type}</p>
-                      <p className="mt-1 text-xs text-[#8B7774]">Estado: {document.review_status} · {new Date(document.created_at).toLocaleString("es-ES")}</p>
+                      <p className="mt-1 text-xs text-[#8B7774]">Estado: {document.review_status} · {new Date(document.created_at).toLocaleString("es-ES")}</p>{document.expires_on && <p className="mt-1 text-xs font-semibold text-[#80551b]">Válido hasta: {new Date(document.expires_on + "T00:00:00").toLocaleDateString("es-ES")}</p>}{document.validity_type === "indefinite" && <p className="mt-1 text-xs font-semibold text-[#80551b]">Validez indefinida declarada; requiere comprobación oficial.</p>
                       {document.review_notes && <p className="mt-1 text-xs">{document.review_notes}</p>}
                       {document.signed_url && <a href={document.signed_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-bold text-[#AA151B] underline">Abrir documento privado (15 min)</a>}
                     </div>
