@@ -7,6 +7,16 @@ function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
 }
 
+function hasSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 async function supabaseRequest(url: string, serviceKey: string, path: string, init: RequestInit = {}) {
   return fetch(url + path, {
     ...init,
@@ -21,6 +31,7 @@ async function supabaseRequest(url: string, serviceKey: string, path: string, in
 }
 
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) return jsonError("Cross-origin payment requests are not allowed.", 403);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -33,7 +44,12 @@ export async function POST(request: Request) {
 
   const cookieHeader = request.headers.get("cookie") || "";
   const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
-  const accessToken = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  let accessToken = "";
+  try {
+    accessToken = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  } catch {
+    return jsonError("Authentication required.", 401);
+  }
   if (!accessToken) return jsonError("Authentication required.", 401);
 
   try {
