@@ -231,7 +231,7 @@ export async function POST(request: Request) {
     const action = body.action;
     if (action === "taxi_create") {
       if (typeof body.request_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.request_id) ||
-          body.service_type !== "taxi" ||
+          body.service_type !== "taxi" || body.vehicle_category === "premium" ||
           typeof body.pickup_address !== "string" || !body.pickup_address.trim() || body.pickup_address.length > 300 ||
           typeof body.destination_address !== "string" || !body.destination_address.trim() || body.destination_address.length > 300 ||
           typeof body.pickup_province !== "string" || !provinces.has(body.pickup_province) ||
@@ -323,6 +323,16 @@ export async function POST(request: Request) {
           !destinationPoint || !validCoordinates(destinationPoint.latitude, destinationPoint.longitude)) {
         return fail("A valid driving route was not found.", 422);
       }
+      let categoryMultipliers: Record<string, number> = {};
+      try {
+        categoryMultipliers = JSON.parse(process.env.VTC_CATEGORY_MULTIPLIERS_JSON || "{}");
+      } catch {
+        return fail("VTC category tariffs are not configured correctly.", 503);
+      }
+      const categoryMultiplier = body.vehicle_category === "premium" ? categoryMultipliers.premium : categoryMultipliers[body.vehicle_category || "standard"] ?? 1;
+      if (typeof categoryMultiplier !== "number" || !Number.isFinite(categoryMultiplier) || categoryMultiplier < 1 || categoryMultiplier > 5) {
+        return fail("The selected VTC category tariff is not configured yet.", 503);
+      }
       const distanceKm = distance! / 1000;
       const durationMinutes = durationSeconds / 60;
       const calculated = Math.ceil(
@@ -330,7 +340,7 @@ export async function POST(request: Request) {
         distanceKm * tariff.per_km_cents +
         durationMinutes * tariff.per_minute_cents,
       );
-      const fare = Math.max(tariff.minimum_fare_cents, calculated);
+      const fare = Math.max(tariff.minimum_fare_cents, Math.ceil(calculated * categoryMultiplier));
       if (!Number.isSafeInteger(fare) || fare > 10000000) return fail("The calculated fare is outside the permitted range.", 422);
 
       const payload: QuotePayload = {
