@@ -157,13 +157,15 @@ export async function POST(request: Request) {
     }
 
     const paymentResponse = await fetch(
-      supabaseUrl + "/rest/v1/trip_payments?select=id,trip_id,passenger_id,driver_id,amount_cents,payment_status,stripe_checkout_session_id,provider_payment_id&trip_id=eq." + encodeURIComponent(tripId),
+      supabaseUrl + "/rest/v1/trip_payments?select=id,trip_id,passenger_id,driver_id,amount_cents,platform_fee_cents,driver_payout_cents,commission_bps,commission_percent,payment_status,stripe_checkout_session_id,provider_payment_id&trip_id=eq." + encodeURIComponent(tripId),
       { headers, cache: "no-store" },
     );
     if (!paymentResponse.ok) return NextResponse.json({ error: "Could not load payment record." }, { status: 502 });
     const rows = await paymentResponse.json() as Array<{
       id: string; trip_id: string; passenger_id: string; driver_id: string | null;
-      amount_cents: number; payment_status: string; stripe_checkout_session_id: string | null; provider_payment_id: string | null;
+      amount_cents: number; platform_fee_cents: number; driver_payout_cents: number;
+      commission_bps: number; commission_percent: number; payment_status: string;
+      stripe_checkout_session_id: string | null; provider_payment_id: string | null;
     }>;
     const payment = rows[0];
     if (!payment || payment.stripe_checkout_session_id !== session.id) {
@@ -179,6 +181,63 @@ export async function POST(request: Request) {
       if (session.amount_total !== payment.amount_cents || session.currency?.toLowerCase() !== "eur" || !intentId) {
         return NextResponse.json({ error: "Stripe payment details do not match the stored fare." }, { status: 409 });
       }
+
+      // Reconcile the actual Stripe destination charge, not just the Checkout
+      // Session metadata. This prevents a paid ledger row with the wrong fee
+      // or destination account from being accepted as a valid driver payout.
+      const expectedFee = Math.round(payment.amount_cents * 500 / 10000);
+      if (
+        !payment.driver_id ||
+        payment.commission_bps !== 500 ||
+        Number(payment.commission_percent) !== 5 ||
+        payment.platform_fee_cents !== expectedFee ||
+        payment.driver_payout_cents !== payment.amount_cents - expectedFee
+      ) {
+        return NextResponse.json({ error: "The stored payment split does not match TAXIYA's 5% commission policy." }, { status: 409 });
+      }
+
+      const driverResponse = await fetch(
+        supabaseUrl + "/rest/v1/profiles?select=stripe_account_id&id=eq." + encodeURIComponent(payment.driver_id),
+        { headers, cache: "no-store" },
+      );
+      if (!driverResponse.ok) return NextResponse.json({ error: "Could not verify the driver's payout account." }, { status: 502 });
+      const driverRows = await driverResponse.json() as Array<{ stripe_account_id: string | null }>;
+      const expectedDestination = driverRows[0]?.stripe_account_id;
+      if (!expectedDestination) {
+        return NextResponse.json({ error: "The assigned driver's Stripe payout account is missing." }, { status: 409 });
+      }
+
+      const intentResponse = await fetch(
+        "https://api.stripe.com/v1/payment_intents/" + encodeURIComponent(intentId),
+        { headers: { Authorization: "Bearer " + stripeKey }, cache: "no-store" },
+      );
+      if (!intentResponse.ok) {
+        return NextResponse.json({ error: "Could not verify the actual Stripe payment and driver transfer." }, { status: 502 });
+      }
+      const intent = await intentResponse.json() as {
+        id?: string; status?: string; amount?: number; amount_received?: number; currency?: string;
+        application_fee_amount?: number;
+        transfer_data?: { destination?: string | { id?: string } };
+        metadata?: { trip_id?: string; passenger_id?: string; driver_id?: string };
+      };
+      const actualDestination = typeof intent.transfer_data?.destination === "string"
+        ? intent.transfer_data.destination
+        : intent.transfer_data?.destination?.id;
+      if (
+        intent.id !== intentId ||
+        intent.status !== "succeeded" ||
+        intent.amount !== payment.amount_cents ||
+        intent.amount_received !== payment.amount_cents ||
+        intent.currency?.toLowerCase() !== "eur" ||
+        intent.application_fee_amount !== expectedFee ||
+        actualDestination !== expectedDestination ||
+        intent.metadata?.trip_id !== tripId ||
+        intent.metadata?.passenger_id !== payment.passenger_id ||
+        intent.metadata?.driver_id !== payment.driver_id
+      ) {
+        return NextResponse.json({ error: "Stripe's actual payment, 5% commission, or driver destination does not match the trip ledger." }, { status: 409 });
+      }
+
       if (payment.payment_status === "paid") {
         if (payment.provider_payment_id !== intentId) {
           return NextResponse.json({ error: "The recorded payment intent does not match the confirmed Stripe session." }, { status: 409 });
