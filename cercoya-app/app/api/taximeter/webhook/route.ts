@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 type MeterEvent = { provider: "spartan_titan" | "taxitronic" | "hale" | "other"; event_id: string; trip_id?: string; state: "stopped"; fare_cents: number; currency: "EUR"; tariff_id: string; distance_meters?: number; started_at?: string; ended_at: string; };
-type Device = { provider: MeterEvent["provider"]; webhook_secret: string; active_trip_id: string | null; tariff_id: string | null; };
+type Device = { id: string; provider: MeterEvent["provider"]; webhook_secret: string; active_trip_id: string | null; };
 const fail = (message: string, status: number) => NextResponse.json({ error: message }, { status });
 function isUuid(value: unknown): value is string { return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
 function validIsoDate(value: unknown): value is string { return typeof value === "string" && value.length <= 40 && Number.isFinite(Date.parse(value)); }
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     if (!Number.isSafeInteger(sentAt) || Math.abs(Date.now()/1000-sentAt)>300) return fail("Taximeter event timestamp is outside the allowed window.", 401);
     const rawBody = await request.text();
     if (!rawBody || rawBody.length>16384) return fail("Invalid taximeter event size.", 413);
-    const devicesResponse = await fetch(supabaseUrl+"/rest/v1/taximeter_devices?select=provider,webhook_secret,active_trip_id,tariff_id&device_id=eq."+encodeURIComponent(deviceId)+"&is_active=eq.true",{headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey},cache:"no-store"});
+    const devicesResponse = await fetch(supabaseUrl+"/rest/v1/taximeter_devices?select=id,provider,webhook_secret,active_trip_id&device_id=eq."+encodeURIComponent(deviceId)+"&is_active=eq.true",{headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey},cache:"no-store"});
     if (!devicesResponse.ok) return fail("Taximeter device registry is unavailable.", 502);
     const devices = await devicesResponse.json() as Device[];
     const device = devices[0];
