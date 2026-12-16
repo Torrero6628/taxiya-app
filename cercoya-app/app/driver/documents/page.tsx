@@ -58,6 +58,7 @@ export default function DriverDocumentsPage() {
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
   const [vehicleId, setVehicleId] = useState("");
   const [documentType, setDocumentType] = useState("driver_identity");
+  const [issuedOn, setIssuedOn] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
   const [validityType, setValidityType] = useState<"fixed" | "indefinite">("fixed");
   const [file, setFile] = useState<File | null>(null);
@@ -110,6 +111,7 @@ export default function DriverDocumentsPage() {
       const form = new FormData();
       form.set("vehicle_id", vehicleId);
       form.set("document_type", documentType);
+      form.set("issued_on", issuedOn);
       form.set("expires_on", expiresOn);
       form.set("validity_type", validityType);
       form.set("file", file);
@@ -117,6 +119,7 @@ export default function DriverDocumentsPage() {
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || t.error);
       setFile(null);
+      setIssuedOn("");
       setExpiresOn("");
       setValidityType("fixed");
       setMessage(t.success);
@@ -146,16 +149,19 @@ export default function DriverDocumentsPage() {
         {loading ? <p className="mt-7 text-sm">{t.loading}</p> : vehicles.length === 0 ? <p className="mt-7 text-sm">{t.empty}</p> : <>
           <form onSubmit={submit} className="mt-7 space-y-4">
             <label className="block text-sm font-bold">{t.vehicle}
-              <select value={vehicleId} onChange={(event) => { setVehicleId(event.target.value); setDocumentType("driver_identity"); setExpiresOn(""); setValidityType("fixed"); }} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm">
+              <select value={vehicleId} onChange={(event) => { setVehicleId(event.target.value); setDocumentType("driver_identity"); setIssuedOn(""); setExpiresOn(""); setValidityType("fixed"); }} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm">
                 {vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.service_type.toUpperCase()} · {vehicle.make} {vehicle.model} · {vehicle.plate_number}</option>)}
               </select>
             </label>
             <label className="block text-sm font-bold">{t.type}
-              <select value={documentType} onChange={(event) => { setDocumentType(event.target.value); setExpiresOn(""); setValidityType("fixed"); }} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm">
+              <select value={documentType} onChange={(event) => { setDocumentType(event.target.value); setIssuedOn(""); setExpiresOn(""); setValidityType("fixed"); }} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm">
                 {availableTypes.map((type) => <option key={type} value={type}>{t.types[type as keyof typeof t.types]}</option>)}
               </select>
             </label>
             {(["driving_license", "insurance", "itv", "taxi_license", "vtc_authorization"].includes(documentType)) && <div className="rounded-xl border border-[#E8D9D4] p-4">
+              {(["taxi_license", "vtc_authorization"].includes(documentType)) && <label className="mb-3 block text-sm font-bold">{language === "ru" ? "Дата выдачи" : language === "en" ? "Date issued" : language === "fr" ? "Date de délivrance" : "Fecha de expedición"}
+                <input type="date" value={issuedOn} onChange={(event) => setIssuedOn(event.target.value)} required className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3 text-sm" />
+              </label>}
               <label className="block text-sm font-bold">{language === "ru" ? "Срок действия до" : language === "en" ? "Valid until" : language === "fr" ? "Valable jusqu’au" : "Válido hasta"}
                 <input type="date" value={expiresOn} onChange={(event) => setExpiresOn(event.target.value)} required={validityType === "fixed"} disabled={validityType === "indefinite"} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3 text-sm disabled:bg-[#F5F5F5]" />
               </label>
