@@ -84,3 +84,29 @@ revoke all on function public.update_driver_trip_status(uuid,text) from public,a
 grant execute on function public.update_driver_trip_status(uuid,text) to authenticated;
 revoke all on function public.begin_passenger_trip_cancellation(uuid,uuid) from public,anon;
 grant execute on function public.begin_passenger_trip_cancellation(uuid,uuid) to authenticated;
+
+
+create or replace function public.cancel_my_trip_request(p_trip_id uuid,p_passenger_id uuid,p_apply_cancellation_fee boolean)
+returns jsonb language plpgsql security definer set search_path=''
+as $function$
+declare trip_row public.trips%rowtype; fee_required boolean:=false;
+begin
+ if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Trusted server access required'; end if;
+ select * into trip_row from public.trips where id=p_trip_id and passenger_id=p_passenger_id for update;
+ if not found then raise exception 'Trip not found for this passenger'; end if;
+ if trip_row.passenger_boarding_confirmed_at is not null then raise exception 'This trip cannot be cancelled after passenger boarding has been confirmed'; end if;
+ if trip_row.status='cancelled' then
+   if not coalesce(p_apply_cancellation_fee,false) and trip_row.cancellation_fee_status in ('pending','failed') then
+     update public.trips set cancellation_fee_cents=0,cancellation_fee_status='none',stripe_cancellation_payment_intent_id=null,updated_at=now() where id=p_trip_id;
+     return jsonb_build_object('cancelled',true,'fee_required',false,'fee_status','none');
+   end if;
+   return jsonb_build_object('cancelled',true,'fee_required',trip_row.cancellation_fee_cents=500,'fee_status',trip_row.cancellation_fee_status);
+ end if;
+ if trip_row.status='requested' then fee_required:=false;
+ elsif trip_row.status in ('accepted','driver_arriving') then fee_required:=coalesce(p_apply_cancellation_fee,false);
+ else raise exception 'This trip can no longer be cancelled'; end if;
+ if trip_row.assigned_vehicle_id is not null then update public.vehicles set is_available=true,updated_at=now() where id=trip_row.assigned_vehicle_id and driver_id=trip_row.assigned_driver_id; end if;
+ update public.trips set status='cancelled',cancelled_at=now(),updated_at=now(),cancellation_fee_cents=case when fee_required then 500 else 0 end,cancellation_fee_status=case when fee_required then 'pending' else 'none' end where id=p_trip_id;
+ update public.trip_driver_offers set status='superseded',responded_at=now() where trip_id=p_trip_id and status='pending';
+ return jsonb_build_object('cancelled',true,'fee_required',fee_required,'fee_status',case when fee_required then 'pending' else 'none' end);
+end;$function$;
