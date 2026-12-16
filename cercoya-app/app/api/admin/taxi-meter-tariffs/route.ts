@@ -25,7 +25,7 @@ const sameOrigin = (request: Request) => {
   const origin = request.headers.get("origin");
   try { return !!origin && new URL(origin).origin === new URL(request.url).origin; } catch { return false; }
 };
-const integerOrNull = (v: unknown, min = 0) => v === null || (Number.isInteger(v) && (v as number) >= min && (v as number) <= 10000000);
+const integerOrNull = (v: unknown, min = 0) => v === null || (typeof v === "number" && Number.isInteger(v) && v >= min && v <= 10000000);
 const validDate = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 
 export async function GET(request: Request) {
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       !integerOrNull(b.time_unit_seconds,1) || !integerOrNull(b.time_unit_fare_cents) ||
       !integerOrNull(b.waiting_minute_fare_cents) ||
       !b.extras_cents || typeof b.extras_cents !== "object" || Array.isArray(b.extras_cents) ||
-      Object.values(b.extras_cents as Record<string, unknown>).some(v => !Number.isInteger(v) || (v as number) < 0 || (v as number) > 10000000)) {
+      Object.values(b.extras_cents as Record<string, unknown>).some(v => typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > 10000000)) {
     return fail("Invalid taxi tariff data. Check jurisdiction, dates and meter units.", 400);
   }
   const sourceUrl = typeof b.official_source_url === "string" ? b.official_source_url.trim() : "";
