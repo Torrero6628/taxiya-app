@@ -340,7 +340,7 @@ export async function POST(request: Request) {
         distanceKm * tariff.per_km_cents +
         durationMinutes * tariff.per_minute_cents,
       );
-      const fare = Math.max(tariff.minimum_fare_cents, Math.ceil(calculated * categoryMultiplier));
+      const baseFare = Math.max(tariff.minimum_fare_cents, calculated);\n      const fare = Math.max(tariff.minimum_fare_cents, Math.ceil(calculated * categoryMultiplier));
       if (!Number.isSafeInteger(fare) || fare > 10000000) return fail("The calculated fare is outside the permitted range.", 422);
 
       const payload: QuotePayload = {
