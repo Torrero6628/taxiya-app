@@ -252,7 +252,8 @@ export default function Home() {
         const quote = await quoteResponse.json().catch(() => ({})) as {
           quote_token?: string;
           amount_cents?: number;
-          distance_meters?: number;\n          encoded_polyline?: string;
+          distance_meters?: number;
+          encoded_polyline?: string;
           duration_seconds?: number;
           error?: string;
         };
