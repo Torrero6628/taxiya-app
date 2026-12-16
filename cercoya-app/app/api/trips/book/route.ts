@@ -14,6 +14,7 @@ type BookingInput = {
   quote_token?: string;
   request_id?: string;
   passenger_count?: number;
+  vehicle_category?: "standard" | "estate" | "minivan" | "wheelchair_accessible";
   suitcase_count?: number;
   hand_luggage_count?: number;
   extra_luggage_count?: number;
@@ -38,6 +39,7 @@ type QuotePayload = {
   duration_seconds: number;
   expires_at: number;
   passenger_count: number;
+  vehicle_category: "standard" | "estate" | "minivan" | "wheelchair_accessible";
   suitcase_count: number;
   hand_luggage_count: number;
   extra_luggage_count: number;
@@ -80,7 +82,7 @@ function readToken(token: string, secret: string): QuotePayload | null {
 }
 
 function validRideRequirements(body: BookingInput) {
-  return Number.isInteger(body.passenger_count) && body.passenger_count! >= 1 && body.passenger_count! <= 8 &&
+  return ["standard", "estate", "minivan", "wheelchair_accessible"].includes(body.vehicle_category || "") && Number.isInteger(body.passenger_count) && body.passenger_count! >= 1 && body.passenger_count! <= 8 &&
     Number.isInteger(body.suitcase_count) && body.suitcase_count! >= 0 && body.suitcase_count! <= 12 &&
     Number.isInteger(body.hand_luggage_count) && body.hand_luggage_count! >= 0 && body.hand_luggage_count! <= 12 &&
     Number.isInteger(body.extra_luggage_count) && body.extra_luggage_count! >= 0 && body.extra_luggage_count! <= 12 &&
@@ -88,7 +90,7 @@ function validRideRequirements(body: BookingInput) {
 }
 
 function rideRequirements(body: BookingInput) {
-  return { passenger_count: body.passenger_count, suitcase_count: body.suitcase_count, hand_luggage_count: body.hand_luggage_count, extra_luggage_count: body.extra_luggage_count, has_pet: body.has_pet, child_seat_type: body.child_seat_type, special_requirements: body.special_requirements.trim() || null };
+  return { vehicle_category: body.vehicle_category, passenger_count: body.passenger_count, suitcase_count: body.suitcase_count, hand_luggage_count: body.hand_luggage_count, extra_luggage_count: body.extra_luggage_count, has_pet: body.has_pet, child_seat_type: body.child_seat_type, special_requirements: body.special_requirements.trim() || null };
 }
 
 function validCoordinates(lat: unknown, lng: unknown) {
@@ -375,7 +377,7 @@ export async function POST(request: Request) {
         destination_longitude: quote.destination_longitude,
         quoted_fare_cents: quote.quoted_fare_cents,
         fare_source: "server_vtc_quote",
-        passenger_count: quote.passenger_count, suitcase_count: quote.suitcase_count, hand_luggage_count: quote.hand_luggage_count, extra_luggage_count: quote.extra_luggage_count, has_pet: quote.has_pet, child_seat_type: quote.child_seat_type,
+        vehicle_category: quote.vehicle_category, passenger_count: quote.passenger_count, suitcase_count: quote.suitcase_count, hand_luggage_count: quote.hand_luggage_count, extra_luggage_count: quote.extra_luggage_count, has_pet: quote.has_pet, child_seat_type: quote.child_seat_type,
         special_requirements: quote.special_requirements,
       }, true);
       if (!trip?.id) return fail("The VTC request could not be saved.", 502);
