@@ -106,6 +106,12 @@ export default function Home() {
   const [pickup, setPickup] = useState("");
   const [pickupProvince, setPickupProvince] = useState("");
   const [destination, setDestination] = useState("");
+  const [passengerCount, setPassengerCount] = useState(1);
+  const [suitcaseCount, setSuitcaseCount] = useState(0);
+  const [handLuggageCount, setHandLuggageCount] = useState(0);
+  const [extraLuggageCount, setExtraLuggageCount] = useState(0);
+  const [hasPet, setHasPet] = useState(false);
+  const [childSeatType, setChildSeatType] = useState<"none" | "infant" | "child" | "booster">("none");
   const [pickupCoordinates, setPickupCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [nearbyVehicles, setNearbyVehicles] = useState<NearbyVehicleMarker[]>([]);
   const [locationBusy, setLocationBusy] = useState(false);
@@ -331,6 +337,33 @@ export default function Home() {
                 <label htmlFor="destination" className="mb-2 block text-sm font-bold">{t.destination}</label>
                 <input id="destination" required maxLength={300} value={destination} onChange={(e) => { setDestination(e.target.value); setNotice(""); }} placeholder={t.destinationPh} className="w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10" />
                 <SavedPlaces language={language} pickup={pickup} destination={destination} onPickup={setPickup} onDestination={setDestination} />
+                <section className="mt-5 rounded-2xl border border-[#F2E7E3] bg-[#FFFCF5] p-4" aria-labelledby="ride-requirements-title">
+                  <h3 id="ride-requirements-title" className="mb-3 text-sm font-extrabold">{language === "ru" ? "Параметры поездки" : language === "en" ? "Ride requirements" : language === "fr" ? "Besoins du trajet" : "Detalles del viaje"}</h3>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="text-xs font-bold">{language === "ru" ? "Пассажиры" : language === "en" ? "Passengers" : language === "fr" ? "Passagers" : "Pasajeros"}
+                      <select value={passengerCount} onChange={e => setPassengerCount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:8},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select>
+                    </label>
+                    <label className="text-xs font-bold">{language === "ru" ? "Чемоданы" : language === "en" ? "Suitcases" : language === "fr" ? "Valises" : "Maletas"}
+                      <select value={suitcaseCount} onChange={e => setSuitcaseCount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:13},(_,i)=><option key={i} value={i}>{i}</option>)}</select>
+                    </label>
+                    <label className="text-xs font-bold">{language === "ru" ? "Ручная кладь" : language === "en" ? "Hand luggage" : language === "fr" ? "Bagages cabine" : "Equipaje de mano"}
+                      <select value={handLuggageCount} onChange={e => setHandLuggageCount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:13},(_,i)=><option key={i} value={i}>{i}</option>)}</select>
+                    </label>
+                    <label className="text-xs font-bold">{language === "ru" ? "Негабаритный багаж" : language === "en" ? "Oversized items" : language === "fr" ? "Bagages volumineux" : "Equipaje especial"}
+                      <select value={extraLuggageCount} onChange={e => setExtraLuggageCount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:13},(_,i)=><option key={i} value={i}>{i}</option>)}</select>
+                    </label>
+                    <label className="col-span-2 text-xs font-bold">{language === "ru" ? "Детское кресло" : language === "en" ? "Child seat" : language === "fr" ? "Siège enfant" : "Silla infantil"}
+                      <select value={childSeatType} onChange={e => setChildSeatType(e.target.value as typeof childSeatType)} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">
+                        <option value="none">{language === "ru" ? "Не требуется" : language === "en" ? "Not needed" : language === "fr" ? "Aucun" : "No se necesita"}</option>
+                        <option value="infant">{language === "ru" ? "Для младенца (0+)" : language === "en" ? "Infant seat" : language === "fr" ? "Siège bébé" : "Grupo 0+"}</option>
+                        <option value="child">{language === "ru" ? "Детское кресло" : language === "en" ? "Child seat" : language === "fr" ? "Siège enfant" : "Silla infantil"}</option>
+                        <option value="booster">{language === "ru" ? "Бустер" : language === "en" ? "Booster" : language === "fr" ? "Rehausseur" : "Elevador"}</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label className="mt-3 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={hasPet} onChange={e => setHasPet(e.target.checked)} className="h-4 w-4 accent-[#AA151B]" />{language === "ru" ? "Еду с животным" : language === "en" ? "Travelling with a pet" : language === "fr" ? "Voyage avec un animal" : "Viajo con mascota"}</label>
+                  <p className="mt-2 text-xs leading-5 text-[#625B5B]">{language === "ru" ? "Эти данные нужны, чтобы подобрать автомобиль по вместимости и оснащению. Доплаты будут показаны отдельно после настройки тарифов." : language === "en" ? "These details help match vehicle capacity and equipment. Any surcharges will be shown separately once tariffs are configured." : language === "fr" ? "Ces informations servent à choisir un véhicule adapté. Les suppléments seront affichés séparément après configuration des tarifs." : "Estos datos permiten elegir un vehículo adecuado. Los suplementos se mostrarán por separado cuando se configuren las tarifas."}</p>
+                </section>
                 <button type="submit" disabled={busy} className="mt-5 w-full rounded-xl bg-[#AA151B] px-5 py-4 font-extrabold text-white shadow-lg shadow-red-900/20 transition hover:-translate-y-0.5 hover:bg-[#870F16] disabled:cursor-wait disabled:opacity-60">{busy ? t.sending : t.search} <span aria-hidden="true">→</span></button>
                 <div className="mt-3 flex items-center justify-center gap-4 text-sm font-bold"><a href="/login" className="text-[#AA151B] hover:underline">{t.login}</a><a href="/register" className="text-[#AA151B] hover:underline">{language === "ru" ? "Создать аккаунт" : language === "fr" ? "Créer un compte" : language === "en" ? "Create account" : "Crear cuenta"}</a><a href="/trips" className="text-[#AA151B] hover:underline">{t.myTrips}</a><a href="/account" className="text-[#AA151B] hover:underline">{language === "ru" ? "Личный кабинет" : language === "fr" ? "Mon compte" : language === "en" ? "My account" : "Mi cuenta"}</a><a href="/driver" className="text-[#AA151B] hover:underline">{language === "ru" ? "Кабинет водителя" : language === "fr" ? "Espace chauffeur" : language === "en" ? "Driver dashboard" : "Panel conductor"}</a></div>
                 {notice && <p role="status" className="mt-4 rounded-xl bg-[#F1BF00] p-3 text-sm leading-6 text-[#870F16]">{notice}</p>}
