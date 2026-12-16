@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Vehicle = { id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; verification_status: string; wheelchair_accessible: boolean; wheelchair_ramp_or_lift: boolean; wheelchair_securement_space: boolean; foldable_wheelchair_storage: boolean; child_stroller_capacity: number; bicycle_capacity: number; sports_equipment_capacity: number };
-type DriverDocument = { id: string; vehicle_id: string | null; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string };
+type DriverDocument = { id: string; vehicle_id: string | null; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string; issued_on: string | null; expires_on: string | null; validity_type: "fixed" | "indefinite" };
 
 const labels = {
   es: {
@@ -58,6 +58,8 @@ export default function DriverDocumentsPage() {
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
   const [vehicleId, setVehicleId] = useState("");
   const [documentType, setDocumentType] = useState("driver_identity");
+  const [expiresOn, setExpiresOn] = useState("");
+  const [validityType, setValidityType] = useState<"fixed" | "indefinite">("fixed");
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -108,11 +110,15 @@ export default function DriverDocumentsPage() {
       const form = new FormData();
       form.set("vehicle_id", vehicleId);
       form.set("document_type", documentType);
+      form.set("expires_on", expiresOn);
+      form.set("validity_type", validityType);
       form.set("file", file);
       const response = await fetch("/api/driver/documents", { method: "POST", credentials: "same-origin", body: form });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || t.error);
       setFile(null);
+      setExpiresOn("");
+      setValidityType("fixed");
       setMessage(t.success);
       await loadDocuments();
     } catch (error) {
@@ -145,10 +151,19 @@ export default function DriverDocumentsPage() {
               </select>
             </label>
             <label className="block text-sm font-bold">{t.type}
-              <select value={documentType} onChange={(event) => setDocumentType(event.target.value)} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm">
+              <select value={documentType} onChange={(event) => { setDocumentType(event.target.value); setExpiresOn(""); setValidityType("fixed"); }} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm">
                 {availableTypes.map((type) => <option key={type} value={type}>{t.types[type as keyof typeof t.types]}</option>)}
               </select>
             </label>
+            {(["driving_license", "insurance", "itv", "taxi_license", "vtc_authorization"].includes(documentType)) && <div className="rounded-xl border border-[#E8D9D4] p-4">
+              <label className="block text-sm font-bold">{language === "ru" ? "Срок действия до" : language === "en" ? "Valid until" : language === "fr" ? "Valable jusqu’au" : "Válido hasta"}
+                <input type="date" value={expiresOn} onChange={(event) => setExpiresOn(event.target.value)} required={validityType === "fixed"} disabled={validityType === "indefinite"} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3 text-sm disabled:bg-[#F5F5F5]" />
+              </label>
+              {(["taxi_license", "vtc_authorization"].includes(documentType)) && <label className="mt-3 flex items-center gap-2 text-sm font-semibold">
+                <input type="checkbox" checked={validityType === "indefinite"} onChange={(event) => { setValidityType(event.target.checked ? "indefinite" : "fixed"); setExpiresOn(""); }} />
+                {language === "ru" ? "В документе официально не указан срок окончания" : language === "en" ? "Official document has no expiry date" : language === "fr" ? "Le document officiel ne comporte pas de date d’expiration" : "El documento oficial no tiene fecha de caducidad"}
+              </label>}
+            </div>}
             <label className="block text-sm font-bold">{t.file}
               <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] || null)} required className="mt-2 block w-full rounded-xl border border-[#E8D9D4] bg-white p-3 text-sm" />
             </label>
@@ -163,7 +178,7 @@ export default function DriverDocumentsPage() {
                   <p className="text-sm font-bold">{t.types[document.document_type as keyof typeof t.types] || document.document_type}</p>
                   <span className="rounded-full bg-[#FFF4C2] px-3 py-1 text-xs font-bold">{document.review_status === "approved" ? t.approved : document.review_status === "rejected" ? t.rejected : t.pending}</span>
                 </div>
-                {document.review_notes && <p className="mt-2 text-xs text-[#8B7774]">{document.review_notes}</p>}
+                {document.expires_on && <p className="mt-2 text-xs text-[#625B5B]">{language === "ru" ? "Действителен до: " : language === "en" ? "Expires: " : language === "fr" ? "Expire le : " : "Caduca: "}{new Date(document.expires_on + "T00:00:00").toLocaleDateString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES")}</p>}{document.validity_type === "indefinite" && <p className="mt-2 text-xs text-[#625B5B]">{language === "ru" ? "Срок не ограничен (подтверждается администратором)" : language === "en" ? "Indefinite validity (subject to admin verification)" : language === "fr" ? "Validité indéfinie (sous réserve de vérification)" : "Validez indefinida (sujeta a verificación)"}</p>}{document.review_notes && <p className="mt-2 text-xs text-[#8B7774]">{document.review_notes}</p>}
               </li>)}
             </ul>}
           </div>
