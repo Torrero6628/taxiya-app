@@ -26,7 +26,7 @@ export default function AdminPaymentsPage() {
     const session = await getTaxiyaSession();
     if (!session) { setMessage("Inicia sesión con la cuenta administradora."); setLoading(false); return; }
     try {
-      const response = await fetch("/api/admin/refunds", { headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store" });
+      const response = await fetch("/api/admin/refunds", { headers: {}, cache: "no-store" });
       const result = await response.json() as { payments?: Payment[]; error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudieron cargar los pagos.");
       setPayments(result.payments || []);
@@ -52,7 +52,7 @@ export default function AdminPaymentsPage() {
     try {
       const response = await fetch("/api/admin/refunds", {
         method: "POST",
-        headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ trip_id: payment.trip_id, reason }),
       });
       const result = await response.json() as { refunded?: boolean; status?: string; error?: string };
