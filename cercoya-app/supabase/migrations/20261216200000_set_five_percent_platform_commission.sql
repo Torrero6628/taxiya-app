@@ -8,11 +8,13 @@ alter table public.trip_payments
   check (
     platform_fee_cents + driver_payout_cents = amount_cents
     and platform_fee_cents = round(amount_cents::numeric * commission_bps::numeric / 10000)::integer
-    and commission_bps in (500, 1000)
+    and commission_bps = 500
+    and commission_percent = 5
   );
 
 update public.trip_payments
    set commission_bps = 500,
+       commission_percent = 5,
        platform_fee_cents = round(amount_cents::numeric * 500 / 10000)::integer,
        driver_payout_cents = amount_cents - round(amount_cents::numeric * 500 / 10000)::integer,
        updated_at = now()
@@ -22,6 +24,7 @@ update public.trip_payments
 update public.trips t
    set platform_fee_cents = p.platform_fee_cents,
        driver_payout_cents = p.driver_payout_cents,
+       platform_commission_percent = 5,
        updated_at = now()
   from public.trip_payments p
  where p.trip_id = t.id
@@ -82,6 +85,7 @@ begin
   update public.trips
      set status = 'completed', final_fare_cents = fare_cents,
          platform_fee_cents = fee_cents, driver_payout_cents = payout_cents,
+         platform_commission_percent = 5,
          completed_at = now(), updated_at = now()
    where id = p_trip_id and assigned_driver_id = auth.uid()
      and status = 'in_progress' and final_fare_cents is null;
@@ -89,13 +93,14 @@ begin
   insert into public.trip_payments (
     trip_id, passenger_id, driver_id, currency, amount_cents,
     platform_fee_cents, driver_payout_cents, commission_bps,
-    payment_status, payment_provider
+    commission_percent, payment_status, payment_provider
   ) values (
     trip_row.id, trip_row.passenger_id, trip_row.assigned_driver_id, 'EUR',
-    fare_cents, fee_cents, payout_cents, 500, 'pending', 'stripe'
+    fare_cents, fee_cents, payout_cents, 500, 5, 'pending', 'stripe'
   ) on conflict (trip_id) do nothing;
   select p.passenger_id, p.driver_id, p.amount_cents,
-         p.platform_fee_cents, p.driver_payout_cents, p.commission_bps
+         p.platform_fee_cents, p.driver_payout_cents, p.commission_bps,
+         p.commission_percent
     into payment_row from public.trip_payments p
    where p.trip_id = trip_row.id for update;
   if not found
@@ -104,7 +109,8 @@ begin
      or payment_row.amount_cents <> fare_cents
      or payment_row.platform_fee_cents <> fee_cents
      or payment_row.driver_payout_cents <> payout_cents
-     or payment_row.commission_bps <> 500 then
+     or payment_row.commission_bps <> 500
+     or payment_row.commission_percent <> 5 then
     raise exception 'Payment ledger conflict; trip completion rolled back';
   end if;
   if trip_row.assigned_vehicle_id is not null then
