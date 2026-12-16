@@ -5,15 +5,24 @@ import Link from "next/link";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 type Vehicle = { id: string; service_type: string; make: string; model: string; plate_number: string; service_province: string; service_autonomous_community?: string | null; service_area?: string | null; verification_status: string };
-type Tariff = { id: string; jurisdiction_type: string; jurisdiction_name: string; province: string; tariff_code: string; tariff_name: string; effective_from: string; effective_to: string | null; status: string };
-type Device = { id: string; vehicle_id: string; provider: string; device_id: string; tariff_id: string | null; is_active: boolean; active_trip_id: string | null; created_at: string };
+type Tariff = { id: string; jurisdiction_type: string; jurisdiction_name: string; province: string; tariff_code: string; tariff_name: string; effective_from: string; effective_to: string | null; status: string; coverage_municipalities?: string[] };
+type Device = { id: string; vehicle_id: string; provider: string; device_id: string; tariff_ids: string[]; is_active: boolean; active_trip_id: string | null; created_at: string };
+function tariffMatchesVehicle(tariff: Tariff, vehicle: Vehicle | undefined) {
+  if (!vehicle || tariff.province.trim().toLocaleLowerCase("es") !== (vehicle.service_province || "").trim().toLocaleLowerCase("es")) return false;
+  const same = (a: string | null | undefined, b: string | null | undefined) => (a || "").trim().toLocaleLowerCase("es") === (b || "").trim().toLocaleLowerCase("es");
+  return tariff.jurisdiction_type === "province" ||
+    (tariff.jurisdiction_type === "municipality" && (same(tariff.jurisdiction_name, vehicle.service_area) ||
+      (tariff.coverage_municipalities || []).some((name) => same(name, vehicle.service_area)))) ||
+    (tariff.jurisdiction_type === "autonomous_community" && same(tariff.jurisdiction_name, vehicle.service_autonomous_community));
+}
+
 
 export default function AdminTaximetersPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [devices, setDevices] = useState<Device[]>([]);
   const [tariffs, setTariffs] = useState<Tariff[]>([]);
   const [vehicleId, setVehicleId] = useState("");
-  const [tariffId, setTariffId] = useState("");
+  const [tariffIds, setTariffIds] = useState<string[]>([]);
   const [provider, setProvider] = useState("other");
   const [deviceId, setDeviceId] = useState("");
   const [secret, setSecret] = useState("");
@@ -58,7 +67,7 @@ export default function AdminTaximetersPage() {
       const response = await fetch("/api/admin/taximeter-devices", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "register", vehicle_id: vehicleId, provider, device_id: deviceId.trim(), tariff_id: tariffId }),
+        body: JSON.stringify({ action: "register", vehicle_id: vehicleId, provider, device_id: deviceId.trim(), tariff_ids: tariffIds }),
       });
       const result = await response.json() as { webhook_secret?: string; error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudo registrar el taxímetro.");
@@ -122,7 +131,7 @@ export default function AdminTaximetersPage() {
         </div>}
         <form onSubmit={register} className="mt-7 grid gap-4 rounded-2xl border border-[#E8D9D4] p-5 md:grid-cols-2">
           <label className="text-sm font-bold">Vehículo Taxi aprobado
-            <select value={vehicleId} onChange={(event) => setVehicleId(event.target.value)} required className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3">
+            <select value={vehicleId} onChange={(event) => { const id = event.target.value; setVehicleId(id); const vehicle = vehicles.find((item) => item.id === id); setTariffIds(tariffs.filter((tariff) => tariffMatchesVehicle(tariff, vehicle)).map((tariff) => tariff.id)); }} required className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3">
               {vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.make} {vehicle.model} · {vehicle.plate_number} · {vehicle.service_province}</option>)}
             </select>
           </label>
@@ -134,16 +143,23 @@ export default function AdminTaximetersPage() {
               <option value="other">Otro gateway compatible</option>
             </select>
           </label>
-          <label className="text-sm font-bold md:col-span-2">Tarifa oficial vigente asignada al dispositivo
-            <select value={tariffId} onChange={(event) => setTariffId(event.target.value)} required className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3">
-              {tariffs.map((tariff) => <option key={tariff.id} value={tariff.id}>{tariff.province} · {tariff.jurisdiction_name} · {tariff.tariff_code} · {tariff.tariff_name}</option>)}
-            </select>
-            <span className="mt-1 block text-xs font-normal text-[#64766f]">Solo aparecen tarifas activas; el servidor vuelve a comprobar territorio y fechas.</span>
-          </label>
+          <div className="text-sm font-bold md:col-span-2">
+            Paquete completo de tarifas oficiales vigentes
+            <div className="mt-2 max-h-64 space-y-2 overflow-y-auto rounded-xl border border-[#E8D9D4] p-3">
+              {tariffs.filter((tariff) => tariffMatchesVehicle(tariff, vehicles.find((vehicle) => vehicle.id === vehicleId))).map((tariff) => (
+                <label key={tariff.id} className="flex items-start gap-3 rounded-lg bg-[#FFFCF5] p-3 text-sm font-medium">
+                  <input type="checkbox" checked={tariffIds.includes(tariff.id)} onChange={(event) => setTariffIds((current) => event.target.checked ? [...current, tariff.id] : current.filter((id) => id !== tariff.id))} className="mt-1" />
+                  <span>{tariff.province} · {tariff.jurisdiction_name} · {tariff.tariff_code} · {tariff.tariff_name}<span className="block text-xs font-normal text-[#64766f]">{tariff.effective_from}{tariff.effective_to ? " — " + tariff.effective_to : ""}</span></span>
+                </label>
+              ))}
+              {tariffs.filter((tariff) => tariffMatchesVehicle(tariff, vehicles.find((vehicle) => vehicle.id === vehicleId))).length === 0 && <p className="text-xs font-normal text-[#870F16]">No hay tarifas activas y vigentes para esta zona. No se puede registrar un taxímetro hasta validar el paquete oficial.</p>}
+            </div>
+            <span className="mt-1 block text-xs font-normal text-[#64766f]">Se deben asignar juntas todas las tarifas activas del territorio. Cada lectura indicará qué código del paquete utilizó el taxímetro.</span>
+          </div>
           <label className="text-sm font-bold md:col-span-2">Identificador único del dispositivo
             <input value={deviceId} onChange={(event) => setDeviceId(event.target.value)} minLength={3} maxLength={160} required className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3" placeholder="ID del fabricante o del gateway" />
           </label>
-          <button type="submit" disabled={busy || vehicles.length === 0 || tariffs.length === 0 || !tariffId} className="rounded-xl bg-[#AA151B] px-5 py-3 font-extrabold text-white disabled:opacity-50 md:col-span-2">{busy ? "Guardando…" : "Registrar dispositivo con tarifa y generar secreto"}</button>
+          <button type="submit" disabled={busy || vehicles.length === 0 || tariffs.filter((tariff) => tariffMatchesVehicle(tariff, vehicles.find((vehicle) => vehicle.id === vehicleId))).length === 0 || tariffIds.length !== tariffs.filter((tariff) => tariffMatchesVehicle(tariff, vehicles.find((vehicle) => vehicle.id === vehicleId))).length} className="rounded-xl bg-[#AA151B] px-5 py-3 font-extrabold text-white disabled:opacity-50 md:col-span-2">{busy ? "Guardando…" : "Registrar dispositivo con paquete de tarifas y generar secreto"}</button>
         </form>
         <div className="mt-8 rounded-2xl bg-[#FFFCF5] p-5">
           <h2 className="font-extrabold">Contrato de webhook TAXIYA</h2>
@@ -159,7 +175,7 @@ export default function AdminTaximetersPage() {
                 <div>
                   <p className="text-sm font-bold">{device.provider.toUpperCase()} · {device.device_id}</p>
                   <p className="mt-1 text-xs text-[#64766f]">{vehicle ? vehicle.make + " " + vehicle.model + " · " + vehicle.plate_number : "Vehículo " + device.vehicle_id}</p>
-                  <p className="mt-1 text-xs text-[#64766f]">{device.is_active ? "Activo" : "Desactivado"}{device.tariff_id ? " · Tarifa asignada" : " · Sin tarifa"}{device.active_trip_id ? " · En viaje activo" : ""}</p>
+                  <p className="mt-1 text-xs text-[#64766f]">{device.is_active ? "Activo" : "Desactivado"} · {device.tariff_ids?.length || 0} tarifas asignadas{device.active_trip_id ? " · En viaje activo" : ""}</p>
                 </div>
                 {device.is_active && <button type="button" disabled={busy || Boolean(device.active_trip_id)} onClick={() => void disable(device.id)} className="rounded-lg border border-[#AA151B] px-3 py-2 text-xs font-bold text-[#AA151B] disabled:opacity-40">Desactivar</button>}
               </article>;
