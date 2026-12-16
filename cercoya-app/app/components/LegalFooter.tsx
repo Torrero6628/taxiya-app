@@ -10,6 +10,7 @@ export default function LegalFooter() {
           <Link href="/legal/terms" className="hover:text-taxiya-red">Condiciones de uso</Link>
           <Link href="/support" className="hover:text-taxiya-red">Contactar con administración</Link>
           <Link href="/safety/report" className="font-semibold text-[#AA151B] hover:underline">Seguridad de viaje / Safety</Link>
+          <Link href="/admin/safety" className="hover:text-taxiya-red">Revisión de seguridad (admin)</Link>
         </nav>
       </div>
     </footer>
