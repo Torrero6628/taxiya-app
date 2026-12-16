@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-type MeterEvent = { provider: "spartan_titan" | "taxitronic" | "hale" | "other"; event_id: string; trip_id?: string; state: "stopped"; fare_cents: number; currency: "EUR"; provider_tariff_code: string; tariff_id?: string; distance_meters?: number; started_at?: string; ended_at: string; };
+type MeterEvent = { provider: "spartan_titan" | "taxitronic" | "hale" | "other"; event_id: string; trip_id?: string; state: "stopped"; fare_cents: number; currency: "EUR"; provider_tariff_code: string; distance_meters?: number; started_at?: string; ended_at: string; };
 type Device = { id: string; provider: MeterEvent["provider"]; webhook_secret: string; active_trip_id: string | null; };
 const fail = (message: string, status: number) => NextResponse.json({ error: message }, { status });
 function isUuid(value: unknown): value is string { return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value); }
@@ -33,13 +33,13 @@ export async function POST(request: Request) {
     if (!codeResponse.ok) return fail("Taximeter tariff-code registry is unavailable.",502);
     const codeRows = await codeResponse.json() as Array<{tariff_id:string;provider_tariff_code:string}>;
     if (codeRows.length !== 1) return fail("Taximeter tariff code is not mapped to this device's approved tariff package.",409);
-    event.tariff_id = codeRows[0].tariff_id;
+    const resolvedTariffId = codeRows[0].tariff_id;
     if (event.trip_id && device.active_trip_id && event.trip_id!==device.active_trip_id) return fail("Taximeter event references a different active trip.",409);
     const tripId = event.trip_id || device.active_trip_id;
     if (!tripId) return fail("No active TAXIYA trip is bound to this taximeter.",409);
     const endedAt=Date.parse(event.ended_at);
     if (Math.abs(Date.now()-endedAt)>24*60*60*1000 || (event.started_at && Date.parse(event.started_at)>endedAt)) return fail("Taximeter trip timestamps are invalid.",400);
-    const rpcResponse=await fetch(supabaseUrl+"/rest/v1/rpc/record_verified_taximeter_reading",{method:"POST",headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey,"Content-Type":"application/json"},body:JSON.stringify({p_provider:event.provider,p_device_id:deviceId,p_provider_event_id:event.event_id,p_trip_id:tripId,p_fare_cents:event.fare_cents,p_currency:event.currency,p_tariff_id:event.tariff_id,p_distance_meters:event.distance_meters??null,p_meter_started_at:event.started_at||null,p_meter_ended_at:event.ended_at}),cache:"no-store"});
+    const rpcResponse=await fetch(supabaseUrl+"/rest/v1/rpc/record_verified_taximeter_reading",{method:"POST",headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey,"Content-Type":"application/json"},body:JSON.stringify({p_provider:event.provider,p_device_id:deviceId,p_provider_event_id:event.event_id,p_trip_id:tripId,p_fare_cents:event.fare_cents,p_currency:event.currency,p_tariff_id:resolvedTariffId,p_distance_meters:event.distance_meters??null,p_meter_started_at:event.started_at||null,p_meter_ended_at:event.ended_at}),cache:"no-store"});
     if (!rpcResponse.ok) { const details=await rpcResponse.text(); if(details.includes("Unknown or inactive taximeter device")) return fail("Taximeter device is not registered.",403); if(details.includes("not bound to this active trip") || details.includes("does not match an unfinished taxi trip")) return fail("Taximeter reading does not match an active taxi trip.",409); if(details.includes("already used")) return fail("Taximeter event was already used for another reading.",409); return fail("Taximeter reading was rejected by the trip authority.",409); }
     const result=await rpcResponse.json() as string;
     return NextResponse.json({accepted:true,result});
