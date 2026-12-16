@@ -263,6 +263,7 @@ export async function POST(request: Request) {
           ? [...DRIVER_REQUIRED_DOCUMENTS.vtc]
           : null;
       if (!requiredDocumentTypes) return fail("Unknown vehicle service type.", 400);
+      let verifiedPermitExpiry = vehicle.permit_valid_until;
       if (decision === "approved") {
         const requiredPermitFields = [vehicle.permit_reference, vehicle.permit_holder_name, vehicle.permit_issuing_authority, vehicle.service_area, vehicle.service_province, vehicle.service_autonomous_community];
         if (requiredPermitFields.some((value) => typeof value !== "string" || value.trim().length === 0)) {
@@ -294,6 +295,7 @@ export async function POST(request: Request) {
         if (!permitDocument || !permitDocument.issued_on) {
           return fail("The approved Taxi/VTC permit must include its official issue date.", 409);
         }
+        verifiedPermitExpiry = permitDocument.expires_on;
         const permitIsIndefinite = permitDocument.validity_type === "indefinite";
         if ((!permitIsIndefinite && (!permitDocument.expires_on || permitDocument.expires_on < new Date().toISOString().slice(0, 10))) ||
             (permitIsIndefinite && permitDocument.expires_on !== null)) {
@@ -346,6 +348,7 @@ export async function POST(request: Request) {
           },
           body: JSON.stringify({
             verification_status: decision,
+            permit_valid_until: decision === "approved" ? verifiedPermitExpiry : vehicle.permit_valid_until,
             is_online: false,
             is_available: false,
             verified_by: user.id,
