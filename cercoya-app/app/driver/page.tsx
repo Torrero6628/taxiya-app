@@ -14,6 +14,7 @@ type Vehicle = {
   plate_number: string;
   permit_reference: string | null;
   verification_status: "pending" | "approved" | "rejected" | "suspended";
+  equipment_verification_status: "not_required" | "pending" | "verified" | "rejected";
   is_available: boolean;
   is_online: boolean;
   service_province: string | null;
@@ -86,7 +87,7 @@ export default function DriverPage() {
           if (!url) throw new Error(t.error);
       const headers: Record<string, string> = {};
       const [vehicleResponse, tripResponse, openTripResponse, ratingResponse] = await Promise.all([
-        fetch("/api/supabase/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province,vehicle_category,passenger_capacity,suitcase_capacity,hand_luggage_capacity,extra_luggage_capacity,accepts_pets,child_seat_types,wheelchair_accessible,wheelchair_ramp_or_lift,wheelchair_securement_space,foldable_wheelchair_storage,child_stroller_capacity,bicycle_capacity,sports_equipment_capacity&order=created_at.desc", { headers, cache: "no-store" }),
+        fetch("/api/supabase/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,equipment_verification_status,is_available,is_online,service_province,vehicle_category,passenger_capacity,suitcase_capacity,hand_luggage_capacity,extra_luggage_capacity,accepts_pets,child_seat_types,wheelchair_accessible,wheelchair_ramp_or_lift,wheelchair_securement_space,foldable_wheelchair_storage,child_stroller_capacity,bicycle_capacity,sports_equipment_capacity&order=created_at.desc", { headers, cache: "no-store" }),
         fetch("/api/supabase/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
         fetch("/api/supabase/rest/v1/rpc/get_my_trip_offers", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}", cache: "no-store" }),
         fetch("/api/supabase/rest/v1/trip_ratings?select=stars&driver_id=eq." + encodeURIComponent(session.user_id), { headers, cache: "no-store" }),
@@ -482,6 +483,10 @@ export default function DriverPage() {
                     ] as const).map(([field,label,max]) => <label key={field} className="text-xs font-semibold">{label}<input type="number" min={0} max={max} step={1} value={vehicle[field]} disabled={vehicle.is_online || vehicle.is_available || saving === vehicle.id} onChange={event => {const value=Number(event.target.value);setVehicles(current=>current.map(item=>item.id===vehicle.id?{...item,[field]:Number.isInteger(value)?Math.max(0,Math.min(max,value)):0}:item));}} className="mt-1 w-full rounded-lg border border-[#E5E5E5] px-2 py-2 text-sm" /></label>)}
                   </div>
                 </fieldset>
+
+                {vehicle.equipment_verification_status === "pending" && <p className="mt-3 rounded-lg bg-[#FFF4C2] p-3 text-xs font-semibold text-[#80551b]">{language === "ru" ? "Спецоснащение ожидает отдельной проверки TAXIYA. Заказы с такими требованиями пока не поступают. Загрузите фото в разделе документов." : language === "en" ? "Special equipment is awaiting separate TAXIYA review. Trips requiring it are not offered yet. Upload photos in Driver documents." : language === "fr" ? "Les équipements spéciaux attendent une validation distincte de TAXIYA. Les courses correspondantes ne sont pas encore proposées. Ajoutez les photos dans Documents chauffeur." : "El equipamiento especial espera una revisión independiente de TAXIYA. Aún no se ofrecen viajes que lo requieran. Sube las fotos en Documentación del conductor."} <Link href="/driver/documents" className="underline">Documentos / Documents</Link></p>}
+                {vehicle.equipment_verification_status === "verified" && <p className="mt-3 text-xs font-bold text-[#26734D]">{language === "ru" ? "Спецоснащение проверено и допущено TAXIYA." : language === "en" ? "Special equipment verified and approved by TAXIYA." : language === "fr" ? "Équipements spéciaux vérifiés et approuvés par TAXIYA." : "Equipamiento especial verificado y aprobado por TAXIYA."}</p>}
+                {vehicle.equipment_verification_status === "rejected" && <p className="mt-3 text-xs font-semibold text-[#AA151B]">{language === "ru" ? "Спецоснащение отклонено. Исправьте данные и повторно отправьте фотографии." : language === "en" ? "Special equipment was rejected. Correct the details and resubmit the photos." : language === "fr" ? "Les équipements ont été refusés. Corrigez les informations et renvoyez les photos." : "El equipamiento fue rechazado. Corrige los datos y vuelve a enviar las fotos."} <Link href="/driver/documents" className="underline">Documentos / Documents</Link></p>}
                 <button type="button" disabled={vehicle.is_online || vehicle.is_available || saving === vehicle.id}
                   onClick={() => void saveVehicleCapacity(vehicle)}
                   className="mt-4 rounded-xl border border-[#AA151B] px-4 py-2.5 text-sm font-extrabold text-[#AA151B] disabled:opacity-40">
