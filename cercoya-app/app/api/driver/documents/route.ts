@@ -91,19 +91,22 @@ export async function GET(request: Request) {
     const profiles = await profileResponse.json() as Array<{ role: string }>;
     if (profiles[0]?.role !== "driver") return fail("Driver account required.", 403);
 
-    const [vehiclesResponse, documentsResponse] = await Promise.all([
+    const [vehiclesResponse, documentsResponse, alertsResponse] = await Promise.all([
       fetch(cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,verification_status,wheelchair_accessible,wheelchair_ramp_or_lift,wheelchair_securement_space,foldable_wheelchair_storage,child_stroller_capacity,bicycle_capacity,sports_equipment_capacity&driver_id=eq." + encodeURIComponent(user.id) + "&order=created_at.desc", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
       fetch(cfg.supabaseUrl + "/rest/v1/documents?select=id,vehicle_id,document_type,review_status,review_notes,reviewed_at,created_at,issued_on,expires_on,validity_type&owner_id=eq." + encodeURIComponent(user.id) + "&order=created_at.desc", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
+      fetch(cfg.supabaseUrl + "/rest/v1/driver_document_alerts?select=id,document_id,alert_type,expires_on,created_at,read_at&owner_id=eq." + encodeURIComponent(user.id) + "&order=created_at.desc&limit=20", {
+        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
+      }),
     ]);
-    if (!vehiclesResponse.ok || !documentsResponse.ok) return fail("Could not load driver documents.", 502);
-    const [vehicles, documents] = await Promise.all([
-      vehiclesResponse.json(), documentsResponse.json(),
+    if (!vehiclesResponse.ok || !documentsResponse.ok || !alertsResponse.ok) return fail("Could not load driver documents.", 502);
+    const [vehicles, documents, alerts] = await Promise.all([
+      vehiclesResponse.json(), documentsResponse.json(), alertsResponse.json(),
     ]);
-    return NextResponse.json({ vehicles, documents }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ vehicles, documents, alerts }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return fail("Could not load driver documents.", 500);
   }
