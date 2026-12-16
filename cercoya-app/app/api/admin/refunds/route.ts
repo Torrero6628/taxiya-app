@@ -2,6 +2,16 @@ import { NextResponse } from "next/server";
 
 type User = { id: string; email?: string; email_confirmed_at?: string | null; confirmed_at?: string | null };
 
+function hasSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -48,6 +58,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) return fail("Cross-origin refund requests are not allowed.", 403);
   const cfg = await adminConfig(request);
   if ("error" in cfg && typeof cfg.error === "string") return fail(cfg.error, cfg.status ?? 500);
   try {
@@ -103,6 +114,10 @@ export async function POST(request: Request) {
         cache: "no-store",
       });
       if (!recorded.ok) return fail("Stripe refunded the payment, but TAXIYA could not update its ledger. The signed webhook will retry the reconciliation.", 502);
+      const ledgerUpdated = await recorded.json().catch(() => null);
+      if (ledgerUpdated !== true) {
+        return fail("Stripe refunded the payment, but TAXIYA did not confirm the ledger update. The signed webhook will retry reconciliation.", 502);
+      }
     }
 
     return NextResponse.json({
