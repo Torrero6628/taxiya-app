@@ -235,7 +235,19 @@ export async function POST(request: Request) {
       if (!Array.isArray(created) || !created[0]?.id) {
         return jsonError("The payment record was not confirmed. Refresh and try again.", 502);
       }
-      payment = { id: created[0].id, payment_status: "pending", stripe_checkout_session_id: null, provider_payment_id: null, amount_cents: amount };
+      payment = {
+        id: created[0].id,
+        passenger_id: authUser.id,
+        driver_id: trip.assigned_driver_id,
+        payment_status: "pending",
+        stripe_checkout_session_id: null,
+        provider_payment_id: null,
+        amount_cents: amount,
+        platform_fee_cents: fee,
+        driver_payout_cents: payout,
+        commission_bps: PLATFORM_COMMISSION_BPS,
+        commission_percent: 5,
+      };
     } else {
       // Detach an expired/unknown previous session atomically before creating
       // another one. This prevents its delayed webhook from marking a newer
@@ -289,7 +301,11 @@ export async function POST(request: Request) {
       headers: {
         Authorization: "Bearer " + stripeKey,
         "Content-Type": "application/x-www-form-urlencoded",
-        "Idempotency-Key": "taxiya-trip-checkout-" + tripId + "-" + (payment.stripe_checkout_session_id || "first") + "-" + checkoutAttemptWindow,
+        // All concurrent attempts for the same trip, fare, driver, and
+        // 15-minute window share one Stripe idempotency key. This prevents
+        // two requests racing after the ledger session reference is cleared
+        // from creating two independently payable Checkout Sessions.
+        "Idempotency-Key": "taxiya-trip-checkout-" + tripId + "-" + amount + "-" + trip.assigned_driver_id + "-" + checkoutAttemptWindow,
       },
       body: form,
       cache: "no-store",
