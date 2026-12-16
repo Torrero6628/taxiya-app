@@ -14,6 +14,7 @@ import { POST as createConnectAccount } from "../app/api/stripe/connect/route.ts
 import { POST as betaAccess } from "../app/api/beta-access/route.ts";
 import { proxy as closedBetaProxy } from "../proxy.ts";
 import { GET as getConnectStatus } from "../app/api/stripe/connect/status/route.ts";
+import { GET as supabaseProxyGet, POST as supabaseProxyPost, PATCH as supabaseProxyPatch } from "../app/api/supabase/[...path]/route.ts";
 import { launchCities, launchProvinces, provinceMapPoints } from "../lib/spanish-coverage.ts";
 import { DRIVER_REQUIRED_DOCUMENTS, PLATFORM_COMMISSION_BPS, PUBLIC_MAP_SERVICE_TYPES } from "../lib/service-policy.ts";
 
@@ -1070,6 +1071,55 @@ test("Stripe Connect status requires a driver and confirms both payouts and tran
   }
 });
 
+
+
+test("Supabase proxy enforces the explicit table and driver-RPC operation allowlist", async () => {
+  configureEnv();
+  const forwarded = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: passengerId });
+    forwarded.push({ url, method: init.method || "GET" });
+    return json([{ ok: true }]);
+  };
+  const context = (...path) => ({ params: Promise.resolve({ path }) });
+  const sessionHeaders = { cookie: "taxiya_access=passenger-token" };
+  try {
+    const allowedRpc = await supabaseProxyPost(new Request("https://taxiya.test/api/supabase/rest/v1/rpc/get_my_trip_offers", {
+      method: "POST", headers: { ...sessionHeaders, origin: "https://taxiya.test", "content-type": "application/json" }, body: "{}",
+    }), context("rest", "v1", "rpc", "get_my_trip_offers"));
+    assert.equal(allowedRpc.status, 200);
+    assert.equal(forwarded.length, 1);
+    assert.equal(forwarded[0].url, "https://supabase.test/rest/v1/rpc/get_my_trip_offers");
+
+    forwarded.length = 0;
+    const arbitraryRpc = await supabaseProxyPost(new Request("https://taxiya.test/api/supabase/rest/v1/rpc/delete_everything", {
+      method: "POST", headers: { ...sessionHeaders, origin: "https://taxiya.test", "content-type": "application/json" }, body: "{}",
+    }), context("rest", "v1", "rpc", "delete_everything"));
+    assert.equal(arbitraryRpc.status, 404);
+    assert.equal(forwarded.length, 0);
+
+    const arbitraryWrite = await supabaseProxyPost(new Request("https://taxiya.test/api/supabase/rest/v1/profiles", {
+      method: "POST", headers: { ...sessionHeaders, origin: "https://taxiya.test", "content-type": "application/json" }, body: "{}",
+    }), context("rest", "v1", "profiles"));
+    assert.equal(arbitraryWrite.status, 404);
+    assert.equal(forwarded.length, 0);
+
+    const allowedProfileUpdate = await supabaseProxyPatch(new Request("https://taxiya.test/api/supabase/rest/v1/profiles?id=eq." + passengerId, {
+      method: "PATCH", headers: { ...sessionHeaders, origin: "https://taxiya.test", "content-type": "application/json" }, body: JSON.stringify({ city: "Madrid" }),
+    }), context("rest", "v1", "profiles"));
+    assert.equal(allowedProfileUpdate.status, 200);
+    assert.equal(forwarded.length, 1);
+    assert.equal(forwarded[0].method, "PATCH");
+
+    const unsupportedStorage = await supabaseProxyGet(new Request("https://taxiya.test/api/supabase/storage/v1/object/private/file", {
+      headers: sessionHeaders,
+    }), context("storage", "v1", "object", "private", "file"));
+    assert.equal(unsupportedStorage.status, 404);
+  } finally {
+    restoreEnv();
+  }
+});
 
 test("Closed beta gate rejects wrong access keys without setting a session cookie", async () => {
   configureEnv({ TAXIYA_BETA_ACCESS_KEY: "test-beta-access-key-with-at-least-32-characters" });

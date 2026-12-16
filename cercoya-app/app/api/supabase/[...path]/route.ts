@@ -1,6 +1,38 @@
 import { NextResponse } from "next/server";
 
-const allowedRoots = ["rest/v1/", "auth/v1/user", "auth/v1/logout", "storage/v1/"];
+const allowedTableMethods: Record<string, readonly string[]> = {
+  profiles: ["GET", "PATCH"],
+  vehicles: ["GET"],
+  trips: ["GET"],
+  trip_ratings: ["GET", "POST"],
+  trip_payments: ["GET"],
+  passenger_saved_places: ["GET", "POST", "DELETE"],
+  support_requests: ["GET", "POST", "PATCH"],
+};
+
+const allowedDriverRpcs = new Set([
+  "get_my_trip_offers",
+  "update_my_vehicle_location",
+  "update_driver_trip_location",
+  "set_vehicle_availability",
+  "accept_trip_request",
+  "decline_trip_offer",
+  "update_driver_trip_status",
+  "complete_driver_trip",
+]);
+
+function isAllowedOperation(path: string, method: string) {
+  if (path === "auth/v1/user") return method === "GET";
+  if (!path.startsWith("rest/v1/")) return false;
+
+  const resourcePath = path.slice("rest/v1/".length);
+  const segments = resourcePath.split("/");
+  if (segments[0] === "rpc") {
+    return method === "POST" && segments.length === 2 && allowedDriverRpcs.has(segments[1]);
+  }
+  if (segments.length !== 1) return false;
+  return allowedTableMethods[segments[0]]?.includes(method) ?? false;
+}
 
 function readCookie(request: Request, name: string) {
   const value = request.headers.get("cookie") || "";
@@ -15,9 +47,11 @@ function cookieOptions(maxAge: number) {
 async function handler(request: Request, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
   const joined = path.join("/");
-  if (!allowedRoots.some((root) => joined.startsWith(root))) {
-    return NextResponse.json({ error: "Unsupported API path." }, { status: 404 });
+  const method = request.method.toUpperCase();
+  if (!isAllowedOperation(joined, method)) {
+    return NextResponse.json({ error: "Unsupported API operation." }, { status: 404 });
   }
+
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!base || !anon) return NextResponse.json({ error: "Server authentication is not configured." }, { status: 503 });
@@ -60,13 +94,12 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
-  const method = request.method.toUpperCase();
-  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+  if (!["GET", "HEAD"].includes(method)) {
     const origin = request.headers.get("origin");
     const requestOrigin = new URL(request.url).origin;
     if (!origin || origin !== requestOrigin) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
   }
-  const body = ["GET", "HEAD"].includes(method) ? undefined : await request.arrayBuffer();
+  const body = method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();
   const upstream = await fetch(target, { method, headers, body, cache: "no-store" });
   const responseHeaders = new Headers();
   for (const name of ["content-type", "content-range", "range", "location"]) {
@@ -84,5 +117,4 @@ async function handler(request: Request, context: { params: Promise<{ path: stri
 export const GET = handler;
 export const POST = handler;
 export const PATCH = handler;
-export const PUT = handler;
 export const DELETE = handler;
