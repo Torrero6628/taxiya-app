@@ -146,7 +146,7 @@ export default function DriverDocumentsPage() {
         {loading ? <p className="mt-7 text-sm">{t.loading}</p> : vehicles.length === 0 ? <p className="mt-7 text-sm">{t.empty}</p> : <>
           <form onSubmit={submit} className="mt-7 space-y-4">
             <label className="block text-sm font-bold">{t.vehicle}
-              <select value={vehicleId} onChange={(event) => { setVehicleId(event.target.value); setDocumentType("driver_identity"); }} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm">
+              <select value={vehicleId} onChange={(event) => { setVehicleId(event.target.value); setDocumentType("driver_identity"); setExpiresOn(""); setValidityType("fixed"); }} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm">
                 {vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.service_type.toUpperCase()} · {vehicle.make} {vehicle.model} · {vehicle.plate_number}</option>)}
               </select>
             </label>
