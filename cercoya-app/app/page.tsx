@@ -13,6 +13,7 @@ import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type Service = "taxi" | "vtc";
 type VehicleCategory = "standard" | "estate" | "minivan" | "wheelchair_accessible";
+type VtcQuotePreview = { token: string; amountCents: number; distanceMeters: number; durationSeconds: number; expiresAt: number };
 type Tab = "ride" | "driver";
 type Language = "es" | "en" | "ru" | "fr";
 
@@ -124,6 +125,7 @@ export default function Home() {
   const [locationBusy, setLocationBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [quotePreview, setQuotePreview] = useState<VtcQuotePreview | null>(null);
   const t = copy[language];
 
   useEffect(() => {
@@ -236,23 +238,9 @@ export default function Home() {
         if (!quoteResponse.ok || !quote.quote_token || typeof quote.amount_cents !== "number") {
           throw new Error(quote.error || t.requestError);
         }
-        const amount = (quote.amount_cents / 100).toLocaleString(
-          language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES",
-          { style: "currency", currency: "EUR" },
-        );
-        const confirmation = language === "ru"
-          ? "Цена VTC по рассчитанному маршруту: " + amount + ".\nЦена зафиксирована на 5 минут. Подтверждаешь заказ?"
-          : language === "fr"
-            ? "Prix VTC pour cet itinéraire : " + amount + ".\nLe prix est valable 5 minutes. Confirmer la réservation ?"
-            : language === "en"
-              ? "VTC price for this route: " + amount + ".\nThe quote is valid for 5 minutes. Confirm the booking?"
-              : "Precio VTC para esta ruta: " + amount + ".\nEl precio es válido durante 5 minutos. ¿Confirmas la reserva?";
-        if (!window.confirm(confirmation)) return;
-        response = await fetch("/api/trips/book", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ action: "create", quote_token: quote.quote_token }),
-        });
+        setQuotePreview({ token: quote.quote_token, amountCents: quote.amount_cents, distanceMeters: quote.distance_meters || 0, durationSeconds: quote.duration_seconds || 0, expiresAt: Date.now() + 300000 });
+        setNotice(language === "ru" ? "Маршрут рассчитан. Проверь стоимость и подтверди заказ." : language === "en" ? "Route calculated. Review the price and confirm your booking." : language === "fr" ? "Itinéraire calculé. Vérifiez le prix et confirmez." : "Ruta calculada. Revisa el precio y confirma el servicio.");
+        return;
       } else {
         const requestId = sessionStorage.getItem("taxiya_taxi_request_id") || crypto.randomUUID();
         sessionStorage.setItem("taxiya_taxi_request_id", requestId);
@@ -344,33 +332,38 @@ export default function Home() {
               <form onSubmit={requestRide}>
                 <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.13em] text-[#625B5B]">{t.serviceLabel}</p>
                 <div className="mb-5 grid grid-cols-2 gap-3">
-                  <button type="button" onClick={() => { setService("taxi"); setNotice(""); }} className={`rounded-2xl border p-4 text-left transition ${service === "taxi" ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
+                  <button type="button" onClick={() => { setService("taxi"); setQuotePreview(null); setNotice(""); }} className={`rounded-2xl border p-4 text-left transition ${service === "taxi" ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
                     <span className="text-2xl">🚕</span><span className="mt-2 block font-extrabold">Taxi</span><span className="mt-1 block text-xs text-[#625B5B]">{t.taxiSub}</span>
                   </button>
-                  <button type="button" onClick={() => { setService("vtc"); setNotice(""); }} className={`rounded-2xl border p-4 text-left transition ${service === "vtc" ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
+                  <button type="button" onClick={() => { setService("vtc"); setQuotePreview(null); setNotice(""); }} className={`rounded-2xl border p-4 text-left transition ${service === "vtc" ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
                     <span className="text-2xl">🚘</span><span className="mt-2 block font-extrabold">VTC</span><span className="mt-1 block text-xs text-[#625B5B]">{t.vtcSub}</span>
                   </button>
                 </div>
                 <label htmlFor="pickup" className="mb-2 block text-sm font-bold">{t.pickup}</label>
-                <input id="pickup" required maxLength={300} autoComplete="street-address" value={pickup} onChange={(e) => { setPickup(e.target.value); setPickupCoordinates(null); setNearbyVehicles([]); setNotice(""); }} placeholder={t.pickupPh} className="mb-3 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10" />
+                <input id="pickup" required maxLength={300} autoComplete="street-address" value={pickup} onChange={(e) => { setPickup(e.target.value); setQuotePreview(null); setPickupCoordinates(null); setNearbyVehicles([]); setNotice(""); }} placeholder={t.pickupPh} className="mb-3 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10" />
                 <label htmlFor="pickupProvince" className="mb-2 block text-sm font-bold">{t.pickupProvince}</label>
                 <select id="pickupProvince" required value={pickupProvince} onChange={(e) => { setPickupProvince(e.target.value); setPickupCoordinates(null); setNearbyVehicles([]); setNotice(""); }} className="mb-3 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10"><option value="">{t.pickupProvincePh}</option>{spanishProvinces.map((province) => <option key={province} value={province}>{province}</option>)}</select>
                 <button type="button" onClick={capturePickupLocation} disabled={locationBusy} className="mb-4 rounded-lg border border-[#F1BF00] px-3 py-2 text-xs font-bold text-[#AA151B] disabled:opacity-50">{locationBusy ? (language === "ru" ? "Определяем…" : language === "fr" ? "Localisation…" : language === "en" ? "Locating…" : "Localizando…") : (language === "ru" ? "Уточнить точку подачи по GPS" : language === "fr" ? "Préciser le départ par GPS" : language === "en" ? "Pin pickup with GPS" : "Precisar recogida con GPS")}</button>
                 {pickupCoordinates && <p className="mb-4 text-xs text-[#625B5B]">GPS: {pickupCoordinates.latitude.toFixed(5)}, {pickupCoordinates.longitude.toFixed(5)}</p>}
                 <label htmlFor="destination" className="mb-2 block text-sm font-bold">{t.destination}</label>
-                <input id="destination" required maxLength={300} value={destination} onChange={(e) => { setDestination(e.target.value); setNotice(""); }} placeholder={t.destinationPh} className="w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10" />
+                <input id="destination" required maxLength={300} value={destination} onChange={(e) => { setDestination(e.target.value); setQuotePreview(null); setNotice(""); }} placeholder={t.destinationPh} className="w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10" />
                 <SavedPlaces language={language} pickup={pickup} destination={destination} onPickup={setPickup} onDestination={setDestination} />
                 <section className="mt-5 rounded-2xl border border-[#F2E7E3] bg-[#FFFCF5] p-4" aria-labelledby="ride-requirements-title">
                   <h3 id="ride-requirements-title" className="mb-3 text-sm font-extrabold">{language === "ru" ? "Параметры поездки" : language === "en" ? "Ride requirements" : language === "fr" ? "Besoins du trajet" : "Detalles del viaje"}</h3>
                   <div className="grid grid-cols-2 gap-3">
-                  <label className="col-span-2 text-xs font-bold">{language === "ru" ? "Категория автомобиля" : language === "en" ? "Vehicle category" : language === "fr" ? "Catégorie de véhicule" : "Categoría del vehículo"}
-                    <select value={vehicleCategory} onChange={e => setVehicleCategory(e.target.value as VehicleCategory)} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">
-                      <option value="standard">{language === "ru" ? "Обычный автомобиль" : language === "en" ? "Standard car" : language === "fr" ? "Voiture standard" : "Vehículo estándar"}</option>
-                      <option value="estate">{language === "ru" ? "Универсал" : language === "en" ? "Estate / station wagon" : language === "fr" ? "Break" : "Familiar"}</option>
-                      <option value="minivan">{language === "ru" ? "Минивэн (6–8 мест)" : language === "en" ? "Minivan (6–8 seats)" : language === "fr" ? "Monospace (6–8 places)" : "Monovolumen (6–8 plazas)"}</option>
-                      <option value="wheelchair_accessible">{language === "ru" ? "Для пассажира на коляске" : language === "en" ? "Wheelchair-accessible vehicle" : language === "fr" ? "Véhicule accessible en fauteuil roulant" : "Vehículo adaptado para silla de ruedas"}</option>
-                    </select>
-                  </label>
+                  <div className="col-span-2">
+                    <p className="mb-2 text-xs font-extrabold uppercase tracking-wide text-[#625B5B]">{language === "ru" ? "Автомобиль" : language === "en" ? "Vehicle" : language === "fr" ? "Véhicule" : "Vehículo"}</p>
+                    <div className="grid gap-2">
+                      {([
+                        { id: "standard" as const, title: language === "ru" ? "Стандарт" : language === "en" ? "Standard" : language === "fr" ? "Standard" : "Estándar", detail: language === "ru" ? "До 4 пассажиров · обычный багаж" : language === "en" ? "Up to 4 passengers · regular luggage" : language === "fr" ? "Jusqu’à 4 passagers · bagages standard" : "Hasta 4 pasajeros · equipaje estándar", icon: "🚘" },
+                        { id: "estate" as const, title: language === "ru" ? "Универсал" : language === "en" ? "Estate" : language === "fr" ? "Break" : "Familiar", detail: language === "ru" ? "Больше места для багажа" : language === "en" ? "Extra luggage space" : language === "fr" ? "Plus d’espace pour les bagages" : "Más espacio para equipaje", icon: "🚙" },
+                        { id: "minivan" as const, title: language === "ru" ? "Минивэн" : language === "en" ? "Minivan" : language === "fr" ? "Minibus" : "Minivan", detail: language === "ru" ? "6–8 пассажирских мест" : language === "en" ? "6–8 passenger seats" : language === "fr" ? "6–8 places passagers" : "6–8 plazas para pasajeros", icon: "🚐" },
+                        { id: "wheelchair_accessible" as const, title: language === "ru" ? "Для пассажира на коляске" : language === "en" ? "Wheelchair accessible" : language === "fr" ? "Accessible en fauteuil" : "Adaptado para silla de ruedas", detail: language === "ru" ? "Специально оборудованный автомобиль" : language === "en" ? "Vehicle with accessibility equipment" : language === "fr" ? "Véhicule avec équipement adapté" : "Vehículo con equipamiento accesible", icon: "♿" },
+                      ]).map(option => <button key={option.id} type="button" aria-pressed={vehicleCategory === option.id} onClick={() => { setVehicleCategory(option.id); setQuotePreview(null); setNotice(""); }} className={`flex items-center gap-3 rounded-xl border p-3 text-left transition ${vehicleCategory === option.id ? "border-[#AA151B] bg-[#FFF0B8] ring-1 ring-[#AA151B]" : "border-[#E8D9D4] bg-white hover:border-[#F1BF00]"}`}>
+                        <span className="text-2xl">{option.icon}</span><span className="min-w-0 flex-1"><span className="block font-extrabold">{option.title}</span><span className="mt-1 block text-xs text-[#625B5B]">{option.detail}</span></span><span className={`text-lg font-black ${vehicleCategory === option.id ? "text-[#AA151B]" : "text-[#A39A8E]"}`}>{vehicleCategory === option.id ? "✓" : "○"}</span>
+                      </button>)}
+                    </div>
+                  </div>
                     <label className="text-xs font-bold">{language === "ru" ? "Пассажиры" : language === "en" ? "Passengers" : language === "fr" ? "Passagers" : "Pasajeros"}
                       <select value={passengerCount} onChange={e => setPassengerCount(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-3 text-sm">{Array.from({length:8},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select>
                     </label>
@@ -399,6 +392,13 @@ export default function Home() {
                   </label>
                   <p className="mt-2 text-xs leading-5 text-[#625B5B]">{language === "ru" ? "Эти данные нужны, чтобы подобрать автомобиль по вместимости и оснащению. Доплаты будут показаны отдельно после настройки тарифов." : language === "en" ? "These details help match vehicle capacity and equipment. Any surcharges will be shown separately once tariffs are configured." : language === "fr" ? "Ces informations servent à choisir un véhicule adapté. Les suppléments seront affichés séparément après configuration des tarifs." : "Estos datos permiten elegir un vehículo adecuado. Los suplementos se mostrarán por separado cuando se configuren las tarifas."}</p>
                 </section>
+                {quotePreview && service === "vtc" && <section className="mt-5 rounded-2xl border-2 border-[#AA151B] bg-white p-4 shadow-sm" aria-live="polite">
+                  <div className="flex items-center justify-between gap-3"><span className="text-xs font-extrabold uppercase tracking-wide text-[#625B5B]">{language === "ru" ? "Расчёт маршрута" : language === "en" ? "Route estimate" : language === "fr" ? "Estimation du trajet" : "Estimación de ruta"}</span><span className="rounded-full bg-[#FFF0B8] px-3 py-1 text-xs font-bold text-[#80551B]">5 min</span></div>
+                  <div className="mt-3 grid grid-cols-2 gap-3"><div><p className="text-xs font-bold uppercase text-[#625B5B]">{language === "ru" ? "Расстояние" : language === "en" ? "Distance" : language === "fr" ? "Distance" : "Distancia"}</p><p className="text-2xl font-black">{(quotePreview.distanceMeters / 1000).toFixed(0)} km</p></div><div><p className="text-xs font-bold uppercase text-[#625B5B]">{language === "ru" ? "В пути примерно" : language === "en" ? "Estimated time" : language === "fr" ? "Durée estimée" : "Tiempo aproximado"}</p><p className="text-2xl font-black">{Math.floor(quotePreview.durationSeconds / 3600)} h {Math.round((quotePreview.durationSeconds % 3600) / 60)} min</p></div></div>
+                  <div className="mt-4 border-t border-[#E8E2D6] pt-3"><div className="flex justify-between gap-3 text-sm"><span>{language === "ru" ? "Итого по выбранному VTC" : language === "en" ? "Selected VTC total" : language === "fr" ? "Total VTC sélectionné" : "Total VTC seleccionado"}</span><strong>{(quotePreview.amountCents / 100).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES", { style: "currency", currency: "EUR" })}</strong></div><p className="mt-2 text-xs text-[#625B5B]">{language === "ru" ? "Доплаты будут показаны после утверждения тарифов. Предложение действует 5 минут." : language === "en" ? "Surcharges will be shown after tariffs are approved. Quote valid for 5 minutes." : language === "fr" ? "Les suppléments seront affichés après validation des tarifs. Devis valable 5 minutes." : "Los suplementos se mostrarán tras aprobar las tarifas. Presupuesto válido 5 minutos."}</p></div>
+                  <button type="button" onClick={() => void confirmVtcQuote()} disabled={busy} className="mt-4 w-full rounded-xl bg-[#AA151B] px-4 py-3 font-extrabold text-white disabled:opacity-60">{busy ? t.sending : language === "ru" ? "Подтвердить заказ" : language === "en" ? "Confirm booking" : language === "fr" ? "Confirmer la réservation" : "Confirmar reserva"}</button>
+                  <button type="button" onClick={() => setQuotePreview(null)} className="mt-2 w-full rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold">{language === "ru" ? "Изменить параметры" : language === "en" ? "Change details" : language === "fr" ? "Modifier les détails" : "Cambiar detalles"}</button>
+                </section>}
                 <button type="submit" disabled={busy} className="mt-5 w-full rounded-xl bg-[#AA151B] px-5 py-4 font-extrabold text-white shadow-lg shadow-red-900/20 transition hover:-translate-y-0.5 hover:bg-[#870F16] disabled:cursor-wait disabled:opacity-60">{busy ? t.sending : t.search} <span aria-hidden="true">→</span></button>
                 <div className="mt-3 flex items-center justify-center gap-4 text-sm font-bold"><a href="/login" className="text-[#AA151B] hover:underline">{t.login}</a><a href="/register" className="text-[#AA151B] hover:underline">{language === "ru" ? "Создать аккаунт" : language === "fr" ? "Créer un compte" : language === "en" ? "Create account" : "Crear cuenta"}</a><a href="/trips" className="text-[#AA151B] hover:underline">{t.myTrips}</a><a href="/account" className="text-[#AA151B] hover:underline">{language === "ru" ? "Личный кабинет" : language === "fr" ? "Mon compte" : language === "en" ? "My account" : "Mi cuenta"}</a><a href="/driver" className="text-[#AA151B] hover:underline">{language === "ru" ? "Кабинет водителя" : language === "fr" ? "Espace chauffeur" : language === "en" ? "Driver dashboard" : "Panel conductor"}</a></div>
                 {notice && <p role="status" className="mt-4 rounded-xl bg-[#F1BF00] p-3 text-sm leading-6 text-[#870F16]">{notice}</p>}
