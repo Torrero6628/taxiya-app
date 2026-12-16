@@ -184,6 +184,17 @@ async function insertTrip(
 }
 
 export async function POST(request: Request) {
+  const requestOrigin = request.headers.get("origin");
+  let expectedOrigin: string;
+  try {
+    expectedOrigin = new URL(request.url).origin;
+  } catch {
+    return fail("Request origin could not be verified.", 403);
+  }
+  if (!requestOrigin || requestOrigin !== expectedOrigin) {
+    return fail("Cross-origin request rejected.", 403);
+  }
+
   try {
     const passenger = await getPassenger(request);
     if ("error" in passenger) return fail(passenger.error, passenger.status);
