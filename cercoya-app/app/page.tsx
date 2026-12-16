@@ -127,6 +127,7 @@ export default function Home() {
   const [pickup, setPickup] = useState("");
   const [pickupProvince, setPickupProvince] = useState("");
   const [destination, setDestination] = useState("");
+  const [scheduledPickupAt, setScheduledPickupAt] = useState("");
   const [passengerCount, setPassengerCount] = useState(1);
   const [vehicleCategory, setVehicleCategory] = useState<VehicleCategory>("standard");
   const [suitcaseCount, setSuitcaseCount] = useState(0);
@@ -241,6 +242,7 @@ export default function Home() {
             service_type: "vtc",
             pickup_address: pickup.trim(),
             destination_address: destination.trim(),
+            scheduled_pickup_at: scheduledPickupAt ? new Date(scheduledPickupAt).toISOString() : null,
             pickup_province: pickupProvince,
             pickup_latitude: pickupCoordinates.latitude,
             pickup_longitude: pickupCoordinates.longitude,
@@ -290,6 +292,7 @@ export default function Home() {
             service_type: "taxi",
             pickup_address: pickup.trim(),
             destination_address: destination.trim(),
+            scheduled_pickup_at: scheduledPickupAt ? new Date(scheduledPickupAt).toISOString() : null,
             pickup_province: pickupProvince,
             pickup_latitude: pickupCoordinates.latitude,
             pickup_longitude: pickupCoordinates.longitude,
@@ -408,6 +411,10 @@ export default function Home() {
                 <label htmlFor="destination" className="mb-2 block text-sm font-bold">{t.destination}</label>
                 <input id="destination" required maxLength={300} value={destination} onChange={(e) => { setDestination(e.target.value); setQuotePreview(null); setNotice(""); }} placeholder={t.destinationPh} className="w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10" />
                 <SavedPlaces language={language} pickup={pickup} destination={destination} onPickup={setPickup} onDestination={setDestination} />
+                <label htmlFor="scheduledPickupAt" className="mt-4 block text-sm font-bold">{language === "ru" ? "Время подачи автомобиля" : language === "en" ? "Pickup date and time" : language === "fr" ? "Date et heure de prise en charge" : "Fecha y hora de recogida"}
+                  <input id="scheduledPickupAt" type="datetime-local" value={scheduledPickupAt} min={new Date(Date.now() + 5 * 60 * 1000).toISOString().slice(0,16)} max={new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0,16)} onChange={(event) => { setScheduledPickupAt(event.target.value); setQuotePreview(null); }} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10" />
+                  <span className="mt-1 block text-xs font-normal text-[#625B5B]">{language === "ru" ? "Оставь пустым для подачи как можно скорее. Предварительный заказ — до 90 дней." : language === "en" ? "Leave empty for the earliest pickup. Advance bookings up to 90 days." : language === "fr" ? "Laisser vide pour le départ au plus tôt. Réservation jusqu’à 90 jours." : "Déjalo vacío para solicitar el vehículo cuanto antes. Reserva anticipada hasta 90 días."}</span>
+                </label>
                 <section className="mt-5 rounded-2xl border border-[#F2E7E3] bg-[#FFFCF5] p-4" aria-labelledby="ride-requirements-title">
                   <h3 id="ride-requirements-title" className="mb-3 text-sm font-extrabold">{language === "ru" ? "Параметры поездки" : language === "en" ? "Ride requirements" : language === "fr" ? "Besoins du trajet" : "Detalles del viaje"}</h3>
                   <div className="grid grid-cols-2 gap-3">
