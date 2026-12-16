@@ -124,16 +124,28 @@ export async function POST(request: Request) {
       return jsonError("The stored driver payout does not match the fare. Contact support.", 409);
     }
 
-    const paymentQuery = "/rest/v1/trip_payments?select=id,payment_status,stripe_checkout_session_id,provider_payment_id,amount_cents&trip_id=eq." + encodeURIComponent(tripId);
+    const paymentQuery = "/rest/v1/trip_payments?select=id,passenger_id,driver_id,payment_status,stripe_checkout_session_id,provider_payment_id,amount_cents,platform_fee_cents,driver_payout_cents,commission_bps,commission_percent&trip_id=eq." + encodeURIComponent(tripId);
     const existingResponse = await supabaseRequest(supabaseUrl, serviceKey, paymentQuery);
     if (!existingResponse.ok) return jsonError("Could not check the payment record.", 502);
     const existingRows = await existingResponse.json() as Array<{
-      id: string; payment_status: string; stripe_checkout_session_id: string | null;
-      provider_payment_id: string | null; amount_cents: number;
+      id: string; passenger_id: string; driver_id: string | null; payment_status: string;
+      stripe_checkout_session_id: string | null; provider_payment_id: string | null;
+      amount_cents: number; platform_fee_cents: number; driver_payout_cents: number;
+      commission_bps: number; commission_percent: number;
     }>;
     let payment = existingRows[0];
     if (payment?.payment_status === "paid") return jsonError("This trip has already been paid.", 409);
-    if (payment && payment.amount_cents !== amount) return jsonError("The payment amount has changed. Contact support.", 409);
+    if (payment && (
+      payment.passenger_id !== authUser.id ||
+      payment.driver_id !== trip.assigned_driver_id ||
+      payment.amount_cents !== amount ||
+      payment.platform_fee_cents !== fee ||
+      payment.driver_payout_cents !== payout ||
+      payment.commission_bps !== PLATFORM_COMMISSION_BPS ||
+      Number(payment.commission_percent) !== 5
+    )) {
+      return jsonError("The saved payment details no longer match this trip, driver, or 5% commission. Contact TAXIYA support.", 409);
+    }
 
     if (trip.platform_fee_cents === null || trip.driver_payout_cents === null) {
       const fareUpdate = await supabaseRequest(
@@ -160,67 +172,40 @@ export async function POST(request: Request) {
         currency?: string; payment_intent?: string | { id?: string } | null;
         metadata?: Record<string, string>;
       };
-      if (oldSession.status === "open" && oldSession.url) {
-        return NextResponse.json({ url: oldSession.url });
+      if (oldSession.status === "open") {
+        if (
+          oldSession.amount_total !== amount ||
+          oldSession.currency?.toLowerCase() !== "eur" ||
+          oldSession.metadata?.trip_id !== tripId ||
+          oldSession.metadata?.passenger_id !== authUser.id ||
+          oldSession.metadata?.driver_id !== trip.assigned_driver_id
+        ) {
+          return jsonError("The previous Stripe checkout no longer matches this trip. Contact TAXIYA support.", 409);
+        }
+        // Never reuse an open checkout created under an earlier fare,
+        // commission, or connected-account configuration. Expire it first;
+        // only then may a fresh session be created with today's verified split.
+        const expireResponse = await fetch(
+          stripeApi + "/checkout/sessions/" + encodeURIComponent(payment.stripe_checkout_session_id!) + "/expire",
+          { method: "POST", headers: { Authorization: "Bearer " + stripeKey }, cache: "no-store" },
+        );
+        if (!expireResponse.ok) {
+          return jsonError("Could not safely close the previous Stripe checkout. Do not start another payment yet.", 502);
+        }
+        const expiredSession = await expireResponse.json() as { id?: string; status?: string };
+        if (expiredSession.id !== payment.stripe_checkout_session_id || expiredSession.status !== "expired") {
+          return jsonError("Stripe did not confirm that the previous checkout was closed. Do not start another payment yet.", 409);
+        }
+        oldSession.status = "expired";
       }
       // Only a confirmed expired session may be replaced. A complete or unknown
       // state must never create a second payable checkout.
       if (oldSession.status === "complete") {
         if (oldSession.payment_status === "paid") {
-          const intentId = typeof oldSession.payment_intent === "string"
-            ? oldSession.payment_intent
-            : oldSession.payment_intent?.id;
-          if (
-            oldSession.amount_total !== amount ||
-            oldSession.currency?.toLowerCase() !== "eur" ||
-            !intentId ||
-            oldSession.metadata?.trip_id !== tripId ||
-            oldSession.metadata?.passenger_id !== authUser.id ||
-            oldSession.metadata?.driver_id !== trip.assigned_driver_id
-          ) {
-            return jsonError("Stripe's completed payment does not match this trip. Contact TAXIYA support.", 409);
-          }
-          const reconcileResponse = await supabaseRequest(
-            supabaseUrl, serviceKey,
-            "/rest/v1/trip_payments?trip_id=eq." + encodeURIComponent(tripId) + "&stripe_checkout_session_id=eq." + encodeURIComponent(payment.stripe_checkout_session_id),
-            {
-              method: "PATCH",
-              headers: { Prefer: "return=representation" },
-              body: JSON.stringify({
-                payment_status: "paid", provider_payment_id: intentId,
-                paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-              }),
-            },
-          );
-          if (!reconcileResponse.ok) {
-            return jsonError("Stripe confirms payment, but TAXIYA could not update its payment record. Contact support; do not pay again.", 502);
-          }
-          const reconciledRows = await reconcileResponse.json() as Array<{ trip_id: string; payment_status: string; stripe_checkout_session_id: string | null; provider_payment_id: string | null }>;
-          let reconciled = reconciledRows.some((row) =>
-            row.trip_id === tripId && row.payment_status === "paid" &&
-            row.stripe_checkout_session_id === payment.stripe_checkout_session_id &&
-            row.provider_payment_id === intentId
-          );
-          if (!reconciled) {
-            const verifyResponse = await supabaseRequest(
-              supabaseUrl, serviceKey,
-              "/rest/v1/trip_payments?select=trip_id,payment_status,stripe_checkout_session_id,provider_payment_id&trip_id=eq." +
-                encodeURIComponent(tripId) + "&stripe_checkout_session_id=eq." + encodeURIComponent(payment.stripe_checkout_session_id),
-            );
-            if (!verifyResponse.ok) {
-              return jsonError("Stripe confirms payment, but TAXIYA could not verify its payment record. Contact support; do not pay again.", 502);
-            }
-            const verifiedRows = await verifyResponse.json() as Array<{ trip_id: string; payment_status: string; stripe_checkout_session_id: string | null; provider_payment_id: string | null }>;
-            reconciled = verifiedRows.some((row) =>
-              row.trip_id === tripId && row.payment_status === "paid" &&
-              row.stripe_checkout_session_id === payment.stripe_checkout_session_id &&
-              row.provider_payment_id === intentId
-            );
-          }
-          if (!reconciled) {
-            return jsonError("Stripe confirms payment, but TAXIYA has not confirmed the matching ledger entry. Contact support; do not pay again.", 502);
-          }
-          return jsonError("Payment is already completed. Refresh your trips.", 409);
+          // A completed session must be reconciled by the webhook, which
+          // independently verifies the PaymentIntent fee and destination.
+          // Do not mark the ledger paid from Checkout Session fields alone.
+          return jsonError("Stripe reports a completed payment. TAXIYA is verifying the payment details; do not pay again. Refresh your trips shortly.", 409);
         }
         return jsonError("Your payment is still being processed. Refresh your trips in a moment.", 409);
       }
