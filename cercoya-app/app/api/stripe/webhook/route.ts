@@ -157,13 +157,13 @@ export async function POST(request: Request) {
     }
 
     const paymentResponse = await fetch(
-      supabaseUrl + "/rest/v1/trip_payments?select=id,trip_id,passenger_id,driver_id,amount_cents,payment_status,stripe_checkout_session_id&trip_id=eq." + encodeURIComponent(tripId),
+      supabaseUrl + "/rest/v1/trip_payments?select=id,trip_id,passenger_id,driver_id,amount_cents,payment_status,stripe_checkout_session_id,provider_payment_id&trip_id=eq." + encodeURIComponent(tripId),
       { headers, cache: "no-store" },
     );
     if (!paymentResponse.ok) return NextResponse.json({ error: "Could not load payment record." }, { status: 502 });
     const rows = await paymentResponse.json() as Array<{
       id: string; trip_id: string; passenger_id: string; driver_id: string | null;
-      amount_cents: number; payment_status: string; stripe_checkout_session_id: string | null;
+      amount_cents: number; payment_status: string; stripe_checkout_session_id: string | null; provider_payment_id: string | null;
     }>;
     const payment = rows[0];
     if (!payment || payment.stripe_checkout_session_id !== session.id) {
@@ -179,7 +179,12 @@ export async function POST(request: Request) {
       if (session.amount_total !== payment.amount_cents || session.currency?.toLowerCase() !== "eur" || !intentId) {
         return NextResponse.json({ error: "Stripe payment details do not match the stored fare." }, { status: 409 });
       }
-      if (payment.payment_status === "paid") return NextResponse.json({ received: true });
+      if (payment.payment_status === "paid") {
+        if (payment.provider_payment_id !== intentId) {
+          return NextResponse.json({ error: "The recorded payment intent does not match the confirmed Stripe session." }, { status: 409 });
+        }
+        return NextResponse.json({ received: true });
+      }
       const update = await fetch(
         supabaseUrl + "/rest/v1/trip_payments?trip_id=eq." + encodeURIComponent(tripId) + "&stripe_checkout_session_id=eq." + encodeURIComponent(session.id) + "&payment_status=in.(pending,failed)",
         {
@@ -193,12 +198,12 @@ export async function POST(request: Request) {
       const updatedRows = await update.json() as Array<{ id: string }>;
       if (!updatedRows.length) {
         const verify = await fetch(
-          supabaseUrl + "/rest/v1/trip_payments?select=id,payment_status,stripe_checkout_session_id&trip_id=eq." + encodeURIComponent(tripId),
+          supabaseUrl + "/rest/v1/trip_payments?select=id,payment_status,stripe_checkout_session_id,provider_payment_id&trip_id=eq." + encodeURIComponent(tripId),
           { headers, cache: "no-store" },
         );
         if (!verify.ok) return NextResponse.json({ error: "Could not verify the payment status." }, { status: 502 });
-        const verifiedRows = await verify.json() as Array<{ id: string; payment_status: string; stripe_checkout_session_id: string | null }>;
-        if (verifiedRows[0]?.payment_status !== "paid" || verifiedRows[0]?.stripe_checkout_session_id !== session.id) {
+        const verifiedRows = await verify.json() as Array<{ id: string; payment_status: string; stripe_checkout_session_id: string | null; provider_payment_id: string | null }>;
+        if (verifiedRows[0]?.payment_status !== "paid" || verifiedRows[0]?.stripe_checkout_session_id !== session.id || verifiedRows[0]?.provider_payment_id !== intentId) {
           return NextResponse.json({ error: "Payment state changed before confirmation." }, { status: 409 });
         }
       }
