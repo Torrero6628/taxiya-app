@@ -95,7 +95,7 @@ export async function GET(request: Request) {
       fetch(cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,verification_status,wheelchair_accessible,wheelchair_ramp_or_lift,wheelchair_securement_space,foldable_wheelchair_storage,child_stroller_capacity,bicycle_capacity,sports_equipment_capacity&driver_id=eq." + encodeURIComponent(user.id) + "&order=created_at.desc", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
-      fetch(cfg.supabaseUrl + "/rest/v1/documents?select=id,vehicle_id,document_type,review_status,review_notes,reviewed_at,created_at&owner_id=eq." + encodeURIComponent(user.id) + "&order=created_at.desc", {
+      fetch(cfg.supabaseUrl + "/rest/v1/documents?select=id,vehicle_id,document_type,review_status,review_notes,reviewed_at,created_at,issued_on,expires_on,validity_type&owner_id=eq." + encodeURIComponent(user.id) + "&order=created_at.desc", {
         headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store",
       }),
     ]);
@@ -123,9 +123,23 @@ export async function POST(request: Request) {
     const file = form.get("file");
     const vehicleId = String(form.get("vehicle_id") || "");
     const documentType = String(form.get("document_type") || "");
+    const issuedOn = String(form.get("issued_on") || "");
+    const expiresOn = String(form.get("expires_on") || "");
+    const validityType = String(form.get("validity_type") || "fixed");
     if (!(file instanceof File) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(vehicleId) ||
         !DOCUMENT_TYPES.has(documentType)) {
       return fail("Choose a vehicle, document type and file.", 400);
+    }
+    const permitType = documentType === "taxi_license" || documentType === "vtc_authorization";
+    const expiryRequired = ["driving_license", "insurance", "itv"].includes(documentType) || (permitType && validityType !== "indefinite");
+    const validDate = (value: string) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value);
+    if (!["fixed", "indefinite"].includes(validityType) ||
+        (validityType === "indefinite" && !permitType) ||
+        (expiryRequired && !expiresOn) ||
+        !validDate(issuedOn) || !validDate(expiresOn) ||
+        (issuedOn && expiresOn && expiresOn < issuedOn) ||
+        (validityType === "indefinite" && expiresOn)) {
+      return fail("Enter a valid issue and expiry date. Only a taxi/VTC permit may be marked as indefinite.", 400);
     }
     if (file.size < 1 || file.size > MAX_FILE_SIZE || !MIME_TYPES.has(file.type)) {
       return fail("Use a PDF, JPG, PNG or WebP file up to 10 MB.", 400);
@@ -211,6 +225,9 @@ export async function POST(request: Request) {
         vehicle_id: vehicleId,
         document_type: documentType,
         storage_path: storagePath,
+        issued_on: issuedOn || null,
+        expires_on: expiresOn || null,
+        validity_type: validityType,
         review_status: "pending",
       }),
       cache: "no-store",
