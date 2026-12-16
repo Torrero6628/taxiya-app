@@ -114,7 +114,7 @@ export async function POST(request: Request) {
       vehicle_id?: string;
       decision?: string;
       notes?: string;
-      checklist?: { local_compliance_verified?: boolean };
+      checklist?: { local_compliance_verified?: boolean; equipment_evidence_checked?: boolean };
     };
     const decision = body.decision;
     if (decision !== "approved" && decision !== "rejected" && decision !== "suspended") {
