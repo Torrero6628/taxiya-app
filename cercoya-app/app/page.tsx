@@ -117,7 +117,8 @@ export default function Home() {
   const [suitcaseCount, setSuitcaseCount] = useState(0);
   const [handLuggageCount, setHandLuggageCount] = useState(0);
   const [extraLuggageCount, setExtraLuggageCount] = useState(0);
-  const [hasPet, setHasPet] = useState(false);\n  const [airportMeetGreet, setAirportMeetGreet] = useState(false);
+  const [hasPet, setHasPet] = useState(false);
+  const [airportMeetGreet, setAirportMeetGreet] = useState(false);
   const [specialRequirements, setSpecialRequirements] = useState("");
   const [childSeatType, setChildSeatType] = useState<"none" | "infant" | "child" | "booster">("none");
   const [pickupCoordinates, setPickupCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -126,7 +127,8 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [quotePreview, setQuotePreview] = useState<VtcQuotePreview | null>(null);
-  const t = copy[language];\n  const airportMeetGreetText = language === "ru" ? "Встреча в аэропорту с табличкой" : language === "en" ? "Airport meet and greet with name sign" : language === "fr" ? "Accueil à l’aéroport avec pancarte nominative" : "Recepción en aeropuerto con cartel con el nombre";\n  const bookingSpecialRequirements = [specialRequirements.trim(), airportMeetGreet ? airportMeetGreetText : ""].filter(Boolean).join("; ");
+  const t = copy[language];
+  const airportMeetGreetText = language === "ru" ? "Встреча в аэропорту с табличкой" : language === "en" ? "Airport meet and greet with name sign" : language === "fr" ? "Accueil à l’aéroport avec pancarte nominative" : "Recepción en aeropuerto con cartel con el nombre";\n  const bookingSpecialRequirements = [specialRequirements.trim(), airportMeetGreet ? airportMeetGreetText : ""].filter(Boolean).join("; ");
 
   useEffect(() => {
     if (!pickupCoordinates || !pickupProvince) return;
@@ -278,7 +280,7 @@ export default function Home() {
       if (!created.trip_id) throw new Error(t.requestError);
       sessionStorage.removeItem("taxiya_taxi_request_id");
       setNotice(t.ready);
-      setPickup(""); setDestination(""); setPickupCoordinates(null); setNearbyVehicles([]); setSpecialRequirements("");
+      setPickup(""); setDestination(""); setPickupCoordinates(null); setNearbyVehicles([]); setSpecialRequirements(""); setAirportMeetGreet(false);
       router.push("/trips");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : t.requestError);
