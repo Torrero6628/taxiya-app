@@ -78,7 +78,7 @@ export async function GET(request: Request) {
   const { cfg } = access;
   try {
     const vehiclesResponse = await fetch(
-      cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id,service_type,make,model,plate_number,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province,verification_status,created_at&verification_status=eq.pending&order=created_at.asc",
+      cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id,service_type,make,model,plate_number,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province,verification_status,equipment_verification_status,wheelchair_accessible,wheelchair_ramp_or_lift,wheelchair_securement_space,foldable_wheelchair_storage,child_stroller_capacity,bicycle_capacity,sports_equipment_capacity,created_at&or=(verification_status.eq.pending,equipment_verification_status.eq.pending)&order=created_at.asc",
       { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
     );
     if (!vehiclesResponse.ok) return fail("Could not load vehicles awaiting verification.", 502);
@@ -123,6 +123,69 @@ export async function POST(request: Request) {
     const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 1000) : "";
     if (decision === "rejected" && notes.length < 5) {
       return fail("Provide a rejection reason of at least 5 characters.", 400);
+    }
+
+    if (body.action === "review_equipment") {
+      if (!body.vehicle_id || !/^[0-9a-f-]{36}$/i.test(body.vehicle_id) || decision === "suspended") {
+        return fail("Invalid equipment review request.", 400);
+      }
+      if (decision === "approved" && body.checklist?.equipment_evidence_checked !== true) {
+        return fail("Confirm that the submitted photos show the declared equipment and its safe installation.", 409);
+      }
+      const vehicleResponse = await fetch(
+        cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id,equipment_verification_status,wheelchair_accessible,wheelchair_ramp_or_lift,wheelchair_securement_space,foldable_wheelchair_storage,child_stroller_capacity,bicycle_capacity,sports_equipment_capacity&id=eq." + encodeURIComponent(body.vehicle_id),
+        { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
+      );
+      if (!vehicleResponse.ok) return fail("Could not load vehicle equipment.", 502);
+      const vehicles = await vehicleResponse.json() as Array<{id:string;driver_id:string;equipment_verification_status:string;wheelchair_accessible:boolean;wheelchair_ramp_or_lift:boolean;wheelchair_securement_space:boolean;foldable_wheelchair_storage:boolean;child_stroller_capacity:number;bicycle_capacity:number;sports_equipment_capacity:number}>;
+      const vehicle = vehicles[0];
+      if (!vehicle) return fail("Vehicle not found.", 404);
+      if (vehicle.equipment_verification_status !== "pending") return fail("Equipment is not awaiting review.", 409);
+      const claimsEquipment = vehicle.wheelchair_accessible || vehicle.wheelchair_ramp_or_lift || vehicle.wheelchair_securement_space ||
+        vehicle.foldable_wheelchair_storage || vehicle.child_stroller_capacity > 0 || vehicle.bicycle_capacity > 0 || vehicle.sports_equipment_capacity > 0;
+      if (!claimsEquipment) return fail("No special equipment is declared for this vehicle.", 409);
+      if (decision === "approved") {
+        const docsResponse = await fetch(
+          cfg.supabaseUrl + "/rest/v1/documents?select=document_type,owner_id,storage_path&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
+          "&owner_id=eq." + encodeURIComponent(vehicle.driver_id) + "&review_status=eq.approved&document_type=in.(vehicle_equipment_photo,wheelchair_equipment_photo)",
+          { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
+        );
+        if (!docsResponse.ok) return fail("Could not verify equipment evidence.", 502);
+        const docs = await docsResponse.json() as Array<{document_type:string;owner_id:string;storage_path:string|null}>;
+        const valid = await Promise.all(docs.map(async doc => {
+          const prefix = vehicle.driver_id + "/" + vehicle.id + "/";
+          if (!doc.storage_path || !doc.storage_path.startsWith(prefix) || doc.storage_path.includes("..")) return false;
+          return Boolean(await signedUrl(cfg, doc.storage_path));
+        }));
+        const hasGeneralPhoto = docs.some((doc,i)=>doc.document_type==="vehicle_equipment_photo" && doc.owner_id===vehicle.driver_id && valid[i]);
+        const hasWheelchairPhoto = docs.some((doc,i)=>doc.document_type==="wheelchair_equipment_photo" && doc.owner_id===vehicle.driver_id && valid[i]);
+        if (!hasGeneralPhoto) return fail("Approve at least one clear vehicle equipment photo before approval.", 409);
+        if (vehicle.wheelchair_accessible && !hasWheelchairPhoto) return fail("Approve a photo showing the wheelchair ramp or lift and securement area before approval.", 409);
+        if (vehicle.wheelchair_accessible && !(vehicle.wheelchair_ramp_or_lift && vehicle.wheelchair_securement_space)) {
+          return fail("Wheelchair accessibility requires a declared ramp or lift and securement space.", 409);
+        }
+      }
+      const update = await fetch(
+        cfg.supabaseUrl + "/rest/v1/vehicles?id=eq." + encodeURIComponent(vehicle.id) + "&equipment_verification_status=eq.pending",
+        {
+          method: "PATCH",
+          headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey, "Content-Type": "application/json", Prefer: "return=representation" },
+          body: JSON.stringify({
+            equipment_verification_status: decision === "approved" ? "verified" : "rejected",
+            equipment_verified_at: decision === "approved" ? new Date().toISOString() : null,
+            equipment_verified_by: decision === "approved" ? user.id : null,
+            equipment_verification_notes: notes || null,
+            is_online: false,
+            is_available: false,
+            updated_at: new Date().toISOString(),
+          }),
+          cache: "no-store",
+        },
+      );
+      if (!update.ok) return fail("Could not save equipment verification.", 502);
+      const rows = await update.json() as Array<{id:string;equipment_verification_status:string}>;
+      if (!rows.length) return fail("Equipment review was already completed.", 409);
+      return NextResponse.json({ reviewed: true, equipment: rows[0] });
     }
 
     if (body.action === "review_document") {
