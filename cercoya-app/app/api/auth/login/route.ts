@@ -1,8 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 const ACCESS_COOKIE = "taxiya_access";
 const REFRESH_COOKIE = "taxiya_refresh";
 const COOKIE_OPTIONS = {
