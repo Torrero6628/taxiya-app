@@ -136,6 +136,10 @@ export async function POST(request: Request) {
         cache: "no-store",
       });
       if (!recorded.ok) return NextResponse.json({ error: "Could not record the Stripe refund." }, { status: 502 });
+      const refundWasRecorded = await recorded.json() as boolean;
+      if (refundWasRecorded !== true) {
+        return NextResponse.json({ error: "Stripe refund was verified but the payment ledger did not accept the update." }, { status: 409 });
+      }
       return NextResponse.json({ received: true, refund_recorded: true });
     }
 
