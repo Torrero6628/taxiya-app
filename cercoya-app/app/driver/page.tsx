@@ -17,6 +17,7 @@ type Vehicle = {
   is_available: boolean;
   is_online: boolean;
   service_province: string | null;
+  vehicle_category: "standard" | "estate" | "minivan" | "wheelchair_accessible" | null;
   passenger_capacity: number | null;
   suitcase_capacity: number | null;
   hand_luggage_capacity: number | null;
@@ -32,7 +33,7 @@ type Trip = {
   status: "accepted" | "driver_arriving" | "in_progress";
   requested_at: string;
 };
-type OpenTrip = { offer_id: string; trip_id: string; vehicle_id: string; expires_at: string; service_type: "taxi" | "vtc"; pickup_address: string; destination_address: string; pickup_province: string | null; requested_at: string; passenger_count: number; suitcase_count: number; hand_luggage_count: number; extra_luggage_count: number; has_pet: boolean; child_seat_type: "none" | "infant" | "child" | "booster"; special_requirements: string | null; };
+type OpenTrip = { offer_id: string; trip_id: string; vehicle_id: string; expires_at: string; service_type: "taxi" | "vtc"; pickup_address: string; destination_address: string; pickup_province: string | null; requested_at: string; passenger_count: number; suitcase_count: number; hand_luggage_count: number; extra_luggage_count: number; has_pet: boolean; child_seat_type: "none" | "infant" | "child" | "booster"; special_requirements: string | null; vehicle_category: "standard" | "estate" | "minivan" | "wheelchair_accessible"; };
 
 const words = {
   es: { title: "Panel del conductor", subtitle: "Gestiona tu vehículo y tus viajes.", login: "Inicia sesión para acceder al panel del conductor.", loading: "Cargando tus datos…", empty: "No hay vehículos asociados a esta cuenta. Registra tu vehículo primero.", error: "No se pudieron cargar los datos.", refresh: "Actualizar", available: "Disponible para recibir viajes", unavailable: "No disponible", pending: "Pendiente de verificación", approved: "Verificado", rejected: "Verificación rechazada", suspended: "Suspendido", enable: "Activar disponibilidad", disable: "Dejar de recibir viajes", saving: "Guardando…", saved: "Disponibilidad actualizada.", saveError: "No se pudo cambiar la disponibilidad.", permit: "Permiso", back: "Volver al inicio", taxi: "Taxi", vtc: "VTC", register: "Registrar vehículo", trips: "Viajes asignados", openRequests: "Solicitudes disponibles", noOpenRequests: "No hay solicitudes compatibles en este momento.", accept: "Aceptar pedido", decline: "Rechazar", offerExpires: "Responder antes de", accepting: "Aceptando…", acceptedRequest: "Pedido aceptado correctamente.", acceptError: "No se pudo aceptar el pedido.", declineError: "No se pudo rechazar la solicitud.", noTrips: "No tienes viajes activos.", from: "Recogida", to: "Destino", accepted: "Pedido aceptado", driver_arriving: "En camino al pasajero", in_progress: "Viaje en curso", go: "Ir al pasajero", start: "Iniciar viaje", complete: "Completar viaje", tripSaved: "Estado del viaje actualizado.", tripError: "No se pudo actualizar el viaje.", payouts: "Configurar cobros", payoutsText: "Conecta tu cuenta bancaria de forma segura para recibir tus pagos.", payoutReady: "Cuenta de cobros activa.", payoutPending: "Completa la configuración de Stripe para recibir pagos.", payoutsBusy: "Abriendo Stripe…", payoutsError: "No se pudo iniciar la configuración de cobros.", gpsActive: "GPS activo: compartiendo tu ubicación para recibir solicitudes.", gpsWaiting: "El GPS se activa al aceptar un viaje.", gpsDenied: "Permite la ubicación en el teléfono para compartir tu posición.", gpsSyncError: "No se pudo enviar la ubicación. Comprueba tu conexión y los permisos GPS.", offerPassengers: "Pasajeros", offerSuitcases: "Maletas", offerHandLuggage: "Equipaje de mano", offerExtraLuggage: "Bultos voluminosos", offerPet: "Viaja con animal", offerChildSeat: "Silla infantil", offerSpecial: "Requisitos adicionales", capacityTitle: "Capacidad y equipamiento", passengers: "Plazas para pasajeros", suitcases: "Maletas grandes", handLuggage: "Equipaje de mano", extraLuggage: "Bultos voluminosos", pets: "Acepta animales", childSeats: "Sillas infantiles disponibles", infantSeat: "Bebé", childSeat: "Niño", boosterSeat: "Elevador", saveCapacity: "Guardar capacidad", capacitySaved: "Capacidad del vehículo guardada.", capacityError: "No se pudo guardar la capacidad.", offlineToEdit: "Desconecta el vehículo para editar estos datos.", rating: "Tu valoración", reviews: "valoraciones" },
@@ -235,7 +236,7 @@ export default function DriverPage() {
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
     if (vehicle.is_online || vehicle.is_available) { setMessage(t.offlineToEdit); return; }
-    if (vehicle.passenger_capacity === null || vehicle.suitcase_capacity === null || vehicle.hand_luggage_capacity === null || vehicle.extra_luggage_capacity === null) {
+    if (!vehicle.vehicle_category || vehicle.passenger_capacity === null || vehicle.suitcase_capacity === null || vehicle.hand_luggage_capacity === null || vehicle.extra_luggage_capacity === null) {
       setMessage(t.capacityError); return;
     }
     setSaving(vehicle.id); setMessage("");
@@ -393,7 +394,19 @@ export default function DriverPage() {
               <div className="mt-5 border-t border-[#E5E5E5] pt-4">
                 <h3 className="text-sm font-extrabold">{t.capacityTitle}</h3>
                 {(vehicle.is_online || vehicle.is_available) && <p className="mt-2 text-xs text-[#80551b]">{t.offlineToEdit}</p>}
-                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                
+                <label className="mt-3 block text-xs font-semibold text-[#625B5B]">
+                  {language === "ru" ? "Категория автомобиля" : language === "en" ? "Vehicle category" : language === "fr" ? "Catégorie du véhicule" : "Categoría del vehículo"}
+                  <select value={vehicle.vehicle_category || ""} disabled={vehicle.is_online || vehicle.is_available || saving === vehicle.id}
+                    onChange={(event) => setVehicles((current) => current.map((item) => item.id === vehicle.id ? { ...item, vehicle_category: (event.target.value || null) as Vehicle["vehicle_category"] } : item))}
+                    className="mt-1 w-full rounded-lg border border-[#E5E5E5] px-3 py-2 text-sm text-[#28191A] disabled:bg-[#F5F5F5]">
+                    <option value="">{language === "ru" ? "Выберите категорию" : language === "en" ? "Select category" : language === "fr" ? "Choisir une catégorie" : "Seleccionar categoría"}</option>
+                    <option value="standard">{language === "ru" ? "Обычный автомобиль" : language === "en" ? "Standard car" : language === "fr" ? "Voiture standard" : "Vehículo estándar"}</option>
+                    <option value="estate">{language === "ru" ? "Универсал" : language === "en" ? "Estate / station wagon" : language === "fr" ? "Break" : "Familiar"}</option>
+                    <option value="minivan">{language === "ru" ? "Минивэн (6–8 мест)" : language === "en" ? "Minivan (6–8 seats)" : language === "fr" ? "Monospace (6–8 places)" : "Monovolumen (6–8 plazas)"}</option>
+                    <option value="wheelchair_accessible">{language === "ru" ? "Для пассажира на коляске" : language === "en" ? "Wheelchair-accessible" : language === "fr" ? "Accessible en fauteuil" : "Adaptado para silla de ruedas"}</option>
+                  </select>
+                </label>\n                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {([
                     ["passenger_capacity", t.passengers, 1, 8],
                     ["suitcase_capacity", t.suitcases, 0, 12],
@@ -467,7 +480,7 @@ export default function DriverPage() {
                   <div className="mt-4 rounded-xl bg-[#FFF9E5] p-4">
                     <p className="text-xs font-extrabold uppercase tracking-wide text-[#625B5B]">{language === "ru" ? "Параметры заказа" : language === "fr" ? "Détails de la demande" : language === "en" ? "Ride requirements" : "Detalles del servicio"}</p>
                     <div className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-                      <p><span className="font-semibold">{t.offerPassengers}:</span> {trip.passenger_count}</p>
+                      <p><span className="font-semibold">{language === "ru" ? "Категория" : language === "en" ? "Category" : language === "fr" ? "Catégorie" : "Categoría"}:</span> {trip.vehicle_category === "standard" ? (language === "ru" ? "Обычный" : "Standard") : trip.vehicle_category === "estate" ? (language === "ru" ? "Универсал" : "Estate") : trip.vehicle_category === "minivan" ? "Minivan" : (language === "ru" ? "Для коляски" : "Wheelchair accessible")}</p>\n                      <p><span className="font-semibold">{t.offerPassengers}:</span> {trip.passenger_count}</p>
                       <p><span className="font-semibold">{t.offerSuitcases}:</span> {trip.suitcase_count}</p>
                       <p><span className="font-semibold">{t.offerHandLuggage}:</span> {trip.hand_luggage_count}</p>
                       <p><span className="font-semibold">{t.offerExtraLuggage}:</span> {trip.extra_luggage_count}</p>
