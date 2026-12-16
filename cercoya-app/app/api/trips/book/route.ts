@@ -250,6 +250,7 @@ export async function POST(request: Request) {
         id: body.request_id,
         passenger_id: passenger.userId,
         service_type: "taxi",
+        fare_calculation_mode: "taximeter",
         pickup_address: body.pickup_address.trim(),
         destination_address: body.destination_address.trim(),
         pickup_province: body.pickup_province,
