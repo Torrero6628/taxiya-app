@@ -168,8 +168,18 @@ export async function POST(request: Request) {
       stripe_checkout_session_id: string | null; provider_payment_id: string | null;
     }>;
     const payment = rows[0];
-    if (!payment || payment.stripe_checkout_session_id !== session.id) {
+    if (!payment) {
       return NextResponse.json({ error: "Checkout session does not match the payment record." }, { status: 409 });
+    }
+    if (payment.stripe_checkout_session_id !== session.id) {
+      // Checkout can safely replace a session only after Stripe confirms that
+      // the previous session expired. Its delayed expiration webhook may then
+      // arrive after the payment row points at the replacement session.
+      // Acknowledge that stale expiration without changing the current ledger.
+      if (event.type === "checkout.session.expired") {
+        return NextResponse.json({ received: true, stale_session_ignored: true });
+      }
+      return NextResponse.json({ error: "Checkout session does not match the current payment record." }, { status: 409 });
     }
     if (session.metadata?.passenger_id !== payment.passenger_id || session.metadata?.driver_id !== payment.driver_id) {
       return NextResponse.json({ error: "Checkout metadata does not match the payment participants." }, { status: 409 });
