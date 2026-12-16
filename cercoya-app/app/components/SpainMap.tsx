@@ -133,8 +133,17 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ro
       );
     });
 
+    routeLayer.current?.remove();
+    routeDestinationMarker.current?.remove();
+    routeLayer.current = null;
+    routeDestinationMarker.current = null;
+    if (routePoints.length > 1) {
+      routeLayer.current = window.L.polyline(routePoints, { color: "#AA151B", weight: 5, opacity: 0.9 }).addTo(map.current);
+      routeDestinationMarker.current = window.L.circleMarker(routePoints[routePoints.length - 1], { radius: 9, color: "#ffffff", fillColor: "#AA151B", fillOpacity: 1 }).addTo(map.current).bindPopup(language === "ru" ? "Место назначения" : language === "en" ? "Destination" : language === "fr" ? "Destination" : "Destino");
+      map.current.fitBounds([[Math.min(...routePoints.map(p => p[0])), Math.min(...routePoints.map(p => p[1]))], [Math.max(...routePoints.map(p => p[0])), Math.max(...routePoints.map(p => p[1]))]], { padding: [30, 30], maxZoom: 13 });
+    }
     if (pickup) {
-      map.current.setView([pickup.latitude, pickup.longitude], 13);
+      if (routePoints.length < 2) map.current.setView([pickup.latitude, pickup.longitude], 13);
       pickupMarker.current?.remove();
       pickupMarker.current = window.L.circleMarker([pickup.latitude, pickup.longitude], {
         radius: 10, color: "#ffffff", fillColor: "#F1BF00", fillOpacity: 1,
