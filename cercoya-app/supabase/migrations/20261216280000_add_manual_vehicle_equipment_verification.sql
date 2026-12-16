@@ -8,6 +8,8 @@ alter table public.vehicles add constraint vehicles_equipment_verification_statu
 alter table public.vehicles drop constraint if exists vehicles_equipment_verification_notes_length_check;
 alter table public.vehicles add constraint vehicles_equipment_verification_notes_length_check check (equipment_verification_notes is null or length(equipment_verification_notes)<=1000);
 
+update public.vehicles set equipment_verification_status=case when wheelchair_accessible or wheelchair_ramp_or_lift or wheelchair_securement_space or foldable_wheelchair_storage or child_stroller_capacity>0 or bicycle_capacity>0 or sports_equipment_capacity>0 then 'pending' else 'not_required' end, equipment_verified_at=null,equipment_verified_by=null,equipment_verification_notes=null where equipment_verification_status='not_required' and (wheelchair_accessible or wheelchair_ramp_or_lift or wheelchair_securement_space or foldable_wheelchair_storage or child_stroller_capacity>0 or bicycle_capacity>0 or sports_equipment_capacity>0);
+
 create or replace function private.vehicle_matches_trip(v public.vehicles,t public.trips)
 returns boolean language sql immutable set search_path=''
 as $function$
@@ -31,7 +33,7 @@ create or replace function public.update_my_vehicle_capacity(
  p_wheelchair_securement_space boolean,p_foldable_wheelchair_storage boolean,p_child_stroller_capacity integer,p_bicycle_capacity integer,p_sports_equipment_capacity integer
 ) returns boolean language plpgsql security definer set search_path=''
 as $function$
-declare current_driver uuid:=auth.uid(); claims_equipment boolean;
+declare current_driver uuid:=auth.uid(); claims_equipment boolean; equipment_changed boolean;
 begin
  if current_driver is null then raise exception 'Authentication required'; end if;
  if p_vehicle_category is null or p_vehicle_category not in ('standard','estate','minivan','premium','wheelchair_accessible')
@@ -51,15 +53,24 @@ begin
  then raise exception 'Provide a valid vehicle category, capacity and equipment'; end if;
  claims_equipment:=p_wheelchair_accessible or p_wheelchair_ramp_or_lift or p_wheelchair_securement_space or p_foldable_wheelchair_storage
  or p_child_stroller_capacity>0 or p_bicycle_capacity>0 or p_sports_equipment_capacity>0;
+ select (v.wheelchair_accessible,v.wheelchair_ramp_or_lift,v.wheelchair_securement_space,v.foldable_wheelchair_storage,v.child_stroller_capacity,v.bicycle_capacity,v.sports_equipment_capacity)
+ is distinct from (p_wheelchair_accessible,p_wheelchair_ramp_or_lift,p_wheelchair_securement_space,p_foldable_wheelchair_storage,p_child_stroller_capacity,p_bicycle_capacity,p_sports_equipment_capacity)
+ into equipment_changed from public.vehicles v where v.id=p_vehicle_id and v.driver_id=current_driver and v.is_online=false and v.is_available=false;
+ if not found then raise exception 'Vehicle must belong to you and be offline before editing'; end if;
  update public.vehicles set vehicle_category=p_vehicle_category,passenger_capacity=p_passenger_capacity,suitcase_capacity=p_suitcase_capacity,
  hand_luggage_capacity=p_hand_luggage_capacity,extra_luggage_capacity=p_extra_luggage_capacity,accepts_pets=p_accepts_pets,child_seat_types=p_child_seat_types,
  wheelchair_accessible=p_wheelchair_accessible,wheelchair_ramp_or_lift=p_wheelchair_ramp_or_lift,wheelchair_securement_space=p_wheelchair_securement_space,
  foldable_wheelchair_storage=p_foldable_wheelchair_storage,child_stroller_capacity=p_child_stroller_capacity,bicycle_capacity=p_bicycle_capacity,
  sports_equipment_capacity=p_sports_equipment_capacity,
- equipment_verification_status=case when claims_equipment then 'pending' else 'not_required' end,
- equipment_verified_at=null,equipment_verified_by=null,equipment_verification_notes=null,updated_at=now()
+ equipment_verification_status=case when equipment_changed then case when claims_equipment then 'pending' else 'not_required' end else equipment_verification_status end,
+ equipment_verified_at=case when equipment_changed then null else equipment_verified_at end,
+ equipment_verified_by=case when equipment_changed then null else equipment_verified_by end,
+ equipment_verification_notes=case when equipment_changed then null else equipment_verification_notes end,updated_at=now()
  where id=p_vehicle_id and driver_id=current_driver and is_online=false and is_available=false;
- if not found then raise exception 'Vehicle must belong to you and be offline before editing'; end if;
+ if equipment_changed then
+ update public.documents set review_status='pending',review_notes='Vehicle equipment declaration changed; evidence review required.',reviewed_at=null,reviewed_by=null
+ where vehicle_id=p_vehicle_id and owner_id=current_driver and document_type in ('vehicle_equipment_photo','wheelchair_equipment_photo') and review_status='approved';
+ end if;
  return true;
 end;$function$;
 revoke all on function public.update_my_vehicle_capacity(uuid,integer,integer,integer,integer,boolean,text[],text,boolean,boolean,boolean,boolean,integer,integer,integer) from public,anon;
