@@ -15,6 +15,7 @@ type Trip = {
   destination_address: string;
   status: string;
   requested_at: string;
+  scheduled_pickup_at: string | null;
   driver_latitude: number | null;
   driver_longitude: number | null;
   driver_location_updated_at: string | null;
@@ -54,7 +55,7 @@ export default function TripsPage() {
       const url = "/api/supabase";
           if (!url) throw new Error(t.error);
       const query = new URLSearchParams({
-        select: "id,service_type,pickup_address,destination_address,status,requested_at,driver_latitude,driver_longitude,driver_location_updated_at,final_fare_cents",
+        select: "id,service_type,pickup_address,destination_address,status,requested_at,scheduled_pickup_at,driver_latitude,driver_longitude,driver_location_updated_at,final_fare_cents",
         passenger_id: "eq." + session.user_id,
         order: "requested_at.desc",
         limit: "50",
@@ -220,6 +221,7 @@ export default function TripsPage() {
                 <div><p className="text-xs font-bold uppercase tracking-wide text-[#625B5B]">{language === "ru" ? "Куда" : language === "fr" ? "Destination" : language === "en" ? "Destination" : "Destino"}</p><p className="mt-1 text-sm font-semibold">{trip.destination_address}</p></div>
               </div>
               <p className="mt-4 text-xs text-[#625B5B]">{new Date(trip.requested_at).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES")}</p>
+              {trip.scheduled_pickup_at && <p className="mt-2 text-sm font-extrabold text-[#AA151B]">{language === "ru" ? "Запланированная подача:" : language === "en" ? "Scheduled pickup:" : language === "fr" ? "Prise en charge prévue :" : "Recogida programada:"} {new Date(trip.scheduled_pickup_at).toLocaleString(language === "ru" ? "ru-RU" : language === "fr" ? "fr-FR" : language === "en" ? "en-GB" : "es-ES")}</p>}
               {["requested", "accepted", "driver_arriving"].includes(trip.status) && <div className="mt-4">{cancellationFeeEnabled && <p className="mb-2 text-xs leading-5 text-[#80551b]">{t.cancelFee}</p>}<div className="flex justify-end"><button type="button" disabled={cancelBusy === trip.id} onClick={() => void cancelTrip(trip)} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-50">{cancelBusy === trip.id ? t.cancelling : t.cancel}</button></div></div>}
               {trip.status === "completed" && <div className="mt-4 rounded-xl border border-[#E5E5E5] p-4">
                 <h3 className="font-extrabold">{t.rateTitle}</h3>
