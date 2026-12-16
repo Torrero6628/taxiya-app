@@ -12,6 +12,8 @@ const DOCUMENT_TYPES = new Set([
   "vehicle_registration",
   "insurance",
   "itv",
+  "vehicle_equipment_photo",
+  "wheelchair_equipment_photo",
   "other",
 ]);
 
@@ -138,13 +140,16 @@ export async function POST(request: Request) {
     if (profiles[0]?.role !== "driver") return fail("Driver account required.", 403);
 
     const vehicleResponse = await fetch(
-      cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,verification_status&id=eq." + encodeURIComponent(vehicleId) + "&driver_id=eq." + encodeURIComponent(user.id),
+      cfg.supabaseUrl + "/rest/v1/vehicles?select=id,service_type,verification_status,wheelchair_accessible,wheelchair_ramp_or_lift,wheelchair_securement_space,foldable_wheelchair_storage,child_stroller_capacity,bicycle_capacity,sports_equipment_capacity&id=eq." + encodeURIComponent(vehicleId) + "&driver_id=eq." + encodeURIComponent(user.id),
       { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
     );
     if (!vehicleResponse.ok) return fail("Could not verify vehicle ownership.", 502);
-    const vehicles = await vehicleResponse.json() as Array<{ id: string; service_type: string }>;
+    const vehicles = await vehicleResponse.json() as Array<{ id: string; service_type: string; wheelchair_accessible: boolean; wheelchair_ramp_or_lift: boolean; wheelchair_securement_space: boolean; foldable_wheelchair_storage: boolean; child_stroller_capacity: number; bicycle_capacity: number; sports_equipment_capacity: number }>;
     const vehicle = vehicles[0];
     if (!vehicle) return fail("This vehicle does not belong to your account.", 404);
+    const equipmentClaimed = vehicle.wheelchair_accessible || vehicle.wheelchair_ramp_or_lift || vehicle.wheelchair_securement_space || vehicle.foldable_wheelchair_storage || vehicle.child_stroller_capacity > 0 || vehicle.bicycle_capacity > 0 || vehicle.sports_equipment_capacity > 0;
+    if ((documentType === "vehicle_equipment_photo" || documentType === "wheelchair_equipment_photo") && !equipmentClaimed) return fail("Declare the vehicle equipment in your driver cabinet before uploading evidence.", 409);
+    if (documentType === "wheelchair_equipment_photo" && !vehicle.wheelchair_accessible) return fail("This vehicle has no declared wheelchair-accessible equipment.", 409);
     if ((documentType === "taxi_license" && vehicle.service_type !== "taxi") ||
         (documentType === "vtc_authorization" && vehicle.service_type !== "vtc")) {
       return fail("The selected permit document does not match this vehicle's service type.", 400);
@@ -177,7 +182,9 @@ export async function POST(request: Request) {
           Authorization: "Bearer " + cfg.serviceKey,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ verification_status: "pending", is_online: false, is_available: false, verified_by: null, verified_at: null, verification_notes: "New documents submitted; re-verification required.", verification_checklist: {}, updated_at: new Date().toISOString() }),
+        body: JSON.stringify(documentType === "vehicle_equipment_photo" || documentType === "wheelchair_equipment_photo"
+          ? { equipment_verification_status: "pending", equipment_verified_at: null, equipment_verified_by: null, equipment_verification_notes: null, is_online: false, is_available: false, updated_at: new Date().toISOString() }
+          : { verification_status: "pending", is_online: false, is_available: false, verified_by: null, verified_at: null, verification_notes: "New documents submitted; re-verification required.", verification_checklist: {}, updated_at: new Date().toISOString() }),
         cache: "no-store",
       },
     );
