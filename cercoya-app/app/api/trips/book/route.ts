@@ -65,7 +65,7 @@ function readToken(token: string, secret: string): QuotePayload | null {
   }
 }
 
-function validCoordinates(lat: unknown, lng: unknown) {
+function validRideRequirements(body: BookingInput) {\n  return Number.isInteger(body.passenger_count) && body.passenger_count! >= 1 && body.passenger_count! <= 8 &&\n    Number.isInteger(body.suitcase_count) && body.suitcase_count! >= 0 && body.suitcase_count! <= 12 &&\n    Number.isInteger(body.hand_luggage_count) && body.hand_luggage_count! >= 0 && body.hand_luggage_count! <= 12 &&\n    Number.isInteger(body.extra_luggage_count) && body.extra_luggage_count! >= 0 && body.extra_luggage_count! <= 12 &&\n    typeof body.has_pet === "boolean" && ["none", "infant", "child", "booster"].includes(body.child_seat_type || "");\n}\n\nfunction rideRequirements(body: BookingInput) {\n  return { passenger_count: body.passenger_count, suitcase_count: body.suitcase_count, hand_luggage_count: body.hand_luggage_count, extra_luggage_count: body.extra_luggage_count, has_pet: body.has_pet, child_seat_type: body.child_seat_type };\n}\n\nfunction validCoordinates(lat: unknown, lng: unknown) {
   // Cover all Spanish territory: mainland, Balearic and Canary Islands, Ceuta and Melilla.
   // The province geocoder below performs the authoritative pickup-area check.
   return typeof lat === "number" && Number.isFinite(lat) && lat >= 27 && lat <= 44.5 &&
@@ -230,7 +230,7 @@ export async function POST(request: Request) {
     if (!signingSecret || signingSecret.length < 32) return fail("Secure VTC quotes are not configured.", 503);
 
     if (action === "quote") {
-      if (body.service_type !== "vtc" ||
+      if (!validRideRequirements(body) || body.service_type !== "vtc" ||
           typeof body.pickup_address !== "string" || !body.pickup_address.trim() || body.pickup_address.length > 300 ||
           typeof body.destination_address !== "string" || !body.destination_address.trim() || body.destination_address.length > 300 ||
           typeof body.pickup_province !== "string" || !provinces.has(body.pickup_province) ||
@@ -318,7 +318,7 @@ export async function POST(request: Request) {
         quoted_fare_cents: fare,
         distance_meters: Math.round(distance!),
         duration_seconds: Math.round(durationSeconds),
-        expires_at: Math.floor(Date.now() / 1000) + 300,
+        expires_at: Math.floor(Date.now() / 1000) + 300,\n        passenger_count: body.passenger_count!, suitcase_count: body.suitcase_count!, hand_luggage_count: body.hand_luggage_count!, extra_luggage_count: body.extra_luggage_count!, has_pet: body.has_pet!, child_seat_type: body.child_seat_type!,
       };
       return NextResponse.json({
         quote_token: makeToken(payload, signingSecret),
@@ -346,7 +346,7 @@ export async function POST(request: Request) {
         destination_latitude: quote.destination_latitude,
         destination_longitude: quote.destination_longitude,
         quoted_fare_cents: quote.quoted_fare_cents,
-        fare_source: "server_vtc_quote",
+        fare_source: "server_vtc_quote",\n        passenger_count: quote.passenger_count, suitcase_count: quote.suitcase_count, hand_luggage_count: quote.hand_luggage_count, extra_luggage_count: quote.extra_luggage_count, has_pet: quote.has_pet, child_seat_type: quote.child_seat_type,
       }, true);
       if (!trip?.id) return fail("The VTC request could not be saved.", 502);
       return NextResponse.json({ trip_id: trip.id, created: true, amount_cents: quote.quoted_fare_cents });
