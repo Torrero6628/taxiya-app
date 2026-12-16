@@ -123,7 +123,7 @@ export async function POST(request: Request) {
       (tariff.jurisdiction_type === "municipality" && same(tariff.jurisdiction_name, vehicle.service_area)) ||
       (tariff.jurisdiction_type === "autonomous_community" && same(tariff.jurisdiction_name, vehicle.service_autonomous_community))
     );
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
     if (!tariff || !jurisdictionMatches || tariff.effective_from > today || (tariff.effective_to && tariff.effective_to < today)) return fail("Select an active official tariff that matches the vehicle's registered territory and effective date.", 409);
 
     const secret = randomBytes(32).toString("hex");
