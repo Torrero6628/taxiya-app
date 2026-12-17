@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type RequestRow = {
@@ -27,40 +26,29 @@ const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text
 export default function SupportPage() {
   const [language] = useTaxiyaLanguage();
   const t = copy[language];
-  const [token, setToken] = useState("");
   const [rows, setRows] = useState<RequestRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  const load = useCallback(async (accessToken: string) => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) throw new Error(t.loadError);
-    const response = await fetch(url + "/rest/v1/support_requests?select=id,category,subject,message,status,admin_response,created_at&order=created_at.desc&limit=50", {
-      headers: { apikey:key, Authorization:"Bearer " + accessToken }, cache:"no-store",
-    });
+  const load = useCallback(async () => {
+    const response = await fetch("/api/support", { credentials: "same-origin", cache: "no-store" });
     if (!response.ok) throw new Error(t.loadError);
-    setRows(await response.json() as RequestRow[]);
+    const result = await response.json() as { requests?: RequestRow[] };
+    setRows(result.requests || []);
   }, [t.loadError]);
 
   useEffect(() => {
     let active = true;
-    void getTaxiyaSession().then(async (session) => {
-      if (!active) return;
-      if (!session) { setLoading(false); return; }
-      setToken(session.access_token);
-      try { await load(session.access_token); }
-      catch { if (active) setError(t.loadError); }
-      finally { if (active) setLoading(false); }
-    }).catch(() => { if (active) { setError(t.loadError); setLoading(false); } });
+    void load().catch(() => { if (active) setError(t.loadError); })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [load, t.loadError]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token || sending) return;
+    if (sending) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const category = String(data.get("category") || "");
@@ -69,19 +57,17 @@ export default function SupportPage() {
     if (!["question","complaint","suggestion","technical"].includes(category) || subject.length < 3 || subject.length > 120 || message.length < 10 || message.length > 4000) {
       setError(t.sendError); return;
     }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) { setError(t.sendError); return; }
     setSending(true); setError(""); setNotice("");
     try {
-      const response = await fetch(url + "/rest/v1/support_requests", {
-        method:"POST",
-        headers:{ apikey:key, Authorization:"Bearer " + token, "Content-Type":"application/json", Prefer:"return=representation" },
-        body:JSON.stringify({ category, subject, message }), cache:"no-store",
+      const response = await fetch("/api/support", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category, subject, message }),
       });
       if (!response.ok) throw new Error(t.sendError);
-      const created = await response.json() as RequestRow[];
-      if (created[0]) setRows((current) => [created[0], ...current]);
+      const result = await response.json() as { request?: RequestRow | null };
+      if (result.request) setRows((current) => [result.request!, ...current]);
       form.reset();
       setNotice(t.sent);
     } catch (e) { setError(e instanceof Error ? e.message : t.sendError); }
@@ -99,9 +85,9 @@ export default function SupportPage() {
         <section className="rounded-[2rem] border border-[#E5E5E5] p-6 shadow-[0_24px_70px_-35px_rgba(135,15,22,0.16)] sm:p-9">
           <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
           <p className="mt-2 text-sm leading-6 text-[#625B5B]">{t.subtitle}</p>
-          {!token && !loading && <div className="mt-6 rounded-xl bg-[#fff4e5] p-4 text-sm">{t.login} <Link className="ml-2 font-bold text-[#AA151B] underline" href="/login">{t.signIn}</Link></div>}
+          {error && !loading && rows.length === 0 && <div className="mt-6 rounded-xl bg-[#fff4e5] p-4 text-sm">{t.login} <Link className="ml-2 font-bold text-[#AA151B] underline" href="/login">{t.signIn}</Link></div>}
           {loading && <p className="mt-6 text-sm text-[#625B5B]">…</p>}
-          {token && <form onSubmit={submit} className="mt-7 space-y-4">
+          {!loading && <form onSubmit={submit} className="mt-7 space-y-4">
             <label className="block text-sm font-bold">{t.category}
               <select name="category" className={field + " mt-2"} defaultValue="question">
                 {(["question","complaint","suggestion","technical"] as const).map((value) => <option key={value} value={value}>{t.categories[value]}</option>)}
@@ -117,7 +103,7 @@ export default function SupportPage() {
             {notice && <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
             <button disabled={sending} className="w-full rounded-xl bg-[#AA151B] px-5 py-3.5 text-sm font-extrabold text-white disabled:opacity-60">{sending ? t.sending : t.send}</button>
           </form>}
-          {token && <section className="mt-9 border-t border-[#E5E5E5] pt-7">
+          {!loading && <section className="mt-9 border-t border-[#E5E5E5] pt-7">
             <h2 className="text-xl font-black">{t.history}</h2>
             {error && !notice && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
             {!loading && rows.length === 0 && <p className="mt-4 text-sm text-[#625B5B]">{t.empty}</p>}
