@@ -40,9 +40,12 @@ export async function POST(request: Request) {
   const permitHolder = body?.permitHolder?.trim() || "";
   const permitAuthority = body?.permitAuthority?.trim() || "";
   const permitValidUntil = body?.permitValidUntil || "";
-  if (driver && (!["taxi","vtc"].includes(service || "") || !make || !model || !plate || !permit || !serviceProvince || !permitHolder || !permitAuthority || !/^\\d{4}-\\d{2}-\\d{2}$/.test(permitValidUntil))) {
-    return fail("Driver registration requires a service type, vehicle details, permit and province.", 400);
+  const expiryDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(permitValidUntil) ? new Date(permitValidUntil + "T00:00:00.000Z") : null;
+  const validExpiry = Boolean(expiryDate && !Number.isNaN(expiryDate.getTime()) && expiryDate.toISOString().slice(0, 10) === permitValidUntil);
+  if (driver && (!["taxi","vtc"].includes(service || "") || !make || make.length > 80 || !model || model.length > 80 || !plate || plate.length > 20 || !permit || permit.length > 120 || !serviceProvince || serviceProvince.length > 100 || !permitHolder || permitHolder.length > 120 || !permitAuthority || permitAuthority.length > 160 || !validExpiry)) {
+    return fail("Driver registration requires valid service, vehicle and permit details.", 400);
   }
+  if (phone.length > 32) return fail("Phone number is too long.", 400);
   const redirectTo = new URL("/auth/callback?role=" + role, new URL(request.url).origin).toString();
   try {
     const response = await fetch(cfg.url + "/auth/v1/signup?redirect_to=" + encodeURIComponent(redirectTo), {
