@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 const stripeApi = "https://api.stripe.com/v1";
 
@@ -12,16 +13,27 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Payout status is not configured." }, { status: 503 });
   }
 
-  const authorization = request.headers.get("authorization") || "";
-  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!accessToken) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  
+  const jar = await cookies();
+  let accessToken = jar.get("taxiya_access")?.value || "";
+  const refreshToken = jar.get("taxiya_refresh")?.value || "";
+  let authResponse = accessToken ? await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + accessToken }, cache: "no-store" }) : null;
+  if (!authResponse?.ok && refreshToken) {
+    const refreshed = await fetch(supabaseUrl + "/auth/v1/token?grant_type=refresh_token", { method:"POST", headers:{"Content-Type":"application/json",apikey:anonKey}, body:JSON.stringify({refresh_token:refreshToken}), cache:"no-store" });
+    const data = await refreshed.json().catch(() => null) as {access_token?:string;refresh_token?:string;expires_in?:number} | null;
+    if (refreshed.ok && data?.access_token && data.refresh_token) {
+      accessToken = data.access_token;
+      const options = { httpOnly:true, secure:process.env.NODE_ENV === "production", sameSite:"lax" as const, path:"/" };
+      jar.set("taxiya_access", accessToken, {...options,maxAge:Math.min(data.expires_in || 3600,3600)});
+      jar.set("taxiya_refresh", data.refresh_token, {...options,maxAge:60*60*24*30});
+      authResponse = await fetch(supabaseUrl + "/auth/v1/user", { headers:{apikey:anonKey,Authorization:"Bearer "+accessToken}, cache:"no-store" });
+    }
+  }
+  if (!accessToken || !authResponse?.ok) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+
 
   try {
-    const authResponse = await fetch(supabaseUrl + "/auth/v1/user", {
-      headers: { apikey: anonKey, Authorization: "Bearer " + accessToken },
-      cache: "no-store",
-    });
-    if (!authResponse.ok) return NextResponse.json({ error: "Invalid session." }, { status: 401 });
+    // Session was validated from the HttpOnly cookie above.
     const authUser = await authResponse.json() as { id?: string };
     if (!authUser.id) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
