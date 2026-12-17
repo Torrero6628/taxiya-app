@@ -49,69 +49,23 @@ export default function RegisterPage() {
       setMessage(t.missing);
       return;
     }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) {
-      setMessage(t.config);
-      return;
-    }
-
     setBusy(true);
     try {
-      const redirectTo = window.location.origin + "/auth/callback?role=" + role;
-      const response = await fetch(url + "/auth/v1/signup?redirect_to=" + encodeURIComponent(redirectTo), {
+      const response = await fetch("/api/auth/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key },
-        body: JSON.stringify({
-          email, password,
-          data: { role, full_name: fullName, phone, city, service_type: role === "driver" ? service : null, vehicle_make: role === "driver" ? make : null, vehicle_model: role === "driver" ? model : null, plate_number: role === "driver" ? plate : null, permit_reference: role === "driver" ? permit : null, permit_holder_name: role === "driver" ? permitHolder : null, permit_issuing_authority: role === "driver" ? permitAuthority : null, permit_valid_until: role === "driver" ? permitValidUntil : null, service_province: role === "driver" ? serviceProvince : null },
-        }),
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName, phone, email, password, city, role, service: role === "driver" ? service : null, make, model, plate, permit, permitHolder, permitAuthority, permitValidUntil, serviceProvince }),
+        cache: "no-store",
       });
-      const result = await response.json().catch(() => ({})) as {
-        msg?: string;
-        message?: string;
-        error_description?: string;
-        error?: string;
-        code?: string;
-        details?: string;
-        hint?: string;
-        access_token?: string;
-        refresh_token?: string;
-        user?: { id?: string; [key: string]: unknown };
-        expires_at?: number;
-        expires_in?: number;
-      };
-      if (!response.ok) {
-        const diagnostic = [
-          result.msg,
-          result.message,
-          result.error_description,
-          result.error,
-          result.code,
-          result.details,
-          result.hint,
-        ].filter((value): value is string => typeof value === "string" && value.trim().length > 0);
-        const uniqueDiagnostic = [...new Set(diagnostic)];
-        const reason = uniqueDiagnostic.length > 0 ? uniqueDiagnostic.join(" · ") : t.error;
-        throw new Error(`${reason} (HTTP ${response.status})`);
-      }
-
-      if (result.access_token && result.refresh_token && result.user?.id) {
-        const sessionResponse = await fetch("/api/auth/session", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify({ access_token: result.access_token, refresh_token: result.refresh_token, expires_in: result.expires_in || 3600 }),
-          cache: "no-store",
-        });
-        const sessionResult = await sessionResponse.json().catch(() => ({})) as { error?: string; user_id?: string };
-        if (!sessionResponse.ok || sessionResult.user_id !== result.user.id) {
-          throw new Error(sessionResult.error || t.error);
-        }
+      const result = await response.json().catch(() => ({})) as { error?: string; user_id?: string; authenticated?: boolean; confirmation_required?: boolean };
+      if (!response.ok || !result.user_id) throw new Error(result.error || t.error);
+      if (result.authenticated) {
         router.push(role === "passenger" ? "/account" : "/driver");
         return;
       }
       setMessage(role === "driver" ? t.signed : t.success);
+
     } catch (error) {
       setMessage(error instanceof TypeError ? t.connectionError : error instanceof Error ? error.message : t.error);
     } finally {
