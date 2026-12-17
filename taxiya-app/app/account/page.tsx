@@ -64,33 +64,14 @@ export default function AccountPage() {
       const current = await getTaxiyaSession();
       if (!current) { setProfile(null); setLoading(false); return null; }
       setSession(current);
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url || !key) throw new Error(t.error);
-      const headers = { apikey:key, Authorization:"Bearer " + current.access_token };
-      const [profileResponse, authResponse] = await Promise.all([
-        fetch(url + "/rest/v1/profiles?select=id,role,full_name,phone,city,stripe_customer_id,stripe_default_payment_method_id,stripe_card_setup_at&id=eq." + encodeURIComponent(current.user_id) + "&limit=1", { headers, cache:"no-store" }),
-        fetch(url + "/auth/v1/user", { headers, cache:"no-store" }),
-      ]);
-      if (!profileResponse.ok || !authResponse.ok) throw new Error(t.error);
-      const rows = await profileResponse.json() as Profile[];
-      if (!rows[0]) throw new Error(t.error);
-      setProfile(rows[0]);
-      const authUser = await authResponse.json() as {email?:string};
-      setEmail(authUser.email || "");
-      if (rows[0].role === "passenger") {
-        setPlacesLoading(true);
-        setPlacesError("");
-        try {
-          const placesResponse = await fetch(url + "/rest/v1/passenger_saved_places?select=id,label,address,created_at&order=created_at.desc", { headers, cache:"no-store" });
-          if (!placesResponse.ok) throw new Error(t.placesLoadError);
-          setPlaces(await placesResponse.json() as SavedPlace[]);
-        } catch {
-          setPlaces([]);
-          setPlacesError(t.placesLoadError);
-        } finally { setPlacesLoading(false); }
-      } else { setPlaces([]); }
-      return rows[0];
+      const response = await fetch("/api/account", { credentials: "same-origin", cache: "no-store" });
+      if (!response.ok) throw new Error(t.error);
+      const result = await response.json() as { profile: Profile; email: string; places: SavedPlace[] };
+      setProfile(result.profile);
+      setEmail(result.email || "");
+      setPlaces(result.places || []);
+      setPlacesError("");
+      return result.profile;
     } catch (error) {
       setMessage(error instanceof TypeError ? t.connectionError : error instanceof Error ? error.message : t.error);
       return null;
@@ -132,7 +113,8 @@ export default function AccountPage() {
     if (full_name.length < 2 || full_name.length > 100 || phone.length > 30 || !city || city.length > 100) { setMessage(t.saveError); return; }
     setSaving(true); setMessage("");
     try {
-      await request("/rest/v1/profiles?id=eq." + encodeURIComponent(profile.id), { method:"PATCH", headers:{Prefer:"return=representation"}, body:JSON.stringify({full_name,phone:phone || null,city}) }, t.saveError);
+      const response = await fetch("/api/account", { method:"PATCH", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({full_name,phone:phone || null,city}), cache:"no-store" });
+      if (!response.ok) throw new Error(t.saveError);
       setProfile({...profile,full_name,phone:phone || null,city});
       setMessage(t.saved);
     } catch (error) { setMessage(error instanceof Error ? error.message : t.saveError); }
@@ -149,9 +131,10 @@ export default function AccountPage() {
     if (!label || label.length > 40 || !address || address.length > 250) { setMessage(t.placeError); return; }
     setAdding(true); setMessage("");
     try {
-      const response = await request("/rest/v1/passenger_saved_places", { method:"POST", headers:{Prefer:"return=representation"}, body:JSON.stringify({label,address}) }, t.placeError);
-      const created = await response.json() as SavedPlace[];
-      if (created[0]) setPlaces((current) => [created[0],...current]);
+      const response = await fetch("/api/account", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({label,address}), cache:"no-store" });
+      if (!response.ok) throw new Error(t.placeError);
+      const result = await response.json() as { place: SavedPlace };
+      if (result.place) setPlaces((current) => [result.place,...current]);
       form.reset();
     } catch (error) { setMessage(error instanceof Error ? error.message : t.placeError); }
     finally { setAdding(false); }
@@ -179,7 +162,8 @@ export default function AccountPage() {
 
   async function deletePlace(id: string) {
     try {
-      await request("/rest/v1/passenger_saved_places?id=eq." + encodeURIComponent(id), { method:"DELETE" }, t.placeError);
+      const response = await fetch("/api/account?id=" + encodeURIComponent(id), { method:"DELETE", credentials:"same-origin", cache:"no-store" });
+      if (!response.ok) throw new Error(t.placeError);
       setPlaces((current) => current.filter((place) => place.id !== id));
     } catch (error) { setMessage(error instanceof Error ? error.message : t.placeError); }
   }
