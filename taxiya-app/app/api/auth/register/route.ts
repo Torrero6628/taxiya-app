@@ -37,7 +37,10 @@ export async function POST(request: Request) {
   const plate = body?.plate?.trim().toUpperCase() || "";
   const permit = body?.permit?.trim() || "";
   const serviceProvince = body?.serviceProvince?.trim() || "";
-  if (driver && (!["taxi","vtc"].includes(service || "") || !make || !model || !plate || !permit || !serviceProvince)) {
+  const permitHolder = body?.permitHolder?.trim() || "";
+  const permitAuthority = body?.permitAuthority?.trim() || "";
+  const permitValidUntil = body?.permitValidUntil || "";
+  if (driver && (!["taxi","vtc"].includes(service || "") || !make || !model || !plate || !permit || !serviceProvince || !permitHolder || !permitAuthority || !/^\\d{4}-\\d{2}-\\d{2}$/.test(permitValidUntil))) {
     return fail("Driver registration requires a service type, vehicle details, permit and province.", 400);
   }
   const redirectTo = new URL("/auth/callback?role=" + role, new URL(request.url).origin).toString();
@@ -54,9 +57,9 @@ export async function POST(request: Request) {
           vehicle_model: driver ? model : null,
           plate_number: driver ? plate : null,
           permit_reference: driver ? permit : null,
-          permit_holder_name: driver ? body?.permitHolder?.trim() || null : null,
-          permit_issuing_authority: driver ? body?.permitAuthority?.trim() || null : null,
-          permit_valid_until: driver ? body?.permitValidUntil || null : null,
+          permit_holder_name: driver ? permitHolder : null,
+          permit_issuing_authority: driver ? permitAuthority : null,
+          permit_valid_until: driver ? permitValidUntil : null,
           service_province: driver ? serviceProvince : null,
         },
       }),
