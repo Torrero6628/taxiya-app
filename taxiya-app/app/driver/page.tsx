@@ -57,12 +57,12 @@ export default function DriverPage() {
   const activeTripId = trips[0]?.id;
   const onlineVehicleIds = vehicles.filter((vehicle) => vehicle.verification_status === "approved" && vehicle.is_online).map((vehicle) => vehicle.id).join(",");
 
-  async function driverAction(action: string, args: Record<string, unknown>) {
+  const driverAction = useCallback(async (action: string, args: Record<string, unknown>) => {
     const response = await fetch("/api/driver", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action,args}), cache:"no-store" });
     const data = await response.json().catch(() => null);
     if (!response.ok) throw new Error(data?.error || t.error);
     return data?.result;
-  }
+  }, [t.error]);
 
   const loadData = useCallback(async (showLoading = true) => {
     if (loadDataInFlight.current) return;
