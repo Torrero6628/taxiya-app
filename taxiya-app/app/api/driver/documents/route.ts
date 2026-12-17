@@ -175,29 +175,6 @@ export async function POST(request: Request) {
     });
     if (!upload.ok) return fail("Secure document upload failed.", 502);
 
-    const vehicleUpdate = await fetch(
-      cfg.supabaseUrl + "/rest/v1/vehicles?id=eq." + encodeURIComponent(vehicleId) + "&driver_id=eq." + encodeURIComponent(user.id),
-      {
-        method: "PATCH",
-        headers: {
-          apikey: cfg.serviceKey,
-          Authorization: "Bearer " + cfg.serviceKey,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ verification_status: "pending", is_online: false, is_available: false, verified_by: null, verified_at: null, verification_notes: "New documents submitted; re-verification required.", verification_checklist: {}, updated_at: new Date().toISOString() }),
-        cache: "no-store",
-      },
-    );
-    if (!vehicleUpdate.ok) {
-      await fetch(cfg.supabaseUrl + "/storage/v1/object/" + BUCKET, {
-        method: "DELETE",
-        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey, "Content-Type": "application/json" },
-        body: JSON.stringify({ prefixes: [storagePath] }),
-        cache: "no-store",
-      }).catch(() => undefined);
-      return fail("Could not secure the vehicle for re-verification. The uploaded file was discarded.", 502);
-    }
-
     const record = await fetch(cfg.supabaseUrl + "/rest/v1/documents", {
       method: "POST",
       headers: {
@@ -225,8 +202,50 @@ export async function POST(request: Request) {
       return fail("The file was uploaded, but its review record could not be saved.", 502);
     }
 
+
     const rows = await record.json() as Array<{ id: string; review_status: string }>;
-    return NextResponse.json({ uploaded: true, document: rows[0] || null }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    const documentId = rows[0]?.id;
+    if (!record.ok || !documentId) {
+      await fetch(cfg.supabaseUrl + "/storage/v1/object/" + BUCKET, {
+        method: "DELETE",
+        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ prefixes: [storagePath] }),
+        cache: "no-store",
+      }).catch(() => undefined);
+      return fail("The file was uploaded, but its review record could not be saved.", 502);
+    }
+
+    const vehicleUpdate = await fetch(
+      cfg.supabaseUrl + "/rest/v1/vehicles?id=eq." + encodeURIComponent(vehicleId) + "&driver_id=eq." + encodeURIComponent(user.id),
+      {
+        method: "PATCH",
+        headers: {
+          apikey: cfg.serviceKey,
+          Authorization: "Bearer " + cfg.serviceKey,
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+        },
+        body: JSON.stringify({ verification_status: "pending", is_online: false, is_available: false, verified_by: null, verified_at: null, verification_notes: "New documents submitted; re-verification required.", verification_checklist: {}, updated_at: new Date().toISOString() }),
+        cache: "no-store",
+      },
+    );
+    const updatedVehicles = vehicleUpdate.ok ? await vehicleUpdate.json().catch(() => []) as Array<{id:string}> : [];
+    if (!vehicleUpdate.ok || updatedVehicles.length === 0) {
+      await fetch(cfg.supabaseUrl + "/rest/v1/documents?id=eq." + encodeURIComponent(documentId), {
+        method: "DELETE",
+        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey },
+        cache: "no-store",
+      }).catch(() => undefined);
+      await fetch(cfg.supabaseUrl + "/storage/v1/object/" + BUCKET, {
+        method: "DELETE",
+        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ prefixes: [storagePath] }),
+        cache: "no-store",
+      }).catch(() => undefined);
+      return fail("Could not secure the vehicle for re-verification. The document submission was rolled back.", 502);
+    }
+
+    return NextResponse.json({ uploaded: true, document: rows[0] }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch {
     return fail("Could not process the document upload.", 500);
   }
