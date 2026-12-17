@@ -12,6 +12,7 @@ import { POST as taximeterWebhook } from "../app/api/taximeter/webhook/route.ts"
 import { POST as cancelTrip } from "../app/api/trips/cancel/route.ts";
 import { POST as createConnectAccount } from "../app/api/stripe/connect/route.ts";
 import { POST as betaAccess } from "../app/api/beta-access/route.ts";
+import { formatEuro, payoutTotals, summarizeEarnings } from "../lib/driver-earnings.ts";
 import { rateLimit, resetRateLimitsForTests } from "../lib/rate-limit.ts";
 import { proxy as closedBetaProxy } from "../proxy.ts";
 import { GET as getConnectStatus } from "../app/api/stripe/connect/status/route.ts";
@@ -1286,4 +1287,23 @@ test("Rate limiter allows the limit, then answers 429 with Retry-After, and sepa
   assert.equal(rateLimit(req("2.2.2.2", "bbbbbbbbbbbbbbbbbbbbbbbbbbbb"), "demo", 2, 60_000), null);
   assert.equal(rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "other", 2, 60_000), null);
   resetRateLimitsForTests();
+});
+
+test("Driver earnings summary groups days, applies 5% numbers as given and totals payouts by status", () => {
+  const rows = [
+    { day: "2026-12-17", trips: 2, gross_cents: 10000, commission_cents: 500, net_cents: 9500 },
+    { day: "2026-12-14", trips: 1, gross_cents: 4000, commission_cents: 200, net_cents: 3800 },
+    { day: "2026-11-01", trips: 5, gross_cents: 50000, commission_cents: 2500, net_cents: 47500 },
+  ];
+  const summary = summarizeEarnings(rows, "2026-12-17");
+  assert.deepEqual(summary.today, { trips: 2, gross: 10000, commission: 500, net: 9500 });
+  assert.equal(summary.week.net, 13300);
+  assert.equal(summary.month.trips, 3);
+  const totals = payoutTotals([
+    { trip_id: "a", amount_cents: 9500, status: "awaiting_rating", created_at: "x" },
+    { trip_id: "b", amount_cents: 3800, status: "released", created_at: "x" },
+    { trip_id: "c", amount_cents: 100, status: "paid", created_at: "x" },
+  ]);
+  assert.deepEqual(totals, { awaitingRating: 9500, released: 3800, paid: 100 });
+  assert.match(formatEuro(9500, "es-ES"), /95,00/);
 });
