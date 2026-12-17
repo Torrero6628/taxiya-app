@@ -57,6 +57,13 @@ export default function DriverPage() {
   const activeTripId = trips[0]?.id;
   const onlineVehicleIds = vehicles.filter((vehicle) => vehicle.verification_status === "approved" && vehicle.is_online).map((vehicle) => vehicle.id).join(",");
 
+  async function driverAction(action: string, args: Record<string, unknown>) {
+    const response = await fetch("/api/driver", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action,args}), cache:"no-store" });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.error || t.error);
+    return data?.result;
+  }
+
   const loadData = useCallback(async (showLoading = true) => {
     if (loadDataInFlight.current) return;
     loadDataInFlight.current = true;
@@ -185,94 +192,38 @@ export default function DriverPage() {
   }, [openTrips, vehicles, t]);
 
   async function toggleAvailability(vehicle: Vehicle) {
-    if (!vehicle.is_online && "Notification" in window && Notification.permission === "default") {
-      void Notification.requestPermission();
-    }
-    const session = await getTaxiyaSession();
-    if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!session.access_token || !url || !key) { setMessage(t.error); return; }
+    if (!vehicle.is_online && "Notification" in window && Notification.permission === "default") void Notification.requestPermission();
     setSaving(vehicle.id); setMessage("");
-    try {
-      const response = await fetch(url + "/rest/v1/rpc/set_vehicle_availability", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
-        body: JSON.stringify({ p_vehicle_id: vehicle.id, p_is_available: !vehicle.is_online }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || result !== true) throw new Error(t.saveError);
-      await loadData(); setMessage(t.saved);
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.saveError); }
+    try { const result = await driverAction("set_vehicle_availability",{p_vehicle_id:vehicle.id,p_is_available:!vehicle.is_online}); if(result!==true) throw new Error(t.saveError); await loadData(); setMessage(t.saved); }
+    catch(error) { setMessage(error instanceof Error?error.message:t.saveError); }
     finally { setSaving(null); }
   }
 
   async function acceptTrip(trip: OpenTrip) {
-    const session = await getTaxiyaSession();
-    if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!session.access_token || !url || !key) { setMessage(t.error); return; }
     setSaving(trip.trip_id); setMessage("");
-    try {
-      const response = await fetch(url + "/rest/v1/rpc/accept_trip_request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
-        body: JSON.stringify({ p_trip_id: trip.trip_id, p_vehicle_id: trip.vehicle_id }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || result !== true) throw new Error(t.acceptError);
-      await loadData(); setMessage(t.acceptedRequest);
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.acceptError); }
+    try { const result=await driverAction("accept_trip_request",{p_trip_id:trip.trip_id,p_vehicle_id:trip.vehicle_id}); if(result!==true) throw new Error(t.acceptError); await loadData(); setMessage(t.acceptedRequest); }
+    catch(error) { setMessage(error instanceof Error?error.message:t.acceptError); }
     finally { setSaving(null); }
   }
 
   async function declineTrip(trip: OpenTrip) {
-    const session = await getTaxiyaSession();
-    if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!session.access_token || !url || !key) { setMessage(t.error); return; }
     setSaving(trip.trip_id); setMessage("");
-    try {
-      const response = await fetch(url + "/rest/v1/rpc/decline_trip_offer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
-        body: JSON.stringify({ p_offer_id: trip.offer_id }),
-      });
-      const result = response.ok ? await response.json().catch(() => false) : false;
-      if (!response.ok || result !== true) throw new Error(t.declineError);
-      await loadData();
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.declineError); }
+    try { const result=await driverAction("decline_trip_offer",{p_offer_id:trip.offer_id}); if(result!==true) throw new Error(t.declineError); await loadData(); }
+    catch(error) { setMessage(error instanceof Error?error.message:t.declineError); }
     finally { setSaving(null); }
   }
 
   async function advanceTrip(trip: Trip) {
-    const next = trip.status === "accepted" ? "driver_arriving" : trip.status === "driver_arriving" ? "in_progress" : "completed";
-    const session = await getTaxiyaSession();
-    if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!session.access_token || !url || !key) { setMessage(t.error); return; }
+    const next=trip.status==="accepted"?"driver_arriving":trip.status==="driver_arriving"?"in_progress":"completed";
     setSaving(trip.id); setMessage("");
     try {
-      const rpcName = next === "completed" ? "complete_driver_trip" : "update_driver_trip_status";
-      const rpcBody = next === "completed"
-        ? { p_trip_id: trip.id }
-        : { p_trip_id: trip.id, p_new_status: next };
-      const response = await fetch(url + "/rest/v1/rpc/" + rpcName, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
-        body: JSON.stringify(rpcBody),
-      });
-      const result = response.ok ? await response.json().catch(() => null) : null;
-      const expectedResult = next === "completed" ? "completed" : next;
-      if (!response.ok || result !== expectedResult) {
-        const detail = result && typeof result === "object" && "message" in result ? String((result as {message: unknown}).message) : "";
-        throw new Error(detail || t.tripError);
-      }
+      const action=next==="completed"?"complete_driver_trip":"update_driver_trip_status";
+      const args=next==="completed"?{p_trip_id:trip.id}:{p_trip_id:trip.id,p_new_status:next};
+      const result=await driverAction(action,args);
+      const expected=next==="completed"?"completed":next;
+      if(result!==expected) throw new Error(t.tripError);
       await loadData(); setMessage(t.tripSaved);
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.tripError); }
+    } catch(error) { setMessage(error instanceof Error?error.message:t.tripError); }
     finally { setSaving(null); }
   }
 
