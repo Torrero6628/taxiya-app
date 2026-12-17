@@ -162,3 +162,123 @@ begin
   end if;
 end;
 $$;
+
+-- End-to-end suspension test. This is executed ONLY against a clean local
+-- Supabase test database after PR #24 and PR #23 migrations have been replayed.
+-- Roll back every fixture, including auth users.
+begin;
+do $$
+declare
+  passenger uuid := gen_random_uuid();
+  driver_one uuid := gen_random_uuid();
+  driver_two uuid := gen_random_uuid();
+  vehicle_one uuid := gen_random_uuid();
+  vehicle_two uuid := gen_random_uuid();
+  trip uuid := gen_random_uuid();
+  driver uuid;
+  vehicle uuid;
+  permit uuid;
+  result boolean;
+begin
+  if has_function_privilege('anon', 'public.accept_trip_request(uuid,uuid)', 'execute')
+    or not has_function_privilege('authenticated', 'public.accept_trip_request(uuid,uuid)', 'execute')
+    or has_function_privilege('authenticated', 'private.taxiya_lock_driver_suspension()', 'execute') then
+    raise exception 'Unexpected acceptance/suspension lock permissions';
+  end if;
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid = 'public.driver_suspensions'::regclass
+      and tgname = 'taxiya_lock_driver_suspension' and tgenabled <> 'D'
+  ) then raise exception 'Suspension lock trigger missing'; end if;
+
+  -- Create profiles through the normal auth trigger, then set the two test
+  -- accounts to driver as the privileged local test runner (no live data).
+  insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
+  select id, id::text || '@qa.invalid',
+    '{"role":"passenger","full_name":"QA suspension","city":"Madrid"}'::jsonb,
+    '{"provider":"email","providers":["email"]}'::jsonb
+  from unnest(array[passenger, driver_one, driver_two]) as users(id);
+  update public.profiles set role = 'driver' where id in (driver_one, driver_two);
+
+  -- Two valid, approved taxis; start with only the first one online.
+  for driver, vehicle in
+    select * from (values (driver_one, vehicle_one), (driver_two, vehicle_two)) as pair(d, v)
+  loop
+    insert into public.vehicles
+      (id, driver_id, service_type, make, model, plate_number, permit_reference,
+       service_province, verification_status, vehicle_category, passenger_capacity,
+       suitcase_capacity, hand_luggage_capacity, extra_luggage_capacity)
+    values (vehicle, driver, 'taxi', 'QA', 'QA', 'QA-' || left(vehicle::text, 8),
+       'QA-' || left(vehicle::text, 8), 'Madrid', 'pending', 'standard', 4, 4, 4, 4);
+
+    permit := gen_random_uuid();
+    insert into public.documents
+      (id, owner_id, vehicle_id, document_type, review_status, issued_on, expires_on, validity_type)
+    values
+      (permit, driver, vehicle, 'taxi_license', 'approved', current_date - 30, current_date + 365, 'fixed'),
+      (gen_random_uuid(), driver, vehicle, 'driving_license', 'approved', current_date - 30, current_date + 365, 'fixed');
+
+    insert into public.vehicle_authorizations
+      (vehicle_id, owner_id, document_id, service_type, numero_autorizacion, organismo_emisor,
+       municipio, provincia, comunidad_autonoma, fecha_expedicion, fecha_caducidad, validity_type, review_status)
+    values (vehicle, driver, permit, 'taxi', 'QA-' || left(vehicle::text, 8), 'QA',
+       'Madrid', 'Madrid', 'Madrid', current_date - 30, current_date + 365, 'fixed', 'approved');
+
+    update public.vehicles
+      set verification_status = 'approved',
+          verification_checklist = '{"local_compliance_verified":true,"official_authorization_verified":true}'::jsonb,
+          is_online = (driver = driver_one), is_available = (driver = driver_one)
+      where id = vehicle;
+    insert into public.vehicle_locations(vehicle_id, driver_id, latitude, longitude, updated_at)
+    values (vehicle, driver, 40.4168, -3.7038, now());
+  end loop;
+
+  -- A previous, expired suspension must NOT block the second driver.
+  insert into public.driver_suspensions(driver_id, reason, starts_at, ends_at, created_by)
+  values (driver_two, 'admin_decision', now() - interval '2 hours', now() - interval '1 hour', passenger);
+
+  -- Create a valid trip as trusted server, without a real card/charge.
+  perform set_config('request.jwt.claim.role', 'service_role', true);
+  perform set_config('request.jwt.claim.sub', passenger::text, true);
+  insert into public.trips(id, passenger_id, pickup_address, destination_address, service_type,
+     status, pickup_province, pickup_latitude, pickup_longitude, fare_calculation_mode, vehicle_category)
+  values (trip, passenger, 'QA pickup', 'QA destination', 'taxi', 'requested', 'Madrid',
+     40.4168, -3.7038, 'taximeter', 'standard');
+  if not exists (select 1 from public.trip_driver_offers
+    where trip_id = trip and driver_id = driver_one and status = 'pending') then
+    raise exception 'Test fixture: first driver did not receive an offer';
+  end if;
+
+  update public.vehicles set is_online = true, is_available = true where id = vehicle_two;
+  insert into public.driver_suspensions(driver_id, reason, starts_at, created_by)
+    values (driver_one, 'admin_decision', now() - interval '1 second', passenger);
+
+  -- An already-issued offer is irrevocably withdrawn when that driver tries
+  -- to accept. This is a real RPC body call, not a string match.
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', driver_one::text, true);
+  result := public.accept_trip_request(trip, vehicle_one);
+  if result is distinct from false then raise exception 'Suspended driver accepted an offer'; end if;
+  if not exists (select 1 from public.trips
+    where id = trip and status = 'requested' and assigned_driver_id is null and assigned_vehicle_id is null) then
+    raise exception 'Suspended driver modified trip assignment';
+  end if;
+  if not exists (select 1 from public.trip_driver_offers
+    where trip_id = trip and driver_id = driver_one and status = 'superseded') then
+    raise exception 'Suspended driver pending offer was not withdrawn';
+  end if;
+  if not exists (select 1 from public.trip_driver_offers
+    where trip_id = trip and driver_id = driver_two and status = 'pending') then
+    raise exception 'Passenger was not dispatched to the next eligible driver';
+  end if;
+
+  -- A normal eligible driver with an expired suspension still accepts.
+  perform set_config('request.jwt.claim.sub', driver_two::text, true);
+  result := public.accept_trip_request(trip, vehicle_two);
+  if result is distinct from true or not exists (select 1 from public.trips
+    where id = trip and status = 'accepted' and assigned_driver_id = driver_two and assigned_vehicle_id = vehicle_two) then
+    raise exception 'Eligible driver could not accept reassigned offer';
+  end if;
+end;
+$$;
+rollback;
