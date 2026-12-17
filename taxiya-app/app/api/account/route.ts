@@ -41,6 +41,15 @@ async function authenticatedClient() {
   return { ...cfg, access, user };
 }
 
+async function requirePassenger(client: { url: string; key: string; access: string; user: { id: string } }) {
+  const response = await fetch(client.url + "/rest/v1/profiles?select=role&id=eq." + encodeURIComponent(client.user.id) + "&limit=1", {
+    headers: { apikey: client.key, Authorization: "Bearer " + client.access }, cache: "no-store",
+  });
+  if (!response.ok) return false;
+  const rows = await response.json().catch(() => []);
+  return Array.isArray(rows) && rows[0]?.role === "passenger";
+}
+
 function unauthorized() { return NextResponse.json({ error: "Authentication required." }, { status: 401 }); }
 
 export async function GET(request: Request) {
@@ -83,6 +92,7 @@ export async function POST(request: Request) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const client = await authenticatedClient();
   if (!client) return unauthorized();
+  if (!(await requirePassenger(client))) return NextResponse.json({ error: "Passenger account required." }, { status: 403 });
   const body = await request.json().catch(() => null) as { label?: string; address?: string } | null;
   const label = body?.label?.trim() || "";
   const address = body?.address?.trim() || "";
@@ -100,6 +110,7 @@ export async function DELETE(request: Request) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const client = await authenticatedClient();
   if (!client) return unauthorized();
+  if (!(await requirePassenger(client))) return NextResponse.json({ error: "Passenger account required." }, { status: 403 });
   const id = new URL(request.url).searchParams.get("id") || "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return NextResponse.json({ error: "Invalid place id." }, { status: 400 });
   const response = await fetch(client.url + "/rest/v1/passenger_saved_places?id=eq." + encodeURIComponent(id), {
