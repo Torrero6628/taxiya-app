@@ -106,23 +106,10 @@ export default function DriverPage() {
     const watchId = navigator.geolocation.watchPosition(async (position) => {
       const now = Date.now();
       if (now - lastVehicleGpsSentAt.current < 15000) return;
-      const session = await getTaxiyaSession();
-      if (!session) return;
-      const accessToken = session.access_token;
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!accessToken || !url || !key) return;
       lastVehicleGpsSentAt.current = now;
       const locationResults = await Promise.all(vehicleIds.map(async (vehicleId) => {
-        try {
-          const response = await fetch(url + "/rest/v1/rpc/update_my_vehicle_location", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + accessToken },
-            body: JSON.stringify({ p_vehicle_id: vehicleId, p_latitude: position.coords.latitude, p_longitude: position.coords.longitude }),
-          });
-          if (!response.ok) return false;
-          return await response.json().catch(() => false) === true;
-        } catch { return false; }
+        try { return await driverAction("update_my_vehicle_location",{p_vehicle_id:vehicleId,p_latitude:position.coords.latitude,p_longitude:position.coords.longitude}) === true; }
+        catch { return false; }
       }));
       setGpsMessage(locationResults.every(Boolean) ? t.gpsActive : t.gpsSyncError);
     }, () => setGpsMessage(t.gpsDenied), { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
@@ -142,29 +129,11 @@ export default function DriverPage() {
       async (position) => {
         const now = Date.now();
         if (now - lastGpsSentAt.current < 15000) return;
-        const session = await getTaxiyaSession();
-        if (!session) return;
-        const accessToken = session.access_token;
-        const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-        const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-        if (!accessToken || !url || !key) return;
         lastGpsSentAt.current = now;
         try {
-          const response = await fetch(url + "/rest/v1/rpc/update_driver_trip_location", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + accessToken },
-            body: JSON.stringify({
-              p_trip_id: activeTripId,
-              p_latitude: position.coords.latitude,
-              p_longitude: position.coords.longitude,
-            }),
-          });
-          const updated = response.ok ? await response.json().catch(() => false) : false;
-          if (updated === true) setGpsMessage(t.gpsActive);
-          else setGpsMessage(t.gpsDenied);
-        } catch {
-          setGpsMessage(t.gpsDenied);
-        }
+          const updated = await driverAction("update_driver_trip_location",{p_trip_id:activeTripId,p_latitude:position.coords.latitude,p_longitude:position.coords.longitude});
+          setGpsMessage(updated === true ? t.gpsActive : t.gpsDenied);
+        } catch { setGpsMessage(t.gpsDenied); }
       },
       () => setGpsMessage(t.gpsDenied),
       { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
@@ -228,15 +197,12 @@ export default function DriverPage() {
   }
 
   async function setupPayouts() {
-    const session = await getTaxiyaSession();
-    const accessToken = session?.access_token || "";
-    if (!accessToken) { setPayoutMessage(t.login); return; }
     setPayoutBusy(true);
     setPayoutMessage("");
     try {
       const response = await fetch("/api/stripe/connect", {
         method: "POST",
-        headers: { Authorization: "Bearer " + accessToken },
+        credentials: "same-origin",
       });
       const result = await response.json() as { url?: string; error?: string };
       if (!response.ok || !result.url) throw new Error(result.error || t.payoutsError);
