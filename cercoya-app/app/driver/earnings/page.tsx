@@ -37,6 +37,7 @@ export default function DriverEarningsPage() {
   const [language, setLanguage] = useTaxiyaLanguage();
   const t = labels[language];
   const [days, setDays] = useState<EarningsDay[]>([]);
+  const [today, setToday] = useState<string | null>(null);
   const [payouts, setPayouts] = useState<PayoutRow[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "login" | "error">("loading");
 
@@ -57,13 +58,14 @@ export default function DriverEarningsPage() {
         if (!active) return;
         setDays(await earnings.json() as EarningsDay[]);
         setPayouts(await payoutRows.json() as PayoutRow[]);
+        setToday(todayInSpain());
         setState("ready");
       } catch { if (active) setState("error"); }
     })();
     return () => { active = false; };
   }, []);
 
-  const summary = summarizeEarnings(days, todayInSpain());
+  const summary = today === null ? null : summarizeEarnings(days, today);
   const totals = payoutTotals(payouts);
   const money = (cents: number) => formatEuro(cents, locales[language]);
   const periods = [["today", t.today], ["week", t.week], ["month", t.month]] as const;
@@ -88,7 +90,7 @@ export default function DriverEarningsPage() {
         {state === "login" && <p role="alert" className="mt-6 rounded-xl bg-[#F1BF00]/30 p-4 text-sm">{t.login}</p>}
         {state === "error" && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">{t.error}</p>}
 
-        {state === "ready" && (
+        {state === "ready" && summary && (
           <>
             <div className="mt-6 grid gap-3 sm:grid-cols-3">
               {periods.map(([key, label]) => (

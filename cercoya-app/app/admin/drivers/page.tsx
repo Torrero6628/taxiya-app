@@ -16,14 +16,15 @@ const reasons: Record<string, string> = {
 
 const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#AA151B]";
 
-function statusOf(row: Suspension) {
+function statusOf(row: Suspension, now: number) {
   if (row.lifted_at) return "Levantada";
-  if (row.ends_at && new Date(row.ends_at).getTime() <= Date.now()) return "Terminada";
+  if (row.ends_at && new Date(row.ends_at).getTime() <= now) return "Terminada";
   return "Activa";
 }
 
 export default function AdminDriversPage() {
   const [token, setToken] = useState("");
+  const [clock, setClock] = useState<number | null>(null);
   const [rows, setRows] = useState<Suspension[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -35,6 +36,7 @@ export default function AdminDriversPage() {
     const response = await fetch("/api/admin/driver-suspensions", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" });
     const result = await response.json() as { suspensions?: Suspension[]; error?: string };
     if (!response.ok) throw new Error(result.error || "No se pudo cargar la lista.");
+    setClock(Date.now());
     setRows(result.suspensions || []);
   }, []);
 
@@ -97,7 +99,7 @@ export default function AdminDriversPage() {
           <label className="text-sm font-bold">Motivo
             <select name="reason" required className={field + " mt-1"}>{Object.entries(reasons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
           </label>
-          <label className="text-sm font-bold">Hasta (opcional)<input name="ends_at" type="date" min={new Date().toISOString().slice(0, 10)} className={field + " mt-1"} /></label>
+          <label className="text-sm font-bold">Hasta (opcional)<input name="ends_at" type="date" min={clock === null ? undefined : new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(clock)} className={field + " mt-1"} /></label>
           <label className="text-sm font-bold">Nota interna (opcional)<textarea name="note" maxLength={1000} rows={2} className={field + " mt-1"} /></label>
           <button disabled={busy || !token} className="rounded-full bg-[#AA151B] px-5 py-3 text-sm font-bold text-white disabled:opacity-60">Desactivar conductor</button>
         </form>
@@ -106,7 +108,7 @@ export default function AdminDriversPage() {
         {loading ? <p className="mt-3 text-sm">Cargando…</p> : rows.length === 0 ? <p className="mt-3 text-sm text-[#625B5B]">No hay desactivaciones.</p> : (
           <ul className="mt-3 grid gap-3">
             {rows.map((row) => {
-              const status = statusOf(row);
+              const status = statusOf(row, clock ?? 0);
               return (
                 <li key={row.id} className="rounded-2xl border border-[#F2E7E3] p-4 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
