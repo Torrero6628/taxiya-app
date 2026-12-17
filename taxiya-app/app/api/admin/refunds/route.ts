@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 type User = { id: string; email?: string; email_confirmed_at?: string | null; confirmed_at?: string | null };
 
@@ -15,7 +16,8 @@ async function adminConfig(request: Request) {
   if (!supabaseUrl || !anonKey || !serviceKey || !stripeKey) return { error: "Admin refund service is not configured.", status: 503 as const };
   if (admins.length === 0) return { error: "Set TAXIYA_ADMIN_EMAILS in the server environment.", status: 503 as const };
   const authorization = request.headers.get("authorization") || "";
-  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const jar = await cookies();
+  const token = (authorization.startsWith("Bearer ") ? authorization.slice(7) : "") || jar.get("taxiya_access")?.value || "";
   if (!token) return { error: "Authentication required.", status: 401 as const };
   const response = await fetch(supabaseUrl + "/auth/v1/user", {
     headers: { apikey: anonKey, Authorization: "Bearer " + token },
