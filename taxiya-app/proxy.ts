@@ -41,6 +41,27 @@ export function proxy(request: Request) {
     }
   }
 
+  // Admin tools are available only in the explicitly enabled private preview.
+  // Refund actions are additionally restricted to Stripe test mode.
+  const adminPreviewEnabled = Boolean(
+    accountPreviewEnabled &&
+    process.env.TAXIYA_ADMIN_EMAILS?.trim()
+  );
+  const adminPreviewPaths = new Set([
+    "/api/admin/driver-verification",
+    "/api/admin/taximeter-devices",
+  ]);
+  if (adminPreviewEnabled && adminPreviewPaths.has(path)) {
+    return NextResponse.next();
+  }
+  if (
+    path === "/api/admin/refunds" &&
+    adminPreviewEnabled &&
+    process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")
+  ) {
+    return NextResponse.next();
+  }
+
   // Card setup remains preview-only and requires a Stripe test secret.
   // The route independently validates the Supabase user and passenger role.
   if (path === "/api/stripe/setup-card" && request.method === "POST" && stripeTestConfigured) {
