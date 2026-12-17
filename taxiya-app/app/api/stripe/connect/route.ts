@@ -18,19 +18,28 @@ export async function POST(request: Request) {
     return jsonError("Payment onboarding is not configured on the server.", 503);
   }
 
-  const authorization = request.headers.get("authorization") || "";
-  const accessToken = authorization.startsWith("Bearer ")
-    ? authorization.slice(7)
-    : "";
-  if (!accessToken) return jsonError("Authentication required.", 401);
+  if (request.headers.get("origin") !== new URL(request.url).origin) return jsonError("Invalid request origin.", 403);
+  const jar = await cookies();
+  let accessToken = jar.get("taxiya_access")?.value || "";
+  const refreshToken = jar.get("taxiya_refresh")?.value || "";
+  let authResponse = accessToken ? await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + accessToken }, cache: "no-store" }) : null;
+  if (!authResponse?.ok && refreshToken) {
+    const refreshed = await fetch(supabaseUrl + "/auth/v1/token?grant_type=refresh_token", { method:"POST", headers:{"Content-Type":"application/json",apikey:anonKey}, body:JSON.stringify({refresh_token:refreshToken}), cache:"no-store" });
+    const data = await refreshed.json().catch(() => null) as {access_token?:string;refresh_token?:string;expires_in?:number} | null;
+    if (refreshed.ok && data?.access_token && data.refresh_token) {
+      accessToken = data.access_token;
+      const options = { httpOnly:true, secure:process.env.NODE_ENV === "production", sameSite:"lax" as const, path:"/" };
+      jar.set("taxiya_access", accessToken, {...options,maxAge:Math.min(data.expires_in || 3600,3600)});
+      jar.set("taxiya_refresh", data.refresh_token, {...options,maxAge:60*60*24*30});
+      authResponse = await fetch(supabaseUrl + "/auth/v1/user", { headers:{apikey:anonKey,Authorization:"Bearer "+accessToken}, cache:"no-store" });
+    }
+  }
+  if (!accessToken || !authResponse?.ok) return jsonError("Authentication required.", 401);
+
 
   try {
     // Validate the access token with Supabase Auth; never trust a user ID from the browser.
-    const authResponse = await fetch(supabaseUrl + "/auth/v1/user", {
-      headers: { apikey: anonKey, Authorization: "Bearer " + accessToken },
-      cache: "no-store",
-    });
-    if (!authResponse.ok) return jsonError("Your session is invalid. Please sign in again.", 401);
+    // Session was validated from the HttpOnly cookie above.
     const authUser = await authResponse.json() as {
       id?: string;
       email?: string;
