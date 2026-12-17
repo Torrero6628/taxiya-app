@@ -87,5 +87,5 @@ export async function GET() {
   if (!verify?.ok) return NextResponse.json({ authenticated: false }, { status: 401 });
   const user = await verify.json() as { id?: string };
   if (!user.id) return NextResponse.json({ authenticated: false }, { status: 401 });
-  return NextResponse.json({ authenticated: true, user_id: user.id, access_token: accessToken });
+  return NextResponse.json({ authenticated: true, user_id: user.id });
 }
