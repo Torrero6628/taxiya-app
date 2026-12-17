@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { DOCUMENTS_REQUIRING_EXPIRY } from "@/lib/service-policy";
+import { DOCUMENTS_MAY_BE_INDEFINITE, DOCUMENTS_REQUIRING_EXPIRY } from "@/lib/service-policy";
 
 const BUCKET = "taxiya-driver-documents";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -123,6 +123,12 @@ export async function POST(request: Request) {
     } else if (needsExpiry) {
       return fail("Enter the expiry date of this document.", 400);
     }
+    // Taxi licences and VTC authorisations may have no end date; the database accepts that only as "indefinite".
+    const mayBeIndefinite = (DOCUMENTS_MAY_BE_INDEFINITE as readonly string[]).includes(documentType);
+    const validityType = !expiresOn && mayBeIndefinite && String(form.get("validity_type") || "") === "indefinite" ? "indefinite" : "fixed";
+    if (!expiresOn && mayBeIndefinite && validityType !== "indefinite") {
+      return fail("Enter the expiry date, or mark this permit as having no expiry date.", 400);
+    }
     if (file.size < 1 || file.size > MAX_FILE_SIZE || !MIME_TYPES.has(file.type)) {
       return fail("Use a PDF, JPG, PNG or WebP file up to 10 MB.", 400);
     }
@@ -202,6 +208,7 @@ export async function POST(request: Request) {
         vehicle_id: vehicleId,
         document_type: documentType,
         expires_on: expiresOn,
+        validity_type: validityType,
         storage_path: storagePath,
         review_status: "pending",
       }),

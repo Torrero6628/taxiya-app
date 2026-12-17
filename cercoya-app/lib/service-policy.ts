@@ -28,6 +28,8 @@ export const LICENCE_HOLDER_DOCUMENTS = ["holder_identity", "holder_authorizatio
 
 // These documents must carry an expiry date, and an expired one never supports an approval.
 export const DOCUMENTS_REQUIRING_EXPIRY = ["driving_license", "dgt_driver_record", "itv", "insurance"] as const;
+// Permits may be issued without an expiry date; the database accepts them only as validity_type = "indefinite".
+export const DOCUMENTS_MAY_BE_INDEFINITE = ["taxi_license", "vtc_authorization"] as const;
 
 export const REQUIRE_LOCAL_COMPLIANCE_REVIEW = true;
 

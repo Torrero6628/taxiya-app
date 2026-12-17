@@ -187,12 +187,12 @@ export async function POST(request: Request) {
           return fail("Confirm that the applicable province-specific requirements have been checked.", 409);
         }
         const documentsResponse = await fetch(
-          cfg.supabaseUrl + "/rest/v1/documents?select=document_type,owner_id,storage_path,expires_on&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
+          cfg.supabaseUrl + "/rest/v1/documents?select=document_type,owner_id,storage_path,expires_on,validity_type&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
             "&review_status=eq.approved&owner_id=eq." + encodeURIComponent(vehicle.driver_id),
           { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
         );
         if (!documentsResponse.ok) return fail("Could not verify approved vehicle documents.", 502);
-        const approvedDocuments = await documentsResponse.json() as Array<{ document_type: string; owner_id: string; storage_path: string | null; expires_on?: string | null }>;
+        const approvedDocuments = await documentsResponse.json() as Array<{ document_type: string; owner_id: string; storage_path: string | null; expires_on?: string | null; validity_type?: string | null }>;
         const validApprovedDocuments = await Promise.all(approvedDocuments.map(async (document) => {
           const expectedPrefix = vehicle.driver_id + "/" + vehicle.id + "/";
           if (!document.storage_path || !document.storage_path.startsWith(expectedPrefix) || document.storage_path.includes("..")) return false;
@@ -200,8 +200,8 @@ export async function POST(request: Request) {
         }));
         const today = new Date().toISOString().slice(0, 10);
         const needsExpiry = (type: string) => (DOCUMENTS_REQUIRING_EXPIRY as readonly string[]).includes(type);
-        const isCurrent = (document: { document_type: string; expires_on?: string | null }) =>
-          !needsExpiry(document.document_type) || Boolean(document.expires_on && document.expires_on >= today);
+        const isCurrent = (document: { document_type: string; expires_on?: string | null; validity_type?: string | null }) =>
+          document.validity_type === "indefinite" || !needsExpiry(document.document_type) || Boolean(document.expires_on && document.expires_on >= today);
         const expiredTypes = requiredDocumentTypes.filter((type) =>
           needsExpiry(type) &&
           approvedDocuments.some((document) => document.document_type === type) &&

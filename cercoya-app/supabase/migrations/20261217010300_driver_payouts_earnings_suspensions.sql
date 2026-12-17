@@ -25,6 +25,16 @@ create policy "Drivers read own payouts" on public.driver_payouts
 revoke all on public.driver_payouts from anon, authenticated;
 grant select on public.driver_payouts to authenticated;
 
+-- Backfill: payments that already exist get a ledger row too.
+insert into public.driver_payouts (trip_id, driver_id, amount_cents, status, released_at)
+select p.trip_id, p.driver_id, p.driver_payout_cents,
+       case when r.trip_id is not null then 'released' else 'awaiting_rating' end,
+       case when r.trip_id is not null then now() end
+  from public.trip_payments p
+  left join (select distinct trip_id from public.trip_ratings) r on r.trip_id = p.trip_id
+ where p.driver_id is not null and p.payment_status in ('pending', 'authorized', 'paid')
+on conflict (trip_id) do nothing;
+
 create or replace function public.taxiya_open_driver_payout()
 returns trigger
 language plpgsql
@@ -72,21 +82,21 @@ for each row execute function public.taxiya_release_payout_on_rating();
 create or replace view public.driver_earnings
 with (security_invoker = true) as
 select p.driver_id,
-       (p.created_at at time zone 'Europe/Madrid')::date as day,
+       (coalesce(p.paid_at, p.created_at) at time zone 'Europe/Madrid')::date as day,
        count(*)::integer as trips,
        sum(p.amount_cents)::integer as gross_cents,
        sum(p.platform_fee_cents)::integer as commission_cents,
        sum(p.driver_payout_cents)::integer as net_cents
   from public.trip_payments p
  where p.payment_status = 'paid' and p.driver_id is not null
- group by p.driver_id, (p.created_at at time zone 'Europe/Madrid')::date;
+ group by p.driver_id, (coalesce(p.paid_at, p.created_at) at time zone 'Europe/Madrid')::date;
 revoke all on public.driver_earnings from anon;
 grant select on public.driver_earnings to authenticated;
 
 -- 3) Driver suspensions -----------------------------------------------------
 create table if not exists public.driver_suspensions (
   id uuid primary key default gen_random_uuid(),
-  driver_id uuid not null references public.profiles(id) on delete cascade,
+  driver_id uuid not null references public.profiles(id) on delete restrict,
   reason text not null check (reason in ('expired_documents', 'complaints', 'fraud_suspicion', 'admin_decision', 'other')),
   note text check (note is null or length(note) <= 1000),
   starts_at timestamptz not null default now(),

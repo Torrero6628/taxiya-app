@@ -500,6 +500,7 @@ test("Driver document upload disables the vehicle before writing its review reco
       assert.equal(record.owner_id, driverId);
       assert.equal(record.vehicle_id, vehicleId);
       assert.equal(record.document_type, "taxi_license");
+      assert.equal(record.validity_type, "indefinite");
       assert.equal(record.review_status, "pending");
       return json([{ id: "66666666-6666-4666-8666-666666666666", review_status: "pending" }], 201);
     }
@@ -509,6 +510,7 @@ test("Driver document upload disables the vehicle before writing its review reco
     const form = new FormData();
     form.set("vehicle_id", vehicleId);
     form.set("document_type", "taxi_license");
+    form.set("validity_type", "indefinite");
     form.set("file", new File(["%PDF-1.4 TAXIYA"], "permit.pdf", { type: "application/pdf" }));
     const response = await uploadDriverDocument(new Request("https://taxiya.test/api/driver/documents", {
       method: "POST", headers: { authorization: "Bearer driver-token" }, body: form,

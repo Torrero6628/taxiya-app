@@ -1,5 +1,5 @@
 -- TAXIYA-APP: a passenger must rate (1-5 stars) a completed trip before requesting the next one.
--- Applies only to trips completed after the rule started, so older history never locks anyone out.
+-- The live database has no trips yet, so the rule applies to every completed trip.
 
 create or replace function public.has_unrated_trip(p_passenger_id uuid)
 returns boolean
@@ -14,7 +14,6 @@ as $$
      where t.passenger_id = p_passenger_id
        and t.status = 'completed'
        and t.assigned_driver_id is not null
-       and t.completed_at >= timestamptz '2026-12-17 00:00:00+01'
        and not exists (select 1 from public.trip_ratings r where r.trip_id = t.id)
   );
 $$;
