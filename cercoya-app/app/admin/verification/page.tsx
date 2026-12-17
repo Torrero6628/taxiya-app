@@ -16,6 +16,9 @@ const names: Record<string, string> = {
   vehicle_registration: "Permiso de circulación",
   insurance: "Seguro del vehículo",
   itv: "ITV",
+  dgt_driver_record: "Certificado DGT del conductor",
+  holder_identity: "Identidad del titular de la licencia",
+  holder_authorization: "Autorización del titular de la licencia",
   other: "Otro documento",
 };
 
@@ -26,6 +29,7 @@ export default function AdminVerificationPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [localChecks, setLocalChecks] = useState<Record<string, boolean>>({});
+  const [holderIsOther, setHolderIsOther] = useState<Record<string, boolean>>({});
 
   const getToken = useCallback(async () => {
     const session = await getTaxiyaSession();
@@ -54,7 +58,7 @@ export default function AdminVerificationPage() {
     return () => window.cancelAnimationFrame(frame);
   }, [load]);
 
-  async function review(action: "review_document" | "review_vehicle", id: string, decision: "approved" | "rejected", checklist?: { local_compliance_verified?: boolean }, notes = "") {
+  async function review(action: "review_document" | "review_vehicle", id: string, decision: "approved" | "rejected", checklist?: { local_compliance_verified?: boolean; licence_holder_is_other?: boolean }, notes = "") {
     const token = await getToken();
     if (!token) { setMessage("Inicia sesión con la cuenta administradora."); return; }
     setBusy(id);
@@ -104,7 +108,7 @@ export default function AdminVerificationPage() {
           {vehicles.map((vehicle) => {
             const vehicleDocs = documents.filter((document) => document.vehicle_id === vehicle.id);
             const permitType = vehicle.service_type === "taxi" ? "taxi_license" : "vtc_authorization";
-            const requiredTypes = ["driver_identity", "driving_license", permitType, "vehicle_registration", "insurance", "itv"];
+            const requiredTypes = ["driver_identity", "driving_license", "dgt_driver_record", permitType, "vehicle_registration", "insurance", "itv", ...(holderIsOther[vehicle.id] ? ["holder_identity", "holder_authorization"] : [])];
             const missingTypes = requiredTypes.filter((type) => !vehicleDocs.some((document) => document.document_type === type && document.review_status === "approved"));
             const documentsComplete = missingTypes.length === 0;
             const localComplianceVerified = localChecks[vehicle.id] === true;
@@ -116,9 +120,13 @@ export default function AdminVerificationPage() {
                   <p className="mt-1 text-sm text-[#64766f]">Provincia: {vehicle.service_province} · Permiso declarado: {vehicle.permit_reference || "—"}</p>
                   <p className="mt-1 text-xs text-[#64766f]">Titular: {vehicle.permit_holder_name || "—"} · Organismo emisor: {vehicle.permit_issuing_authority || "—"} · Caducidad: {vehicle.permit_valid_until || "—"}</p>
                   <p className="mt-1 text-xs text-[#8B7774]">ID del conductor: {vehicle.driver_id}</p>
+                  <label className="mt-3 flex items-center gap-2 text-xs font-bold text-[#28191A]">
+                    <input type="checkbox" checked={holderIsOther[vehicle.id] === true} onChange={(event) => setHolderIsOther((current) => ({ ...current, [vehicle.id]: event.target.checked }))} />
+                    La licencia está a nombre de otra persona (exigir identidad y autorización del titular)
+                  </label>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={busy === vehicle.id || !documentsComplete || !localComplianceVerified} onClick={() => void review("review_vehicle", vehicle.id, "approved", { local_compliance_verified: true })} className="rounded-xl bg-[#AA151B] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">Aprobar vehículo</button>
+                  <button type="button" disabled={busy === vehicle.id || !documentsComplete || !localComplianceVerified} onClick={() => void review("review_vehicle", vehicle.id, "approved", { local_compliance_verified: true, licence_holder_is_other: holderIsOther[vehicle.id] === true })} className="rounded-xl bg-[#AA151B] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">Aprobar vehículo</button>
                   <button type="button" disabled={busy === vehicle.id} onClick={() => rejectWithReason("review_vehicle", vehicle.id)} className="rounded-xl border border-[#AA151B] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-40">Rechazar</button>
                 </div>
               </div>

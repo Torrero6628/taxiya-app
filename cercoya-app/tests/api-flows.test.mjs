@@ -75,6 +75,34 @@ function authAndPassengerProfile(url) {
   return null;
 }
 
+let unratedTrip = false;
+
+test("A new booking is refused with 409 until the previous completed trip is rated", async () => {
+  configureEnv();
+  let inserted = false;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    const auth = authAndPassengerProfile(url);
+    if (auth) return auth;
+    if (url.includes("maps.googleapis.com/maps/api/geocode/json")) return json({ status: "OK", results: [{ address_components: [{ long_name: "Madrid", short_name: "M", types: ["administrative_area_level_2"] }, { long_name: "España", short_name: "ES", types: ["country"] }] }] });
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(true);
+    if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") inserted = true;
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await createTrip(request("https://taxiya.test/api/trips/book", {
+      action: "taxi_create", request_id: tripId, service_type: "taxi",
+      pickup_address: "Puerta del Sol, Madrid", destination_address: "Atocha, Madrid", pickup_province: "Madrid",
+      pickup_latitude: 40.4169, pickup_longitude: -3.7035,
+    }, { authorization: "Bearer passenger-token" }));
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error, /rate your previous trip/i);
+    assert.equal(inserted, false);
+  } finally {
+    restoreEnv();
+  }
+});
+
 test("TAXI booking creates a passenger-owned request with a stable request ID", async () => {
   configureEnv();
   let inserted;
@@ -83,6 +111,7 @@ test("TAXI booking creates a passenger-owned request with a stable request ID", 
     const auth = authAndPassengerProfile(url);
     if (auth) return auth;
     if (url.includes("maps.googleapis.com/maps/api/geocode/json")) return json({ status: "OK", results: [{ address_components: [{ long_name: "Madrid", short_name: "M", types: ["administrative_area_level_2"] }, { long_name: "España", short_name: "ES", types: ["country"] }] }] });
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(unratedTrip);
     if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") {
       inserted = JSON.parse(init.body);
       return json([{ id: inserted.id }], 201);
@@ -125,6 +154,7 @@ test("VTC quote is server-priced and can be converted into a trip", async () => 
         legs: [{ endLocation: { latLng: { latitude: 40.4, longitude: -3.7 } } }],
       }] });
     }
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(unratedTrip);
     if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") {
       inserted = JSON.parse(init.body);
       return json([{ id: inserted.id }], 201);
@@ -413,6 +443,35 @@ test("Driver document upload rejects a spoofed PDF before storage", async () => 
   }
 });
 
+test("Driver document upload requires a current expiry date for ITV, DGT, insurance and licence", async () => {
+  configureEnv();
+  let touched = false;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: driverId });
+    touched = true;
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const send = async (type, expires) => {
+      const form = new FormData();
+      form.set("vehicle_id", vehicleId);
+      form.set("document_type", type);
+      if (expires) form.set("expires_on", expires);
+      form.set("file", new File([new TextEncoder().encode("%PDF-1.4 test")], "a.pdf", { type: "application/pdf" }));
+      return uploadDriverDocument(new Request("https://taxiya.test/api/driver/documents", {
+        method: "POST", headers: { authorization: "Bearer driver-token" }, body: form,
+      }));
+    };
+    assert.equal((await send("itv", "")).status, 400);
+    assert.equal((await send("dgt_driver_record", "")).status, 400);
+    assert.equal((await send("insurance", "2020-01-01")).status, 422);
+    assert.equal((await send("driving_license", "not-a-date")).status, 400);
+  } finally {
+    restoreEnv();
+  }
+});
+
 test("Driver document upload disables the vehicle before writing its review record", async () => {
   configureEnv();
   const calls = [];
@@ -538,6 +597,7 @@ test("Tampered or cross-passenger VTC quotes cannot create a trip", async () => 
     if (url.includes("/rest/v1/profiles?select=role,stripe_customer_id")) {
       return json([{ role: "passenger", stripe_customer_id: "cus_test_passenger", stripe_default_payment_method_id: "pm_test_card" }]);
     }
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(unratedTrip);
     if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") tripCreated = true;
     throw new Error("Quote verification must stop before trip creation: " + url);
   };
@@ -590,6 +650,7 @@ test("GPS province verification blocks a booking when the selected province is f
         { long_name: "España", short_name: "ES", types: ["country"] },
       ] }] });
     }
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(unratedTrip);
     if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") tripCreated = true;
     throw new Error("Province mismatch must stop trip creation: " + url);
   };
@@ -911,6 +972,83 @@ test("Vehicle map independently rejects stale GPS and vehicles outside the 15 km
   }
 });
 
+
+const approvalDriverId = "99999999-9999-4999-8999-999999999999";
+function approvalMock({ itvExpires, withDgt = true, holderDocs = false }) {
+  const types = ["driver_identity", "driving_license", "taxi_license", "vehicle_registration", "insurance", "itv", ...(withDgt ? ["dgt_driver_record"] : []), ...(holderDocs ? ["holder_identity", "holder_authorization"] : [])];
+  const docs = types.map((type) => ({
+    document_type: type, owner_id: approvalDriverId,
+    storage_path: approvalDriverId + "/" + vehicleId + "/" + type + ".pdf",
+    expires_on: type === "itv" ? itvExpires : "2099-12-31",
+  }));
+  let vehicleUpdated = false;
+  const fetchMock = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
+      return json([{ id: vehicleId, driver_id: approvalDriverId, service_type: "taxi", verification_status: "pending", permit_reference: "T-123", permit_holder_name: "Test Driver", permit_issuing_authority: "Ayuntamiento de Madrid", permit_valid_until: "2099-12-31", service_province: "Madrid" }]);
+    }
+    if (url.includes("/rest/v1/documents?select=document_type")) return json(docs);
+    if (url.includes("/storage/v1/object/sign/")) return json({ signedURL: "/object/sign/x?token=t" });
+    if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") { vehicleUpdated = true; return json([{ id: vehicleId, verification_status: "approved" }]); }
+    throw new Error("Unexpected request: " + url);
+  };
+  return { fetchMock, wasUpdated: () => vehicleUpdated };
+}
+async function approve(checklist = { local_compliance_verified: true }) {
+  return reviewDriverVerification(request("https://taxiya.test/api/admin/driver-verification", {
+    action: "review_vehicle", vehicle_id: vehicleId, decision: "approved", checklist,
+  }, { authorization: "Bearer admin-token" }));
+}
+
+test("Approval succeeds when every required document, including DGT and ITV, is current", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ itvExpires: "2099-01-01" });
+  globalThis.fetch = m.fetchMock;
+  try {
+    assert.equal((await approve()).status, 200);
+    assert.equal(m.wasUpdated(), true);
+  } finally { restoreEnv(); }
+});
+
+test("Approval is blocked when the ITV has expired", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ itvExpires: "2020-01-01" });
+  globalThis.fetch = m.fetchMock;
+  try {
+    const response = await approve();
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error, /expired.*itv/i);
+    assert.equal(m.wasUpdated(), false);
+  } finally { restoreEnv(); }
+});
+
+test("Approval is blocked without the DGT driver record", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ itvExpires: "2099-01-01", withDgt: false });
+  globalThis.fetch = m.fetchMock;
+  try {
+    const response = await approve();
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error, /dgt_driver_record/);
+    assert.equal(m.wasUpdated(), false);
+  } finally { restoreEnv(); }
+});
+
+test("A licence registered to another person requires the holder documents", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  let m = approvalMock({ itvExpires: "2099-01-01" });
+  globalThis.fetch = m.fetchMock;
+  try {
+    const blocked = await approve({ local_compliance_verified: true, licence_holder_is_other: true });
+    assert.equal(blocked.status, 409);
+    assert.match((await blocked.json()).error, /holder_identity/);
+    m = approvalMock({ itvExpires: "2099-01-01", holderDocs: true });
+    globalThis.fetch = m.fetchMock;
+    assert.equal((await approve({ local_compliance_verified: true, licence_holder_is_other: true })).status, 200);
+  } finally { restoreEnv(); }
+});
+
 test("Vehicle approval remains blocked when any required Taxi document is missing", async () => {
   configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
   let vehicleUpdated = false;
@@ -954,6 +1092,7 @@ test("Taxi booking fails closed when Google reverse-geocoding is not configured"
     if (url.includes("/rest/v1/profiles?select=role,stripe_customer_id")) {
       return json([{ role: "passenger", stripe_customer_id: "cus_test_passenger", stripe_default_payment_method_id: "pm_test_card" }]);
     }
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(unratedTrip);
     if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") tripCreated = true;
     throw new Error("GPS verification must fail closed without a Google key");
   };

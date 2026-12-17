@@ -6,6 +6,7 @@ export const DRIVER_REQUIRED_DOCUMENTS = {
   taxi: [
     "driver_identity",
     "driving_license",
+    "dgt_driver_record",
     "taxi_license",
     "vehicle_registration",
     "insurance",
@@ -14,12 +15,19 @@ export const DRIVER_REQUIRED_DOCUMENTS = {
   vtc: [
     "driver_identity",
     "driving_license",
+    "dgt_driver_record",
     "vtc_authorization",
     "vehicle_registration",
     "insurance",
     "itv",
   ],
 } as const;
+
+// Needed only when the taxi licence / VTC authorisation is registered to someone other than the driver.
+export const LICENCE_HOLDER_DOCUMENTS = ["holder_identity", "holder_authorization"] as const;
+
+// These documents must carry an expiry date, and an expired one never supports an approval.
+export const DOCUMENTS_REQUIRING_EXPIRY = ["driving_license", "dgt_driver_record", "itv", "insurance"] as const;
 
 export const REQUIRE_LOCAL_COMPLIANCE_REVIEW = true;
 

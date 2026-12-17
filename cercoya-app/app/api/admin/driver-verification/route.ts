@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { DRIVER_REQUIRED_DOCUMENTS, REQUIRE_LOCAL_COMPLIANCE_REVIEW } from "@/lib/service-policy";
+import { DOCUMENTS_REQUIRING_EXPIRY, DRIVER_REQUIRED_DOCUMENTS, LICENCE_HOLDER_DOCUMENTS, REQUIRE_LOCAL_COMPLIANCE_REVIEW } from "@/lib/service-policy";
 
 const BUCKET = "taxiya-driver-documents";
 type User = { id: string; email?: string; email_confirmed_at?: string | null; confirmed_at?: string | null };
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
       vehicle_id?: string;
       decision?: string;
       notes?: string;
-      checklist?: { local_compliance_verified?: boolean };
+      checklist?: { local_compliance_verified?: boolean; licence_holder_is_other?: boolean };
     };
     const decision = body.decision;
     if (decision !== "approved" && decision !== "rejected" && decision !== "suspended") {
@@ -187,19 +187,34 @@ export async function POST(request: Request) {
           return fail("Confirm that the applicable province-specific requirements have been checked.", 409);
         }
         const documentsResponse = await fetch(
-          cfg.supabaseUrl + "/rest/v1/documents?select=document_type,owner_id,storage_path&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
+          cfg.supabaseUrl + "/rest/v1/documents?select=document_type,owner_id,storage_path,expires_on&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
             "&review_status=eq.approved&owner_id=eq." + encodeURIComponent(vehicle.driver_id),
           { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
         );
         if (!documentsResponse.ok) return fail("Could not verify approved vehicle documents.", 502);
-        const approvedDocuments = await documentsResponse.json() as Array<{ document_type: string; owner_id: string; storage_path: string | null }>;
+        const approvedDocuments = await documentsResponse.json() as Array<{ document_type: string; owner_id: string; storage_path: string | null; expires_on?: string | null }>;
         const validApprovedDocuments = await Promise.all(approvedDocuments.map(async (document) => {
           const expectedPrefix = vehicle.driver_id + "/" + vehicle.id + "/";
           if (!document.storage_path || !document.storage_path.startsWith(expectedPrefix) || document.storage_path.includes("..")) return false;
           return Boolean(await signedUrl(cfg, document.storage_path));
         }));
+        const today = new Date().toISOString().slice(0, 10);
+        const needsExpiry = (type: string) => (DOCUMENTS_REQUIRING_EXPIRY as readonly string[]).includes(type);
+        const isCurrent = (document: { document_type: string; expires_on?: string | null }) =>
+          !needsExpiry(document.document_type) || Boolean(document.expires_on && document.expires_on >= today);
+        const expiredTypes = requiredDocumentTypes.filter((type) =>
+          needsExpiry(type) &&
+          approvedDocuments.some((document) => document.document_type === type) &&
+          !approvedDocuments.some((document) => document.document_type === type && isCurrent(document)));
+        if (expiredTypes.length > 0) {
+          return fail("These documents are expired or have no expiry date: " + expiredTypes.join(", "), 409);
+        }
+        if (body.checklist?.licence_holder_is_other === true) {
+          const missingHolder = LICENCE_HOLDER_DOCUMENTS.filter((type) => !approvedDocuments.some((document) => document.document_type === type));
+          if (missingHolder.length > 0) return fail("The licence is registered to another person. Approve these documents first: " + missingHolder.join(", "), 409);
+        }
         const missingTypes = requiredDocumentTypes.filter((type) => !approvedDocuments.some((document, index) =>
-          document.document_type === type && document.owner_id === vehicle.driver_id && validApprovedDocuments[index]
+          document.document_type === type && document.owner_id === vehicle.driver_id && validApprovedDocuments[index] && isCurrent(document)
         ));
         if (missingTypes.length > 0) {
           return fail("Approve all required documents first: " + missingTypes.join(", "), 409);
@@ -224,7 +239,7 @@ export async function POST(request: Request) {
             verified_at: new Date().toISOString(),
             verification_notes: notes || null,
             verification_checklist: decision === "approved"
-              ? { required_document_types: requiredDocumentTypes, local_compliance_verified: true }
+              ? { required_document_types: requiredDocumentTypes, local_compliance_verified: true, licence_holder_is_other: body.checklist?.licence_holder_is_other === true }
               : {},
             updated_at: new Date().toISOString(),
           }),
