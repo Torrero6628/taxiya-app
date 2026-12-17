@@ -107,7 +107,36 @@ export async function POST(request: Request) {
       notes?: string;
       checklist?: { local_compliance_verified?: boolean };
       authorization?: unknown;
+      authorization_id?: string;
+      authorization_updated_at?: string;
+      replacement_reference?: string;
     };
+    if (body.action === "begin_permit_replacement") {
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const reason = typeof body.notes === "string" ? body.notes.trim() : "";
+      const reference = typeof body.replacement_reference === "string" ? body.replacement_reference.trim() : "";
+      const timestamp = body.authorization_updated_at;
+      if (typeof body.vehicle_id !== "string" || !uuid.test(body.vehicle_id)
+        || typeof body.authorization_id !== "string" || !uuid.test(body.authorization_id)
+        || typeof timestamp !== "string" || !Number.isFinite(Date.parse(timestamp))
+        || reference.length < 1 || reference.length > 160 || reason.length < 5 || reason.length > 1000) {
+        return fail("Provide the original permit version, replacement reference and reason.", 400);
+      }
+      const result = await fetch(cfg.supabaseUrl + "/rest/v1/rpc/begin_vehicle_permit_replacement", {
+        method: "POST",
+        headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_vehicle_id: body.vehicle_id, p_authorization_id: body.authorization_id,
+          p_expected_updated_at: timestamp, p_declared_reference: reference, p_reason: reason, p_admin_id: user.id }),
+        cache: "no-store",
+      });
+      if (!result.ok) {
+        const problem = await result.json().catch(() => null) as { code?: string; message?: string } | null;
+        if (problem?.code === "42501") return fail("Administrator permission required.", 403);
+        if (problem?.code === "P0001") return fail("Permit replacement refused: refresh verification and check active trips.", 409);
+        return fail("Permit replacement could not be initiated.", 502);
+      }
+      return NextResponse.json({ replacement_started: true, verification_status: "pending" }, { headers: { "Cache-Control": "no-store" } });
+    }
     const decision = body.decision;
     if (decision !== "approved" && decision !== "rejected" && decision !== "suspended") {
       return fail("Invalid review decision.", 400);
