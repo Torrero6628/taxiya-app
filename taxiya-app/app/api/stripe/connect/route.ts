@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 const stripeApi = "https://api.stripe.com/v1";
 
