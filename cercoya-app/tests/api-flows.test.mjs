@@ -6,7 +6,7 @@ import { POST as createCheckout } from "../app/api/stripe/checkout/route.ts";
 import { POST as stripeWebhook } from "../app/api/stripe/webhook/route.ts";
 import { GET as nearbyVehicles } from "../app/api/vehicles/nearby/route.ts";
 import { POST as uploadDriverDocument } from "../app/api/driver/documents/route.ts";
-import { POST as reviewDriverVerification } from "../app/api/admin/driver-verification/route.ts";
+import { POST as reviewDriverVerification, GET as getDriverVerification } from "../app/api/admin/driver-verification/route.ts";
 import { GET as healthStatus } from "../app/api/health/route.ts";
 import { POST as taximeterWebhook } from "../app/api/taximeter/webhook/route.ts";
 import { POST as cancelTrip } from "../app/api/trips/cancel/route.ts";
@@ -531,7 +531,7 @@ test("Vehicle verification approval is blocked without province compliance confi
       return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
     }
     if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
-      return json([{ id: vehicleId, driver_id: "99999999-9999-4999-8999-999999999999", service_type: "taxi", verification_status: "pending", permit_reference: "T-123", permit_holder_name: "Test Driver", permit_issuing_authority: "Ayuntamiento de Madrid", permit_valid_until: "2099-12-31", service_province: "Madrid" }]);
+      return json([{ id: vehicleId, driver_id: "99999999-9999-4999-8999-999999999999", service_type: "taxi", verification_status: "pending", permit_reference: "T-123", service_province: "Madrid" }]);
     }
     if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") vehicleUpdated = true;
     throw new Error("Unexpected request: " + url);
@@ -976,30 +976,77 @@ test("Vehicle map independently rejects stale GPS and vehicles outside the 15 km
 
 
 const approvalDriverId = "99999999-9999-4999-8999-999999999999";
-function approvalMock({ itvExpires, withDgt = true, holderDocs = false }) {
-  const types = ["driver_identity", "driving_license", "taxi_license", "vehicle_registration", "insurance", "itv", ...(withDgt ? ["dgt_driver_record"] : []), ...(holderDocs ? ["holder_identity", "holder_authorization"] : [])];
-  const docs = types.map((type) => ({
-    document_type: type, owner_id: approvalDriverId,
+const permitDocumentId = "66666666-6666-4666-8666-666666666666";
+const permitAuthorizationId = "88888888-8888-4888-8888-888888888888";
+function permitForm(overrides = {}) {
+  return {
+    document_id: permitDocumentId, numero_autorizacion: "T-123", organismo_emisor: "Ayuntamiento de Madrid",
+    municipio: "Madrid", provincia: "Madrid", comunidad_autonoma: "Comunidad de Madrid",
+    fecha_expedicion: "2020-01-01", fecha_caducidad: "2099-12-31", validity_type: "fixed",
+    holder_name: "Test Driver", holder_relation: "driver", ...overrides,
+  };
+}
+function approvalMock({ itvExpires = "2099-01-01", withDgt = true, holderDocs = false, serviceType = "taxi", permitExpiry = "2099-12-31", validityType = "fixed", badPermitOwner = false, badPermitVehicle = false, failedPermitWrite = false, existing = null, missingHolderFile = false, failedVehicleWrite = false } = {}) {
+  const permitType = serviceType === "taxi" ? "taxi_license" : "vtc_authorization";
+  const types = ["driver_identity", "driving_license", permitType, "vehicle_registration", "insurance", "itv", ...(withDgt ? ["dgt_driver_record"] : []), ...(holderDocs ? ["holder_identity", "holder_authorization"] : [])];
+  const docs = types.map((type, i) => ({
+    id: type === permitType ? permitDocumentId : "11111111-1111-4111-8111-" + String(i).padStart(12, "0"),
+    document_type: type, owner_id: type === permitType && badPermitOwner ? passengerId : approvalDriverId,
+    vehicle_id: type === permitType && badPermitVehicle ? tripId : vehicleId,
     storage_path: approvalDriverId + "/" + vehicleId + "/" + type + ".pdf",
-    expires_on: type === "itv" ? itvExpires : "2099-12-31",
+    expires_on: type === "itv" ? itvExpires : type === permitType ? permitExpiry : "2099-12-31",
+    validity_type: type === permitType ? validityType : "fixed",
+    issued_on: "2020-01-01",
   }));
-  let vehicleUpdated = false;
+  let vehicleUpdated = false, permitWritten = false, savedPermit = existing, savedVehicle = null;
   const fetchMock = async (input, init = {}) => {
     const url = String(input);
     if (url.endsWith("/auth/v1/user")) return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
     if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
-      return json([{ id: vehicleId, driver_id: approvalDriverId, service_type: "taxi", verification_status: "pending", permit_reference: "T-123", permit_holder_name: "Test Driver", permit_issuing_authority: "Ayuntamiento de Madrid", permit_valid_until: "2099-12-31", service_province: "Madrid" }]);
+      assert.doesNotMatch(url, /permit_holder_name|permit_issuing_authority|permit_valid_until/);
+      return json([{ id: vehicleId, driver_id: approvalDriverId, service_type: serviceType, verification_status: "pending", permit_reference: "T-123", service_province: "Madrid" }]);
     }
     if (url.includes("/rest/v1/documents?select=document_type")) return json(docs);
-    if (url.includes("/storage/v1/object/sign/")) return json({ signedURL: "/object/sign/x?token=t" });
-    if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") { vehicleUpdated = true; return json([{ id: vehicleId, verification_status: "approved" }]); }
+    if (url.includes("/storage/v1/object/sign/")) {
+      if (missingHolderFile && url.includes("holder_identity")) return json({ error: "missing" }, 404);
+      return json({ signedURL: "/object/sign/x?token=t" });
+    }
+    if (url.includes("/rest/v1/vehicle_authorizations?select=")) {
+      assert.equal(init.headers.Authorization, "Bearer service_test");
+      return json(savedPermit ? [savedPermit] : []);
+    }
+    if (url.includes("/rest/v1/vehicle_authorizations") && ["POST", "PATCH"].includes(init.method)) {
+      assert.equal(init.headers.Authorization, "Bearer service_test");
+      permitWritten = true;
+      if (failedPermitWrite) return json({ error: "conflict" }, 409);
+      const record = JSON.parse(init.body);
+      assert.equal(record.owner_id, approvalDriverId);
+      assert.equal(record.vehicle_id, vehicleId);
+      assert.equal(record.service_type, serviceType);
+      assert.equal(record.document_id, permitDocumentId);
+      assert.equal(record.review_status, "approved");
+      savedPermit = { id: permitAuthorizationId, ...record };
+      return json([savedPermit]);
+    }
+    if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") {
+      assert.ok(savedPermit, "database approval requires a saved official authorization");
+      assert.match(url, /verification_status=eq.pending/);
+      if (failedVehicleWrite) return json({ error: "vehicle update failed" }, 409);
+      savedVehicle = JSON.parse(init.body);
+      assert.equal(savedVehicle.verification_checklist.official_authorization_verified, true);
+      assert.equal(savedVehicle.verification_checklist.official_authorization_id, savedPermit.id);
+      assert.equal(savedVehicle.is_online, false);
+      assert.equal(savedVehicle.is_available, false);
+      vehicleUpdated = true;
+      return json([{ id: vehicleId, verification_status: "approved" }]);
+    }
     throw new Error("Unexpected request: " + url);
   };
-  return { fetchMock, wasUpdated: () => vehicleUpdated };
+  return { fetchMock, wasUpdated: () => vehicleUpdated, permitWritten: () => permitWritten, savedPermit: () => savedPermit, savedVehicle: () => savedVehicle };
 }
-async function approve(checklist = { local_compliance_verified: true }) {
+async function approve(checklist = { local_compliance_verified: true }, authorization = permitForm()) {
   return reviewDriverVerification(request("https://taxiya.test/api/admin/driver-verification", {
-    action: "review_vehicle", vehicle_id: vehicleId, decision: "approved", checklist,
+    action: "review_vehicle", vehicle_id: vehicleId, decision: "approved", checklist, authorization,
   }, { authorization: "Bearer admin-token" }));
 }
 
@@ -1042,12 +1089,115 @@ test("A licence registered to another person requires the holder documents", asy
   let m = approvalMock({ itvExpires: "2099-01-01" });
   globalThis.fetch = m.fetchMock;
   try {
-    const blocked = await approve({ local_compliance_verified: true, licence_holder_is_other: true });
+    const blocked = await approve({ local_compliance_verified: true }, permitForm({ holder_relation: "other" }));
     assert.equal(blocked.status, 409);
     assert.match((await blocked.json()).error, /holder_identity/);
     m = approvalMock({ itvExpires: "2099-01-01", holderDocs: true });
     globalThis.fetch = m.fetchMock;
-    assert.equal((await approve({ local_compliance_verified: true, licence_holder_is_other: true })).status, 200);
+    assert.equal((await approve({ local_compliance_verified: true }, permitForm({ holder_relation: "other" }))).status, 200);
+  } finally { restoreEnv(); }
+});
+
+test("VTC indefinite authorization is saved with a null expiry and the approved permit scan", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ serviceType: "vtc", permitExpiry: null, validityType: "indefinite" });
+  globalThis.fetch = m.fetchMock;
+  try {
+    assert.equal((await approve(undefined, permitForm({ validity_type: "indefinite", fecha_caducidad: "" }))).status, 200);
+    assert.equal(m.savedPermit().fecha_caducidad, null);
+    assert.equal(m.savedPermit().service_type, "vtc");
+    assert.equal(m.savedPermit().validity_type, "indefinite");
+  } finally { restoreEnv(); }
+});
+
+test("Approval rejects missing, expired, mismatched and malformed official permits without writing", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  try {
+    const cases = [
+      [{}, null],
+      [{ permitExpiry: "2020-12-31" }, permitForm({ fecha_caducidad: "2020-12-31" })],
+      [{}, permitForm({ document_id: tripId })],
+      [{}, permitForm({ numero_autorizacion: "OTHER" })],
+      [{}, permitForm({ provincia: "Alicante" })],
+      [{}, permitForm({ fecha_expedicion: "2020-02-31" })],
+      [{}, permitForm({ fecha_caducidad: "2098-01-01" })],
+      [{}, permitForm({ validity_type: "indefinite", fecha_caducidad: "" })],
+      [{}, permitForm({ holder_relation: "" })],
+      [{ badPermitOwner: true }, permitForm()],
+      [{ badPermitVehicle: true }, permitForm()],
+      [{ holderDocs: true, missingHolderFile: true }, permitForm({ holder_relation: "other" })],
+    ];
+    for (const [options, form] of cases) {
+      const m = approvalMock(options);
+      globalThis.fetch = m.fetchMock;
+      const response = await approve(undefined, form);
+      assert.equal(response.status, 409, JSON.stringify([options, form, await response.json()]));
+      assert.equal(m.permitWritten(), false);
+      assert.equal(m.wasUpdated(), false);
+    }
+  } finally { restoreEnv(); }
+});
+
+test("Vehicle stays pending if saving the official permit fails", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ failedPermitWrite: true });
+  globalThis.fetch = m.fetchMock;
+  try {
+    assert.equal((await approve()).status, 409);
+    assert.equal(m.wasUpdated(), false);
+  } finally { restoreEnv(); }
+});
+
+test("Retry never rewrites an already approved matching permit", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  let m = approvalMock({ failedVehicleWrite: true });
+  globalThis.fetch = m.fetchMock;
+  try {
+    assert.equal((await approve()).status, 502);
+    const saved = m.savedPermit();
+    assert.ok(saved);
+    assert.equal(m.wasUpdated(), false);
+    m = approvalMock({ existing: saved });
+    globalThis.fetch = m.fetchMock;
+    assert.equal((await approve()).status, 200);
+    assert.equal(m.permitWritten(), false);
+    assert.equal(m.wasUpdated(), true);
+    assert.equal(m.savedVehicle().verification_checklist.licence_holder_is_other, false);
+  } finally { restoreEnv(); }
+});
+
+test("Existing approved conflicting permit is not overwritten", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ existing: { id: permitAuthorizationId, owner_id: approvalDriverId, vehicle_id: vehicleId, service_type: "taxi", review_status: "approved", document_id: tripId } });
+  globalThis.fetch = m.fetchMock;
+  try {
+    assert.equal((await approve()).status, 409);
+    assert.equal(m.permitWritten(), false);
+    assert.equal(m.wasUpdated(), false);
+  } finally { restoreEnv(); }
+});
+
+test("Admin queue reads canonical authorizations using the server credential and live columns", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
+    if (url.includes("/rest/v1/vehicles?select=")) {
+      assert.doesNotMatch(url, /permit_holder_name|permit_issuing_authority|permit_valid_until/);
+      return json([{ id: vehicleId, driver_id: approvalDriverId }]);
+    }
+    if (url.includes("/rest/v1/vehicle_authorizations?select=")) {
+      assert.equal(init.headers.Authorization, "Bearer service_test");
+      assert.match(url, /numero_autorizacion,organismo_emisor/);
+      return json([{ id: permitAuthorizationId, vehicle_id: vehicleId, validity_type: "indefinite" }]);
+    }
+    if (url.includes("/rest/v1/documents?select=")) return json([]);
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await getDriverVerification(new Request("https://taxiya.test/api/admin/driver-verification", { headers: { authorization: "Bearer admin-token" } }));
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).authorizations[0].id, permitAuthorizationId);
   } finally { restoreEnv(); }
 });
 
@@ -1060,7 +1210,7 @@ test("Vehicle approval remains blocked when any required Taxi document is missin
       return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
     }
     if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
-      return json([{ id: vehicleId, driver_id: "99999999-9999-4999-8999-999999999999", service_type: "taxi", verification_status: "pending", permit_reference: "T-123", permit_holder_name: "Test Driver", permit_issuing_authority: "Ayuntamiento de Madrid", permit_valid_until: "2099-12-31", service_province: "Madrid" }]);
+      return json([{ id: vehicleId, driver_id: "99999999-9999-4999-8999-999999999999", service_type: "taxi", verification_status: "pending", permit_reference: "T-123", service_province: "Madrid" }]);
     }
     if (url.includes("/rest/v1/documents?select=document_type")) return json([
       { document_type: "driver_identity" },

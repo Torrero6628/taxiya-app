@@ -8,5 +8,8 @@ export async function resolve(specifier, context, nextResolve) {
   if (specifier === "@/lib/spanish-coverage") {
     return nextResolve(new URL("../lib/spanish-coverage.ts", import.meta.url).href, context);
   }
+  if (specifier === "@/lib/vehicle-authorization") {
+    return nextResolve(new URL("../lib/vehicle-authorization.ts", import.meta.url).href, context);
+  }
   return nextResolve(specifier, context);
 }
