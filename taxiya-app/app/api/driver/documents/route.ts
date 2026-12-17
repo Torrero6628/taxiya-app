@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 const BUCKET = "taxiya-driver-documents";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -29,17 +30,40 @@ function config() {
   return { supabaseUrl, anonKey, serviceKey };
 }
 
-async function authenticate(request: Request, cfg: NonNullable<ReturnType<typeof config>>) {
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!token) return null;
-  const response = await fetch(cfg.supabaseUrl + "/auth/v1/user", {
-    headers: { apikey: cfg.anonKey, Authorization: "Bearer " + token },
-    cache: "no-store",
-  });
-  if (!response.ok) return null;
+async function authenticate(_request: Request, cfg: NonNullable<ReturnType<typeof config>>) {
+  const jar = await cookies();
+  let access = jar.get("taxiya_access")?.value || "";
+  const refresh = jar.get("taxiya_refresh")?.value || "";
+  if (!access && !refresh) return null;
+  let response = access ? await fetch(cfg.supabaseUrl + "/auth/v1/user", {
+    headers: { apikey: cfg.anonKey, Authorization: "Bearer " + access }, cache: "no-store",
+  }) : null;
+  if (!response?.ok && refresh) {
+    const renewed = await fetch(cfg.supabaseUrl + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { apikey: cfg.anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refresh }),
+      cache: "no-store",
+    });
+    const data = await renewed.json().catch(() => null) as { access_token?: string; refresh_token?: string; expires_in?: number } | null;
+    if (!renewed.ok || !data?.access_token || !data.refresh_token) return null;
+    access = data.access_token;
+    const options = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
+    jar.set("taxiya_access", access, { ...options, maxAge: Math.min(data.expires_in || 3600, 3600) });
+    jar.set("taxiya_refresh", data.refresh_token, { ...options, maxAge: 2592000 });
+    response = await fetch(cfg.supabaseUrl + "/auth/v1/user", {
+      headers: { apikey: cfg.anonKey, Authorization: "Bearer " + access }, cache: "no-store",
+    });
+  }
+  if (!response?.ok) return null;
   const user = await response.json() as AuthenticatedUser;
   return user.id ? user : null;
+}
+
+function sameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try { return new URL(origin).origin === new URL(request.url).origin; } catch { return false; }
 }
 
 function validFileSignature(bytes: Uint8Array, mime: string) {
@@ -92,6 +116,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return fail("Invalid request origin.", 403);
   const cfg = config();
   if (!cfg) return fail("Document service is not configured.", 503);
 
