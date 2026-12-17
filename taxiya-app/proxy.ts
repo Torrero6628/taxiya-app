@@ -68,6 +68,7 @@ export function proxy(request: Request) {
     "/api/auth/login",
     "/api/auth/session",
     "/api/auth/logout",
+    "/api/auth/register",
   ]);
   if (accountPreviewEnabled && authSessionPaths.has(path) && ["GET", "POST"].includes(request.method)) {
     return NextResponse.next();
