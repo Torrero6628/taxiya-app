@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { launchProvinces } from "@/lib/spanish-coverage";
 
 
@@ -111,38 +112,41 @@ type PassengerAccess =
   | { error: string; status: number }
   | { userId: string; supabaseUrl: string; serviceKey: string };
 
-async function getPassenger(request: Request): Promise<PassengerAccess> {
+async function getPassenger(_request: Request): Promise<PassengerAccess> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.replace(/^Bearer\s+/i, "");
   if (!supabaseUrl || !anonKey || !serviceKey) return { error: "Booking service is not configured.", status: 503 as const };
-  if (!token || token === authorization) return { error: "Authentication required.", status: 401 as const };
-
-  const auth = await fetch(supabaseUrl + "/auth/v1/user", {
-    headers: { apikey: anonKey, Authorization: "Bearer " + token },
-    cache: "no-store",
-  });
-  if (!auth.ok) return { error: "Your session is invalid.", status: 401 as const };
+  const jar = await cookies();
+  let token = jar.get("taxiya_access")?.value || "";
+  const refresh = jar.get("taxiya_refresh")?.value || "";
+  if (!token && !refresh) return { error: "Authentication required.", status: 401 as const };
+  let auth = token ? await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + token }, cache: "no-store" }) : null;
+  if (!auth?.ok && refresh) {
+    const renewed = await fetch(supabaseUrl + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST", headers: { apikey: anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refresh }), cache: "no-store",
+    });
+    const data = await renewed.json().catch(() => null) as { access_token?: string; refresh_token?: string; expires_in?: number } | null;
+    if (!renewed.ok || !data?.access_token || !data.refresh_token) return { error: "Your session is invalid.", status: 401 as const };
+    token = data.access_token;
+    const options = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
+    jar.set("taxiya_access", token, { ...options, maxAge: Math.min(data.expires_in || 3600, 3600) });
+    jar.set("taxiya_refresh", data.refresh_token, { ...options, maxAge: 2592000 });
+    auth = await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + token }, cache: "no-store" });
+  }
+  if (!auth?.ok) return { error: "Your session is invalid.", status: 401 as const };
   const user = await auth.json() as { id?: string };
   if (!user.id) return { error: "Authentication required.", status: 401 as const };
-
   const profileResponse = await fetch(
     supabaseUrl + "/rest/v1/profiles?select=role,stripe_customer_id,stripe_default_payment_method_id&id=eq." + encodeURIComponent(user.id),
     { headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }, cache: "no-store" },
   );
   if (!profileResponse.ok) return { error: "Passenger profile could not be verified.", status: 502 as const };
-  const profiles = await profileResponse.json() as Array<{
-    role?: string;
-    stripe_customer_id?: string | null;
-    stripe_default_payment_method_id?: string | null;
-  }>;
+  const profiles = await profileResponse.json() as Array<{ role?: string; stripe_customer_id?: string | null; stripe_default_payment_method_id?: string | null }>;
   const profile = profiles[0];
   if (!profile || profile.role !== "passenger") return { error: "Only passenger accounts can request a ride.", status: 403 as const };
-  if (!profile.stripe_customer_id || !profile.stripe_default_payment_method_id) {
-    return { error: "Add and save a bank card before requesting a ride.", status: 402 as const };
-  }
+  if (!profile.stripe_customer_id || !profile.stripe_default_payment_method_id) return { error: "Add and save a bank card before requesting a ride.", status: 402 as const };
   return { userId: user.id, supabaseUrl, serviceKey };
 }
 
@@ -180,7 +184,14 @@ async function insertTrip(
   return null;
 }
 
+function sameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try { return new URL(origin).origin === new URL(request.url).origin; } catch { return false; }
+}
+
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return fail("Invalid request origin.", 403);
   try {
     const passenger = await getPassenger(request);
     if ("error" in passenger) return fail(passenger.error, passenger.status);
