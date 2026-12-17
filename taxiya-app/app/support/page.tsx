@@ -27,6 +27,7 @@ export default function SupportPage() {
   const [language] = useTaxiyaLanguage();
   const t = copy[language];
   const [rows, setRows] = useState<RequestRow[]>([]);
+  const [authenticated, setAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState("");
@@ -36,6 +37,7 @@ export default function SupportPage() {
     const response = await fetch("/api/support", { credentials: "same-origin", cache: "no-store" });
     if (!response.ok) throw new Error(t.loadError);
     const result = await response.json() as { requests?: RequestRow[] };
+    setAuthenticated(true);
     setRows(result.requests || []);
   }, [t.loadError]);
 
@@ -85,9 +87,9 @@ export default function SupportPage() {
         <section className="rounded-[2rem] border border-[#E5E5E5] p-6 shadow-[0_24px_70px_-35px_rgba(135,15,22,0.16)] sm:p-9">
           <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
           <p className="mt-2 text-sm leading-6 text-[#625B5B]">{t.subtitle}</p>
-          {error && !loading && rows.length === 0 && <div className="mt-6 rounded-xl bg-[#fff4e5] p-4 text-sm">{t.login} <Link className="ml-2 font-bold text-[#AA151B] underline" href="/login">{t.signIn}</Link></div>}
+          {!authenticated && !loading && <div className="mt-6 rounded-xl bg-[#fff4e5] p-4 text-sm">{t.login} <Link className="ml-2 font-bold text-[#AA151B] underline" href="/login">{t.signIn}</Link></div>}
           {loading && <p className="mt-6 text-sm text-[#625B5B]">…</p>}
-          {!loading && <form onSubmit={submit} className="mt-7 space-y-4">
+          {authenticated && !loading && <form onSubmit={submit} className="mt-7 space-y-4">
             <label className="block text-sm font-bold">{t.category}
               <select name="category" className={field + " mt-2"} defaultValue="question">
                 {(["question","complaint","suggestion","technical"] as const).map((value) => <option key={value} value={value}>{t.categories[value]}</option>)}
@@ -103,7 +105,7 @@ export default function SupportPage() {
             {notice && <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
             <button disabled={sending} className="w-full rounded-xl bg-[#AA151B] px-5 py-3.5 text-sm font-extrabold text-white disabled:opacity-60">{sending ? t.sending : t.send}</button>
           </form>}
-          {!loading && <section className="mt-9 border-t border-[#E5E5E5] pt-7">
+          {authenticated && !loading && <section className="mt-9 border-t border-[#E5E5E5] pt-7">
             <h2 className="text-xl font-black">{t.history}</h2>
             {error && !notice && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
             {!loading && rows.length === 0 && <p className="mt-4 text-sm text-[#625B5B]">{t.empty}</p>}
