@@ -1,0 +1,152 @@
+// Support inbox display copy. Database statuses and category identifiers are unchanged.
+export const adminSupportCopy = {
+  "es": {
+    "admin": "Administración",
+    "title": "Bandeja de atención",
+    "subtitle": "Solicitudes privadas de pasajeros y conductores.",
+    "loading": "Cargando…",
+    "denied": "Acceso restringido. Esta sección es solo para administración.",
+    "empty": "No hay solicitudes pendientes ni históricas.",
+    "response": "Respuesta de administración",
+    "state": "Estado",
+    "saving": "Guardando…",
+    "save": "Guardar respuesta",
+    "dateLocale": "es-ES",
+    "roles": {
+      "passenger": "Pasajero",
+      "driver": "Conductor"
+    },
+    "categories": {
+      "question": "Consulta",
+      "complaint": "Queja",
+      "suggestion": "Sugerencia",
+      "technical": "Problema técnico"
+    },
+    "statuses": {
+      "pending": "Pendiente",
+      "in_review": "En revisión",
+      "resolved": "Resuelto",
+      "closed": "Cerrado"
+    },
+    "errors": {
+      "connect": "No se pudo conectar con Supabase.",
+      "profile": "No se pudo verificar el perfil.",
+      "load": "No se pudieron cargar las solicitudes.",
+      "session": "No se pudo verificar la sesión.",
+      "invalid": "Comprueba la respuesta y el estado.",
+      "save": "No se pudo guardar la respuesta. Comprueba los permisos de administración."
+    }
+  },
+  "en": {
+    "admin": "Administration",
+    "title": "Support inbox",
+    "subtitle": "Private requests from passengers and drivers.",
+    "loading": "Loading…",
+    "denied": "Restricted access. This section is for administration only.",
+    "empty": "There are no pending or past requests.",
+    "response": "Administration reply",
+    "state": "Status",
+    "saving": "Saving…",
+    "save": "Save reply",
+    "dateLocale": "en-GB",
+    "roles": {
+      "passenger": "Passenger",
+      "driver": "Driver"
+    },
+    "categories": {
+      "question": "Question",
+      "complaint": "Complaint",
+      "suggestion": "Suggestion",
+      "technical": "Technical issue"
+    },
+    "statuses": {
+      "pending": "Pending",
+      "in_review": "In review",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "errors": {
+      "connect": "Could not connect to Supabase.",
+      "profile": "Could not verify the profile.",
+      "load": "Could not load requests.",
+      "session": "Could not verify the session.",
+      "invalid": "Check the reply and status.",
+      "save": "Could not save the reply. Check administration permissions."
+    }
+  },
+  "fr": {
+    "admin": "Administration",
+    "title": "Boîte de réception de l’assistance",
+    "subtitle": "Demandes privées des passagers et des conducteurs.",
+    "loading": "Chargement…",
+    "denied": "Accès restreint. Cette section est réservée à l’administration.",
+    "empty": "Aucune demande en attente ou passée.",
+    "response": "Réponse de l’administration",
+    "state": "Statut",
+    "saving": "Enregistrement…",
+    "save": "Enregistrer la réponse",
+    "dateLocale": "fr-FR",
+    "roles": {
+      "passenger": "Passager",
+      "driver": "Conducteur"
+    },
+    "categories": {
+      "question": "Question",
+      "complaint": "Réclamation",
+      "suggestion": "Suggestion",
+      "technical": "Problème technique"
+    },
+    "statuses": {
+      "pending": "En attente",
+      "in_review": "En cours",
+      "resolved": "Résolu",
+      "closed": "Fermé"
+    },
+    "errors": {
+      "connect": "Impossible de se connecter à Supabase.",
+      "profile": "Impossible de vérifier le profil.",
+      "load": "Impossible de charger les demandes.",
+      "session": "Impossible de vérifier la session.",
+      "invalid": "Vérifiez la réponse et le statut.",
+      "save": "Impossible d’enregistrer la réponse. Vérifiez les droits d’administration."
+    }
+  },
+  "ru": {
+    "admin": "Администрация",
+    "title": "Входящие обращения",
+    "subtitle": "Частные обращения пассажиров и водителей.",
+    "loading": "Загрузка…",
+    "denied": "Доступ ограничен. Раздел доступен только администрации.",
+    "empty": "Нет ожидающих или ранее поступивших обращений.",
+    "response": "Ответ администрации",
+    "state": "Статус",
+    "saving": "Сохранение…",
+    "save": "Сохранить ответ",
+    "dateLocale": "ru-RU",
+    "roles": {
+      "passenger": "Пассажир",
+      "driver": "Водитель"
+    },
+    "categories": {
+      "question": "Вопрос",
+      "complaint": "Жалоба",
+      "suggestion": "Предложение",
+      "technical": "Техническая проблема"
+    },
+    "statuses": {
+      "pending": "Ожидает",
+      "in_review": "Рассматривается",
+      "resolved": "Решено",
+      "closed": "Закрыто"
+    },
+    "errors": {
+      "connect": "Не удалось подключиться к Supabase.",
+      "profile": "Не удалось проверить профиль.",
+      "load": "Не удалось загрузить обращения.",
+      "session": "Не удалось проверить сессию.",
+      "invalid": "Проверьте ответ и статус.",
+      "save": "Не удалось сохранить ответ. Проверьте права администратора."
+    }
+  }
+} as const;
+export type AdminSupportError = keyof typeof adminSupportCopy.es.errors;
