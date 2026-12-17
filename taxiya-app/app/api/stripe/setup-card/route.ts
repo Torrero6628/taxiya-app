@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 const stripeApi = "https://api.stripe.com/v1";
 const fail = (message: string, status: number) => NextResponse.json({ error: message }, { status });
@@ -11,12 +12,25 @@ export async function POST(request: Request) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
   if (!supabaseUrl || !anonKey || !serviceKey || !stripeKey || !appUrl) return fail("Card setup is not configured.", 503);
   if (!stripeKey.startsWith("sk_test_")) return fail("Passenger card setup is available only with a Stripe test key.", 503);
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.replace(/^Bearer\s+/i, "");
-  if (!token || token === authorization) return fail("Authentication required.", 401);
+  if (request.headers.get("origin") !== new URL(request.url).origin) return fail("Invalid request origin.", 403);
 
   try {
-    const auth = await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + token }, cache: "no-store" });
+    const jar = await cookies();
+    let token = jar.get("taxiya_access")?.value || "";
+    const refreshToken = jar.get("taxiya_refresh")?.value || "";
+    let auth = token ? await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + token }, cache: "no-store" }) : null;
+    if (!auth?.ok && refreshToken) {
+      const refreshed = await fetch(supabaseUrl + "/auth/v1/token?grant_type=refresh_token", { method:"POST", headers:{"Content-Type":"application/json",apikey:anonKey}, body:JSON.stringify({refresh_token:refreshToken}), cache:"no-store" });
+      const data = await refreshed.json().catch(() => null) as {access_token?:string;refresh_token?:string;expires_in?:number} | null;
+      if (refreshed.ok && data?.access_token && data.refresh_token) {
+        token = data.access_token;
+        const options = { httpOnly:true, secure:process.env.NODE_ENV === "production", sameSite:"lax" as const, path:"/" };
+        jar.set("taxiya_access", token, {...options,maxAge:Math.min(data.expires_in || 3600,3600)});
+        jar.set("taxiya_refresh", data.refresh_token, {...options,maxAge:60*60*24*30});
+        auth = await fetch(supabaseUrl + "/auth/v1/user", { headers:{apikey:anonKey,Authorization:"Bearer "+token}, cache:"no-store" });
+      }
+    }
+    if (!auth?.ok || !token) return fail("Authentication required.", 401);
     if (!auth.ok) return fail("Your session is invalid.", 401);
     const user = await auth.json() as { id?: string; email?: string; email_confirmed_at?: string | null };
     if (!user.id || !user.email || !user.email_confirmed_at) return fail("Confirm your email address before adding a payment card.", 403);
