@@ -29,31 +29,20 @@ export default function LoginPage() {
     const email = String(data.get("email") || "").trim();
     const password = String(data.get("password") || "");
     if (!email || !password) { setMessage(t.missing); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) { setMessage(language === "ru" ? "Supabase не настроен." : language === "fr" ? "Supabase n’est pas configuré." : language === "en" ? "Supabase is not configured." : "Supabase no está configurado."); return; }
-
     submitting.current = true;
     setBusy(true);
     try {
-      const response = await fetch(url + "/auth/v1/token?grant_type=password", {
+      const response = await fetch("/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key },
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({ email, password }),
+        cache: "no-store",
       });
-      const result = await response.json();
-      if (!response.ok || !result.access_token || !result.user?.id) {
-        throw new Error(result.msg || result.message || result.error_description || t.error);
+      const result = await response.json() as { error?: string; user_id?: string };
+      if (!response.ok || !result.user_id) {
+        throw new Error(result.error || t.error);
       }
-      const expiresAt = typeof result.expires_at === "number"
-        ? result.expires_at
-        : Math.floor(Date.now() / 1000) + (result.expires_in || 3600);
-      localStorage.setItem("taxiya_session", JSON.stringify({
-        access_token: result.access_token,
-        refresh_token: result.refresh_token,
-        user_id: result.user.id,
-        expires_at: expiresAt,
-      }));
       setMessage(t.success);
       router.push("/account");
     } catch (error) {
