@@ -22,7 +22,16 @@ begin
          updated_at = now()
    where id = p_vehicle_id
      and driver_id = auth.uid()
-     and verification_status = 'approved';
+     and verification_status = 'approved'
+     and (
+       p_is_available = false
+       or not exists (
+         select 1
+           from public.trips active_trip
+          where active_trip.assigned_driver_id = auth.uid()
+            and active_trip.status in ('accepted', 'driver_arriving', 'in_progress')
+       )
+     );
 
   changed := found;
   return changed;
