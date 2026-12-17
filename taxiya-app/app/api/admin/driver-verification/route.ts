@@ -58,6 +58,12 @@ async function signedUrl(cfg: NonNullable<ReturnType<typeof config>>, path: stri
   return url.startsWith("http") ? url : cfg.supabaseUrl + "/storage/v1" + (url.startsWith("/") ? url : "/" + url);
 }
 
+function sameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try { return new URL(origin).origin === new URL(request.url).origin; } catch { return false; }
+}
+
 export async function GET(request: Request) {
   const access = await authorize(request);
   if ("error" in access && typeof access.error === "string") return fail(access.error, access.status ?? 500);
@@ -89,6 +95,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return fail("Invalid request origin.", 403);
   const access = await authorize(request);
   if ("error" in access && typeof access.error === "string") return fail(access.error, access.status ?? 500);
   const { cfg, user } = access;
