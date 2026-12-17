@@ -108,7 +108,7 @@ export default function RegisterPage() {
         if (!sessionResponse.ok || sessionResult.user_id !== result.user.id) {
           throw new Error(sessionResult.error || t.error);
         }
-        router.push(role === "passenger" ? "/account" : "/");
+        router.push(role === "passenger" ? "/account" : "/driver");
         return;
       }
       setMessage(role === "driver" ? t.signed : t.success);
