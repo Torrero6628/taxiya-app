@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 type VerificationData = { vehicles?: Array<{ id: string }>; documents?: Array<{ id: string; review_status: string }> };
 type PaymentsData = { payments?: Array<{ trip_id: string; amount_cents: number; currency: string }> };
@@ -40,17 +39,10 @@ export default function AdminDashboardPage() {
     setStatus("loading");
     setMessage("");
     try {
-      const session = await getTaxiyaSession();
-      if (!session?.access_token) {
-        setStatus("error");
-        setMessage("Inicia sesión con la cuenta administradora para consultar los datos.");
-        return;
-      }
-      const headers = { Authorization: "Bearer " + session.access_token };
       const [verificationResponse, paymentsResponse, taximetersResponse] = await Promise.all([
-        fetch("/api/admin/driver-verification", { headers, cache: "no-store" }),
-        fetch("/api/admin/refunds", { headers, cache: "no-store" }),
-        fetch("/api/admin/taximeter-devices", { headers, cache: "no-store" }),
+        fetch("/api/admin/driver-verification", { credentials: "same-origin", cache: "no-store" }),
+        fetch("/api/admin/refunds", { credentials: "same-origin", cache: "no-store" }),
+        fetch("/api/admin/taximeter-devices", { credentials: "same-origin", cache: "no-store" }),
       ]);
       const responses = [verificationResponse, paymentsResponse, taximetersResponse];
       if (responses.some((response) => response.status === 401 || response.status === 403)) {
