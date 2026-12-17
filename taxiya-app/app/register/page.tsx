@@ -58,7 +58,8 @@ export default function RegisterPage() {
 
     setBusy(true);
     try {
-      const response = await fetch(url + "/auth/v1/signup", {
+      const redirectTo = window.location.origin + "/auth/callback?role=" + role;
+      const response = await fetch(url + "/auth/v1/signup?redirect_to=" + encodeURIComponent(redirectTo), {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: key },
         body: JSON.stringify({
