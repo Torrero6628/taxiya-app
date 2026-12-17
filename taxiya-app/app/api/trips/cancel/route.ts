@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
 const stripeApi = "https://api.stripe.com/v1";
 const fail = (message: string, status: number) => NextResponse.json({ error: message }, { status });
@@ -9,14 +10,15 @@ export async function POST(request: Request) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const stripeKey = process.env.STRIPE_SECRET_KEY;
   if (!supabaseUrl || !anonKey || !serviceKey || !stripeKey) return fail("Cancellation payments are not configured.", 503);
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.replace(/^Bearer\s+/i, "");
-  if (!token || token === authorization) return fail("Authentication required.", 401);
+  if (request.headers.get("origin") !== new URL(request.url).origin) return fail("Invalid request origin.",403);
+  const jar=await cookies(); let token=jar.get("taxiya_access")?.value||""; const refresh=jar.get("taxiya_refresh")?.value||"";
+  let authResponse=token?await fetch(supabaseUrl+"/auth/v1/user",{headers:{apikey:anonKey,Authorization:"Bearer "+token},cache:"no-store"}):null;
+  if(!authResponse?.ok&&refresh){const renewed=await fetch(supabaseUrl+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"Content-Type":"application/json",apikey:anonKey},body:JSON.stringify({refresh_token:refresh}),cache:"no-store"});const data=await renewed.json().catch(()=>null) as {access_token?:string;refresh_token?:string;expires_in?:number}|null;if(renewed.ok&&data?.access_token&&data.refresh_token){token=data.access_token;const opts={httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax" as const,path:"/"};jar.set("taxiya_access",token,{...opts,maxAge:Math.min(data.expires_in||3600,3600)});jar.set("taxiya_refresh",data.refresh_token,{...opts,maxAge:2592000});authResponse=await fetch(supabaseUrl+"/auth/v1/user",{headers:{apikey:anonKey,Authorization:"Bearer "+token},cache:"no-store"});}}
+  if(!authResponse?.ok||!token)return fail("Authentication required.",401);
 
   try {
-    const auth = await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + token }, cache: "no-store" });
-    if (!auth.ok) return fail("Your session is invalid.", 401);
-    const user = await auth.json() as { id?: string };
+    // HttpOnly session cookie was verified above.
+    const user = await authResponse!.json() as { id?: string };
     if (!user.id) return fail("Authentication required.", 401);
 
     const body = await request.json() as { trip_id?: string; confirm_fee?: boolean };
