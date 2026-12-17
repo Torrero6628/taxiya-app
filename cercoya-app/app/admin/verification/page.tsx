@@ -100,6 +100,7 @@ export default function AdminVerificationPage() {
           <Link href="/admin/taximeters" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Taxímetros</Link>
           <Link href="/admin/payments" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Pagos</Link>
           <Link href="/admin/drivers" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Conductores</Link>
+          <Link href="/admin/account-deletions" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Eliminaciones</Link>
           <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Actualizar</button>
         </header>
         <h1 className="text-3xl font-black tracking-tight">Verificación de conductores y vehículos</h1>
