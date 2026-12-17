@@ -37,7 +37,7 @@ export async function GET() {
   const client=await auth(); if(!client) return fail("Driver authentication required.",401);
   const headers={apikey:client.key,Authorization:"Bearer "+client.token};
   const requests=await Promise.all([
-    fetch(client.url+"/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province&order=created_at.desc",{headers,cache:"no-store"}),
+    fetch(client.url+"/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province&driver_id=eq."+encodeURIComponent(client.userId)+"&order=created_at.desc",{headers,cache:"no-store"}),
     fetch(client.url+"/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at&assigned_driver_id=eq."+encodeURIComponent(client.userId)+"&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc",{headers,cache:"no-store"}),
     fetch(client.url+"/rest/v1/rpc/get_my_trip_offers",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:"{}",cache:"no-store"}),
     fetch(client.url+"/rest/v1/trip_ratings?select=stars&driver_id=eq."+encodeURIComponent(client.userId),{headers,cache:"no-store"}),
