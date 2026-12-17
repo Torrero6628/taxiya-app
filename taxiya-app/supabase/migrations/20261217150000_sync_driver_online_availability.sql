@@ -38,5 +38,5 @@ begin
 end;
 $$;
 
-revoke all on function public.set_vehicle_availability(uuid, boolean) from public;
+revoke all on function public.set_vehicle_availability(uuid, boolean) from public, anon;
 grant execute on function public.set_vehicle_availability(uuid, boolean) to authenticated;
