@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -61,37 +60,16 @@ export default function DriverPage() {
   const loadData = useCallback(async (showLoading = true) => {
     if (loadDataInFlight.current) return;
     loadDataInFlight.current = true;
-    if (showLoading) {
-      setLoading(true);
-      setMessage("");
-    }
+    if (showLoading) { setLoading(true); setMessage(""); }
     try {
-      const session = await getTaxiyaSession();
-      if (!session) { setMessage(t.login); setVehicles([]); setTrips([]); setOpenTrips([]); return; }
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url || !key) throw new Error(t.error);
-      const headers = { apikey: key, Authorization: "Bearer " + session.access_token };
-      const [vehicleResponse, tripResponse, openTripResponse, ratingResponse] = await Promise.all([
-        fetch(url + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province&order=created_at.desc", { headers, cache: "no-store" }),
-        fetch(url + "/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
-        fetch(url + "/rest/v1/rpc/get_my_trip_offers", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}", cache: "no-store" }),
-        fetch(url + "/rest/v1/trip_ratings?select=stars&driver_id=eq." + encodeURIComponent(session.user_id), { headers, cache: "no-store" }),
-      ]);
-      if (!vehicleResponse.ok || !tripResponse.ok || !openTripResponse.ok || !ratingResponse.ok) throw new Error(t.error);
-      setVehicles(await vehicleResponse.json() as Vehicle[]);
-      setTrips(await tripResponse.json() as Trip[]);
-      setOpenTrips(await openTripResponse.json() as OpenTrip[]);
-      const ratings = await ratingResponse.json() as Array<{ stars: number }>;
-      setRatingSummary({ average: ratings.length ? ratings.reduce((sum, item) => sum + item.stars, 0) / ratings.length : 0, count: ratings.length });
-    } catch {
-      // Background polling must not erase a successful action message or
-      // replace the page with a transient refresh error.
-      if (showLoading) setMessage(t.error);
-    } finally {
-      loadDataInFlight.current = false;
-      if (showLoading) setLoading(false);
-    }
+      const response = await fetch("/api/driver", { credentials:"same-origin", cache:"no-store" });
+      if (response.status === 401) { setMessage(t.login); setVehicles([]); setTrips([]); setOpenTrips([]); return; }
+      if (!response.ok) throw new Error(t.error);
+      const data = await response.json() as {vehicles:Vehicle[];trips:Trip[];offers:OpenTrip[];ratings:Array<{stars:number}>};
+      setVehicles(data.vehicles); setTrips(data.trips); setOpenTrips(data.offers);
+      setRatingSummary({average:data.ratings.length?data.ratings.reduce((sum,item)=>sum+item.stars,0)/data.ratings.length:0,count:data.ratings.length});
+    } catch { if(showLoading) setMessage(t.error); }
+    finally { loadDataInFlight.current=false; if(showLoading) setLoading(false); }
   }, [t]);
 
   useEffect(() => { void Promise.resolve().then(() => loadData()); }, [loadData]);
@@ -99,11 +77,8 @@ export default function DriverPage() {
   useEffect(() => {
     let active = true;
     async function checkPayoutStatus() {
-      const session = await getTaxiyaSession();
-      const accessToken = session?.access_token || "";
-      if (!accessToken) { if (active) setPayoutStatusChecked(true); return; }
       try {
-        const response = await fetch("/api/stripe/connect/status", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" });
+        const response = await fetch("/api/stripe/connect/status", { credentials:"same-origin", cache: "no-store" });
         const result = response.ok ? await response.json() as { payouts_enabled?: boolean; transfers_active?: boolean } : null;
         if (active) setPayoutReady(result?.payouts_enabled === true && result?.transfers_active === true);
       } catch { if (active) setPayoutReady(false); }
