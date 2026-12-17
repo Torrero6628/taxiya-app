@@ -1,7 +1,5 @@
 "use client";
 
-import { getTaxiyaSession } from "@/lib/taxiya-session";
-
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
@@ -27,16 +25,9 @@ export default function AdminVerificationPage() {
   const [message, setMessage] = useState("");
   const [localChecks, setLocalChecks] = useState<Record<string, boolean>>({});
 
-  const getToken = useCallback(async () => {
-    const session = await getTaxiyaSession();
-    return session?.access_token || "";
-  }, []);
-
   const load = useCallback(async () => {
-    const token = await getToken();
-    if (!token) { setMessage("Inicia sesión con la cuenta administradora."); setLoading(false); return; }
     try {
-      const response = await fetch("/api/admin/driver-verification", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+      const response = await fetch("/api/admin/driver-verification", { credentials: "same-origin", cache: "no-store" });
       const result = await response.json() as { vehicles?: Vehicle[]; documents?: Document[]; error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudo cargar la cola de revisión.");
       setVehicles(result.vehicles || []);
@@ -47,7 +38,7 @@ export default function AdminVerificationPage() {
     } finally {
       setLoading(false);
     }
-  }, [getToken]);
+  }, []);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => { void load(); });
@@ -55,14 +46,12 @@ export default function AdminVerificationPage() {
   }, [load]);
 
   async function review(action: "review_document" | "review_vehicle", id: string, decision: "approved" | "rejected", checklist?: { local_compliance_verified?: boolean }, notes = "") {
-    const token = await getToken();
-    if (!token) { setMessage("Inicia sesión con la cuenta administradora."); return; }
     setBusy(id);
     setMessage("");
     try {
       const response = await fetch("/api/admin/driver-verification", {
         method: "POST",
-        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        credentials: "same-origin", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(action === "review_document"
           ? { action, document_id: id, decision, notes }
           : { action, vehicle_id: id, decision, checklist, notes }),
