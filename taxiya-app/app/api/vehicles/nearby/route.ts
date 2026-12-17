@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { launchProvinces } from "@/lib/spanish-coverage";
 import { PUBLIC_MAP_SERVICE_TYPES } from "@/lib/service-policy";
 
@@ -25,9 +26,10 @@ export async function GET(request: Request) {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !anonKey || !serviceKey) return fail("Vehicle availability is not configured.", 503);
 
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!token) return fail("Authentication required.", 401);
+  const jar = await cookies();
+  let token = jar.get("taxiya_access")?.value || "";
+  const refresh = jar.get("taxiya_refresh")?.value || "";
+  if (!token && !refresh) return fail("Authentication required.", 401);
 
   const url = new URL(request.url);
   const latitude = Number(url.searchParams.get("lat"));
@@ -41,11 +43,18 @@ export async function GET(request: Request) {
   }
 
   try {
-    const userResponse = await fetch(supabaseUrl + "/auth/v1/user", {
-      headers: { apikey: anonKey, Authorization: "Bearer " + token },
-      cache: "no-store",
-    });
-    if (!userResponse.ok) return fail("Invalid session.", 401);
+    let userResponse = token ? await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + token }, cache: "no-store" }) : null;
+    if (!userResponse?.ok && refresh) {
+      const renewed = await fetch(supabaseUrl + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: anonKey, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: refresh }), cache: "no-store" });
+      const data = await renewed.json().catch(() => null) as { access_token?: string; refresh_token?: string; expires_in?: number } | null;
+      if (!renewed.ok || !data?.access_token || !data.refresh_token) return fail("Invalid session.", 401);
+      token = data.access_token;
+      const options = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/" };
+      jar.set("taxiya_access", token, { ...options, maxAge: Math.min(data.expires_in || 3600, 3600) });
+      jar.set("taxiya_refresh", data.refresh_token, { ...options, maxAge: 2592000 });
+      userResponse = await fetch(supabaseUrl + "/auth/v1/user", { headers: { apikey: anonKey, Authorization: "Bearer " + token }, cache: "no-store" });
+    }
+    if (!userResponse?.ok) return fail("Invalid session.", 401);
     const user = await userResponse.json() as User;
     if (!user.id) return fail("Invalid session.", 401);
 
