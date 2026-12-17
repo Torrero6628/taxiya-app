@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { DOCUMENTS_MAY_BE_INDEFINITE, DOCUMENTS_REQUIRING_EXPIRY } from "@/lib/service-policy";
@@ -96,6 +97,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "driver-documents", 30, 600000);
+  if (limited) return limited;
   const cfg = config();
   if (!cfg) return fail("Document service is not configured.", 503);
 

@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { launchProvinces } from "@/lib/spanish-coverage";
@@ -194,6 +195,8 @@ async function insertTrip(
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "trips-book", 20, 60000);
+  if (limited) return limited;
   try {
     const passenger = await getPassenger(request);
     if ("error" in passenger) return fail(passenger.error, passenger.status);

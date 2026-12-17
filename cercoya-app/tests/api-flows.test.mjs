@@ -12,6 +12,7 @@ import { POST as taximeterWebhook } from "../app/api/taximeter/webhook/route.ts"
 import { POST as cancelTrip } from "../app/api/trips/cancel/route.ts";
 import { POST as createConnectAccount } from "../app/api/stripe/connect/route.ts";
 import { POST as betaAccess } from "../app/api/beta-access/route.ts";
+import { rateLimit, resetRateLimitsForTests } from "../lib/rate-limit.ts";
 import { proxy as closedBetaProxy } from "../proxy.ts";
 import { GET as getConnectStatus } from "../app/api/stripe/connect/status/route.ts";
 import { launchCities, launchProvinces, provinceMapPoints } from "../lib/spanish-coverage.ts";
@@ -1272,4 +1273,17 @@ test("Browse-only preview keeps pages visible and disables interactive APIs", ()
   } finally {
     restoreEnv();
   }
+});
+
+test("Rate limiter allows the limit, then answers 429 with Retry-After, and separates clients", () => {
+  resetRateLimitsForTests();
+  const req = (ip, token) => new Request("https://taxiya.test/x", { headers: { "x-forwarded-for": ip, authorization: "Bearer " + token } });
+  assert.equal(rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "demo", 2, 60_000), null);
+  assert.equal(rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "demo", 2, 60_000), null);
+  const blocked = rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "demo", 2, 60_000);
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("Retry-After")) >= 1);
+  assert.equal(rateLimit(req("2.2.2.2", "bbbbbbbbbbbbbbbbbbbbbbbbbbbb"), "demo", 2, 60_000), null);
+  assert.equal(rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "other", 2, 60_000), null);
+  resetRateLimitsForTests();
 });
