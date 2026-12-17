@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { DRIVER_REQUIRED_DOCUMENTS, REQUIRE_LOCAL_COMPLIANCE_REVIEW } from "@/lib/service-policy";
 
 const BUCKET = "taxiya-driver-documents";
@@ -22,7 +23,8 @@ async function authorize(request: Request) {
   if (!cfg) return { error: "Admin verification is not configured.", status: 503 as const };
   if (cfg.admins.length === 0) return { error: "Set TAXIYA_ADMIN_EMAILS in the server environment before using the review panel.", status: 503 as const };
   const authorization = request.headers.get("authorization") || "";
-  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const jar = await cookies();
+  const token = (authorization.startsWith("Bearer ") ? authorization.slice(7) : "") || jar.get("taxiya_access")?.value || "";
   if (!token) return { error: "Authentication required.", status: 401 as const };
   const response = await fetch(cfg.supabaseUrl + "/auth/v1/user", {
     headers: { apikey: cfg.anonKey, Authorization: "Bearer " + token },
