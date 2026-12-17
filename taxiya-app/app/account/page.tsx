@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type Profile = {
@@ -17,7 +16,6 @@ type Profile = {
   stripe_card_setup_at?: string | null;
 };
 type SavedPlace = { id: string; label: string; address: string; created_at: string };
-type Session = NonNullable<Awaited<ReturnType<typeof getTaxiyaSession>>>;
 
 const copy = {
   es: { title:"Mi cuenta", subtitle:"Tu espacio personal TAXIYA.", profile:"Datos personales", name:"Nombre completo", email:"Correo electrónico", phone:"Teléfono", city:"Ciudad", role:"Tipo de cuenta", passenger:"Pasajero", driver:"Conductor", save:"Guardar cambios", saving:"Guardando…", saved:"Tus datos se han actualizado.", saveError:"No se pudieron guardar los cambios.", places:"Direcciones guardadas", placesHint:"Guarda tu casa, trabajo y otros destinos habituales.", label:"Nombre del lugar", address:"Dirección completa", add:"Añadir dirección", adding:"Añadiendo…", delete:"Eliminar", placeError:"No se pudo guardar la dirección.", noPlaces:"Todavía no has guardado direcciones.", payments:"Método de pago", cardSaved:"Tarjeta configurada", noCard:"No hay ninguna tarjeta configurada.", cardPreview:"La configuración segura de tarjetas se habilitará al activar los pagos de prueba.", addCard:"Añadir tarjeta de forma segura", cardStarting:"Abriendo formulario seguro…", cardError:"No se pudo abrir la configuración de la tarjeta.", cardReady:"Tarjeta verificada y guardada.", cardPending:"El pago seguro se ha completado. Estamos confirmando la tarjeta; actualiza en unos segundos.", cardCancelled:"No se añadió ninguna tarjeta.", placesLoadError:"No se pudieron cargar las direcciones guardadas.", bookRide:"Solicitar un viaje", rides:"Mis viajes", ridesText:"Consulta el historial y el estado de tus solicitudes.", openRides:"Ver mis viajes", logout:"Cerrar sesión", loading:"Cargando tu cuenta…", signIn:"Inicia sesión para ver tu cuenta.", signInLink:"Iniciar sesión", register:"Crear cuenta", error:"No se pudo cargar tu perfil.", connectionError:"No se pudo conectar con TAXIYA. Comprueba tu conexión e inténtalo de nuevo.", home:"Volver al inicio", verified:"Cuenta autenticada", notAvailable:"No disponible", passengerOnly:"Esta sección está preparada para cuentas de pasajero." },
@@ -43,27 +41,9 @@ export default function AccountPage() {
   const [cardBusy, setCardBusy] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [message, setMessage] = useState("");
-  const [session, setSession] = useState<Session | null>(null);
-
-  const request = useCallback(async (path: string, init: RequestInit = {}, failureMessage: string = t.error) => {
-    if (!session) throw new Error(t.error);
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) throw new Error(t.error);
-    const response = await fetch(url + path, {
-      ...init,
-      headers: { apikey: key, Authorization: "Bearer " + session.access_token, ...(init.body ? { "Content-Type":"application/json" } : {}), ...init.headers },
-      cache: "no-store",
-    });
-    if (!response.ok) throw new Error(failureMessage);
-    return response;
-  }, [session, t.error]);
 
   const loadProfile = useCallback(async () => {
     try {
-      const current = await getTaxiyaSession();
-      if (!current) { setProfile(null); setLoading(false); return null; }
-      setSession(current);
       const response = await fetch("/api/account", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) throw new Error(t.error);
       const result = await response.json() as { profile: Profile; email: string; places: SavedPlace[] };
@@ -141,13 +121,13 @@ export default function AccountPage() {
   }
 
   async function startCardSetup() {
-    if (!session || cardBusy) return;
+    if (cardBusy) return;
     setCardBusy(true);
     setMessage("");
     try {
       const response = await fetch("/api/stripe/setup-card", {
         method: "POST",
-        headers: { Authorization: "Bearer " + session.access_token },
+        credentials: "same-origin",
         cache: "no-store",
       });
       const result = await response.json() as { url?: string; card_ready?: boolean; error?: string };
@@ -172,20 +152,10 @@ export default function AccountPage() {
     if (signingOut) return;
     setSigningOut(true);
     try {
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (url && key && session?.access_token) {
-        await fetch(url + "/auth/v1/logout", {
-          method: "POST",
-          headers: { apikey: key, Authorization: "Bearer " + session.access_token },
-          cache: "no-store",
-        });
-      }
+      await fetch("/api/auth/logout", { method:"POST", credentials:"same-origin", cache:"no-store" });
     } catch {
       // Always clear the local session even if the network is unavailable.
     } finally {
-      localStorage.removeItem("taxiya_session");
-      setSession(null);
       router.replace("/");
     }
   }
@@ -245,7 +215,7 @@ export default function AccountPage() {
                   <h2 className="text-lg font-black">{t.payments}</h2>
                   <p className="mt-3 text-sm font-bold">{profile.stripe_default_payment_method_id ? t.cardSaved : t.noCard}</p>
                   <p className="mt-2 text-xs leading-5 text-[#756B6B]">{t.cardPreview}</p>
-                  {!profile.stripe_default_payment_method_id && <button type="button" onClick={() => void startCardSetup()} disabled={cardBusy || !session} className="mt-4 w-full rounded-xl border border-[#F1BF00] px-4 py-3 text-sm font-extrabold text-[#AA151B] disabled:opacity-60">{cardBusy ? t.cardStarting : t.addCard}</button>}
+                  {!profile.stripe_default_payment_method_id && <button type="button" onClick={() => void startCardSetup()} disabled={cardBusy} className="mt-4 w-full rounded-xl border border-[#F1BF00] px-4 py-3 text-sm font-extrabold text-[#AA151B] disabled:opacity-60">{cardBusy ? t.cardStarting : t.addCard}</button>}
                 </section>}
                 {profile.role === "passenger" && <section className="rounded-3xl border border-[#F2E7E3] bg-white p-6">
                   <h2 className="text-lg font-black">{t.rides}</h2>
