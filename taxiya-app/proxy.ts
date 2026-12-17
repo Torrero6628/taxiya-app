@@ -73,6 +73,25 @@ export function proxy(request: Request) {
     return NextResponse.next();
   }
 
+  // Authenticated product APIs are available only in the explicitly enabled private preview.
+  // Each route still performs its own user/role/ownership validation.
+  const privatePreviewApiPaths = new Set([
+    "/api/account",
+    "/api/driver",
+    "/api/driver/documents",
+    "/api/trips",
+    "/api/trips/book",
+    "/api/trips/cancel",
+    "/api/support",
+    "/api/stripe/checkout",
+    "/api/stripe/connect",
+    "/api/stripe/connect/status",
+    "/api/vehicles/nearby",
+  ]);
+  if (accountPreviewEnabled && privatePreviewApiPaths.has(path)) {
+    return NextResponse.next();
+  }
+
   // Card setup remains preview-only and requires a Stripe test secret.
   // The route independently validates the Supabase user and passenger role.
   if (path === "/api/stripe/setup-card" && request.method === "POST" && stripeTestConfigured) {
