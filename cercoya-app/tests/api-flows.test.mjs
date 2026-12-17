@@ -14,6 +14,7 @@ import { POST as createConnectAccount } from "../app/api/stripe/connect/route.ts
 import { POST as betaAccess } from "../app/api/beta-access/route.ts";
 import { formatEuro, payoutTotals, summarizeEarnings } from "../lib/driver-earnings.ts";
 import { GET as listSuspensions, POST as changeSuspension } from "../app/api/admin/driver-suspensions/route.ts";
+import { POST as requestAccountDeletion } from "../app/api/account/delete-request/route.ts";
 import { rateLimit, resetRateLimitsForTests } from "../lib/rate-limit.ts";
 import { proxy as closedBetaProxy } from "../proxy.ts";
 import { GET as getConnectStatus } from "../app/api/stripe/connect/status/route.ts";
@@ -1352,6 +1353,46 @@ test("Admin suspends and lifts a driver with an audit trail; non-admins and bad 
     assert.equal((await post("admin-token", { action: "lift", suspension_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", lift_note: "New ITV approved" })).status, 200);
     const unauthenticated = await listSuspensions(new Request("https://taxiya.test/api/admin/driver-suspensions"));
     assert.equal(unauthenticated.status, 401);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Account deletion request: needs login and confirmation, is blocked by an active ride, and is idempotent", async () => {
+  configureEnv();
+  resetRateLimitsForTests();
+  const me = "44444444-4444-4444-8444-444444444444";
+  let activeRide = false;
+  let duplicate = false;
+  let stored = null;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: me, email: "me@taxiya.test" });
+    if (url.includes("/rest/v1/trips?select=id&or=")) return json(activeRide ? [{ id: "t1" }] : []);
+    if (url.includes("/rest/v1/account_deletion_requests") && init.method === "POST") {
+      if (duplicate) return new Response("{}", { status: 409 });
+      stored = JSON.parse(init.body);
+      return json([{ id: "r1" }]);
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  const post = (body, token = "me-token") => requestAccountDeletion(request("https://taxiya.test/api/account/delete-request", body, token ? { authorization: "Bearer " + token } : {}));
+  try {
+    assert.equal((await post({ confirm: true }, "")).status, 401);
+    assert.equal((await post({})).status, 400);
+    activeRide = true;
+    const blocked = await post({ confirm: true });
+    assert.equal(blocked.status, 409);
+    assert.equal((await blocked.json()).code, "ACTIVE_TRIP");
+    assert.equal(stored, null);
+    activeRide = false;
+    const ok = await post({ confirm: true });
+    assert.equal(ok.status, 200);
+    assert.equal(stored.user_id, me);
+    duplicate = true;
+    const again = await post({ confirm: true });
+    assert.equal(again.status, 200);
+    assert.equal((await again.json()).already_requested, true);
   } finally {
     restoreEnv();
   }

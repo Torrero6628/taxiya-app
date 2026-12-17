@@ -1,5 +1,6 @@
 "use client";
 
+import DeleteAccountSection from "./DeleteAccountSection";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -270,6 +271,7 @@ export default function AccountPage() {
                 </section>}
               </div>
             </div>
+            <DeleteAccountSection language={language} />
             <div className="mt-6 flex justify-end"><button type="button" onClick={() => void signOut()} disabled={signingOut} className="rounded-xl border border-[#E5E5E5] bg-white px-5 py-3 text-sm font-bold text-[#AA151B] disabled:opacity-60">{signingOut ? "…" : t.logout}</button></div>
           </>
         )}
