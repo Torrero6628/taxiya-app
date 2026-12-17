@@ -15,7 +15,9 @@ function sameOrigin(request: Request) {
   try { return new URL(origin).origin === new URL(request.url).origin; } catch { return false; }
 }
 
-async function authenticatedClient() {
+type AuthenticatedClient = { url: string; key: string; access: string; user: { id: string; email?: string } };
+
+async function authenticatedClient(): Promise<AuthenticatedClient | null> {
   const cfg = config();
   if (!cfg) return null;
   const jar = await cookies();
@@ -38,7 +40,8 @@ async function authenticatedClient() {
   if (!userResponse?.ok) return null;
   const user = await userResponse.json().catch(() => null) as { id?: string; email?: string } | null;
   if (!user?.id) return null;
-  return { ...cfg, access, user };
+  const userId: string = user.id;
+  return { ...cfg, access, user: { ...user, id: userId } };
 }
 
 async function requirePassenger(client: { url: string; key: string; access: string; user: { id: string } }) {
