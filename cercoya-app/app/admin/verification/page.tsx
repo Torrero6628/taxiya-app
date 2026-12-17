@@ -4,9 +4,10 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import type { StoredAuthorization } from "@/lib/vehicle-authorization";
 
-type Vehicle = { id: string; driver_id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; permit_reference: string; permit_holder_name: string | null; permit_issuing_authority: string | null; permit_valid_until: string | null; service_province: string; verification_status: string };
-type Document = { id: string; owner_id: string; vehicle_id: string; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string; signed_url: string | null };
+type Vehicle = { id: string; driver_id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; permit_reference: string; service_province: string; verification_status: string };
+type Document = { id: string; owner_id: string; vehicle_id: string; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string; signed_url: string | null; issued_on: string | null; expires_on: string | null; validity_type: "fixed" | "indefinite" };
 
 const names: Record<string, string> = {
   driver_identity: "Documento de identidad",
@@ -25,11 +26,12 @@ const names: Record<string, string> = {
 export default function AdminVerificationPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [documents, setDocuments] = useState<Document[]>([]);
+  const [authorizations, setAuthorizations] = useState<StoredAuthorization[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [localChecks, setLocalChecks] = useState<Record<string, boolean>>({});
-  const [holderIsOther, setHolderIsOther] = useState<Record<string, boolean>>({});
+  const [holderRelation, setHolderRelation] = useState<Record<string, string>>({});
 
   const getToken = useCallback(async () => {
     const session = await getTaxiyaSession();
@@ -41,10 +43,11 @@ export default function AdminVerificationPage() {
     if (!token) { setMessage("Inicia sesión con la cuenta administradora."); setLoading(false); return; }
     try {
       const response = await fetch("/api/admin/driver-verification", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
-      const result = await response.json() as { vehicles?: Vehicle[]; documents?: Document[]; error?: string };
+      const result = await response.json() as { vehicles?: Vehicle[]; documents?: Document[]; authorizations?: StoredAuthorization[]; error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudo cargar la cola de revisión.");
       setVehicles(result.vehicles || []);
       setDocuments(result.documents || []);
+      setAuthorizations(result.authorizations || []);
       setMessage("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Error de revisión.");
@@ -58,7 +61,7 @@ export default function AdminVerificationPage() {
     return () => window.cancelAnimationFrame(frame);
   }, [load]);
 
-  async function review(action: "review_document" | "review_vehicle", id: string, decision: "approved" | "rejected", checklist?: { local_compliance_verified?: boolean; licence_holder_is_other?: boolean }, notes = "") {
+  async function review(action: "review_document" | "review_vehicle", id: string, decision: "approved" | "rejected", checklist?: { local_compliance_verified?: boolean }, notes = "", authorization?: Record<string, FormDataEntryValue>) {
     const token = await getToken();
     if (!token) { setMessage("Inicia sesión con la cuenta administradora."); return; }
     setBusy(id);
@@ -69,7 +72,7 @@ export default function AdminVerificationPage() {
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         body: JSON.stringify(action === "review_document"
           ? { action, document_id: id, decision, notes }
-          : { action, vehicle_id: id, decision, checklist, notes }),
+          : { action, vehicle_id: id, decision, checklist, notes, authorization }),
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudo guardar la revisión.");
@@ -108,7 +111,11 @@ export default function AdminVerificationPage() {
           {vehicles.map((vehicle) => {
             const vehicleDocs = documents.filter((document) => document.vehicle_id === vehicle.id);
             const permitType = vehicle.service_type === "taxi" ? "taxi_license" : "vtc_authorization";
-            const requiredTypes = ["driver_identity", "driving_license", "dgt_driver_record", permitType, "vehicle_registration", "insurance", "itv", ...(holderIsOther[vehicle.id] ? ["holder_identity", "holder_authorization"] : [])];
+            const permit = authorizations.find((item) => item.vehicle_id === vehicle.id);
+            const permitScans = vehicleDocs.filter((document) => document.document_type === permitType && document.review_status === "approved" && document.owner_id === vehicle.driver_id && document.signed_url);
+            const formId = "official-permit-" + vehicle.id;
+            const formField = "mt-1 w-full rounded-lg border border-[#E8D9D4] bg-white p-2 text-sm";
+            const requiredTypes = ["driver_identity", "driving_license", "dgt_driver_record", permitType, "vehicle_registration", "insurance", "itv", ...(holderRelation[vehicle.id] === "other" ? ["holder_identity", "holder_authorization"] : [])];
             const missingTypes = requiredTypes.filter((type) => !vehicleDocs.some((document) => document.document_type === type && document.review_status === "approved"));
             const documentsComplete = missingTypes.length === 0;
             const localComplianceVerified = localChecks[vehicle.id] === true;
@@ -118,15 +125,11 @@ export default function AdminVerificationPage() {
                   <span className="rounded-full bg-[#FFF4C2] px-3 py-1 text-xs font-extrabold text-[#870F16]">{vehicle.service_type.toUpperCase()}</span>
                   <h2 className="mt-3 text-xl font-black">{vehicle.make} {vehicle.model} · {vehicle.plate_number}</h2>
                   <p className="mt-1 text-sm text-[#64766f]">Provincia: {vehicle.service_province} · Permiso declarado: {vehicle.permit_reference || "—"}</p>
-                  <p className="mt-1 text-xs text-[#64766f]">Titular: {vehicle.permit_holder_name || "—"} · Organismo emisor: {vehicle.permit_issuing_authority || "—"} · Caducidad: {vehicle.permit_valid_until || "—"}</p>
+                  <p className="mt-1 text-xs text-[#64766f]">Autorización oficial: {permit?.review_status || "Pendiente"}{permit ? " · " + permit.organismo_emisor + " · " + (permit.fecha_caducidad || "Sin caducidad") : ""}</p>
                   <p className="mt-1 text-xs text-[#8B7774]">ID del conductor: {vehicle.driver_id}</p>
-                  <label className="mt-3 flex items-center gap-2 text-xs font-bold text-[#28191A]">
-                    <input type="checkbox" checked={holderIsOther[vehicle.id] === true} onChange={(event) => setHolderIsOther((current) => ({ ...current, [vehicle.id]: event.target.checked }))} />
-                    La licencia está a nombre de otra persona (exigir identidad y autorización del titular)
-                  </label>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={busy === vehicle.id || !documentsComplete || !localComplianceVerified} onClick={() => void review("review_vehicle", vehicle.id, "approved", { local_compliance_verified: true, licence_holder_is_other: holderIsOther[vehicle.id] === true })} className="rounded-xl bg-[#AA151B] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">Aprobar vehículo</button>
+                  <button type="submit" form={formId} disabled={busy === vehicle.id || !documentsComplete || !localComplianceVerified || permitScans.length === 0 || !holderRelation[vehicle.id]} className="rounded-xl bg-[#AA151B] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">Aprobar vehículo</button>
                   <button type="button" disabled={busy === vehicle.id} onClick={() => rejectWithReason("review_vehicle", vehicle.id)} className="rounded-xl border border-[#AA151B] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-40">Rechazar</button>
                 </div>
               </div>
@@ -135,6 +138,32 @@ export default function AdminVerificationPage() {
                 <input type="checkbox" checked={localComplianceVerified} onChange={(event) => setLocalChecks((current) => ({ ...current, [vehicle.id]: event.target.checked }))} className="mt-1" />
                 He comprobado los requisitos legales y territoriales adicionales aplicables a esta licencia en la provincia indicada.
               </label>
+              <form id={formId} className="mt-5 rounded-xl border border-[#E8D9D4] p-4" onSubmit={(event) => {
+                event.preventDefault();
+                if (!localComplianceVerified || !documentsComplete || busy === vehicle.id) return;
+                void review("review_vehicle", vehicle.id, "approved", { local_compliance_verified: true }, "", Object.fromEntries(new FormData(event.currentTarget)));
+              }}>
+                <h3 className="text-sm font-extrabold">Autorización oficial Taxi/VTC</h3>
+                <p className="mt-1 text-xs text-[#64766f]">Transcribe los datos del permiso oficial aprobado. Verifica el titular en el documento, no en la declaración del conductor.</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="text-xs font-bold sm:col-span-2">Documento oficial aprobado
+                    <select className={formField} name="document_id" required defaultValue={permit?.document_id || ""}>
+                      <option value="" disabled>Seleccionar documento</option>
+                      {permitScans.map((document) => <option key={document.id} value={document.id}>{names[document.document_type]} · {document.validity_type === "indefinite" ? "Sin caducidad" : document.expires_on || "Sin fecha"} · {new Date(document.created_at).toLocaleDateString("es-ES")}</option>)}
+                    </select>
+                  </label>
+                  <label className="text-xs font-bold">Número oficial<input name="numero_autorizacion" className={formField} defaultValue={permit?.numero_autorizacion || vehicle.permit_reference || ""} maxLength={160} required /></label>
+                  <label className="text-xs font-bold">Organismo emisor<input name="organismo_emisor" className={formField} defaultValue={permit?.organismo_emisor || ""} maxLength={200} required /></label>
+                  <label className="text-xs font-bold">Municipio<input name="municipio" className={formField} defaultValue={permit?.municipio || ""} maxLength={120} required /></label>
+                  <label className="text-xs font-bold">Provincia<input name="provincia" className={formField} defaultValue={permit?.provincia || vehicle.service_province || ""} maxLength={120} required /></label>
+                  <label className="text-xs font-bold">Comunidad autónoma<input name="comunidad_autonoma" className={formField} defaultValue={permit?.comunidad_autonoma || ""} maxLength={120} required /></label>
+                  <label className="text-xs font-bold">Fecha de expedición<input name="fecha_expedicion" className={formField} type="date" defaultValue={permit?.fecha_expedicion || ""} required /></label>
+                  <label className="text-xs font-bold">Vigencia<select name="validity_type" className={formField} required defaultValue={permit?.validity_type || ""}><option value="" disabled>Seleccionar</option><option value="fixed">Con fecha de caducidad</option><option value="indefinite">Sin caducidad</option></select></label>
+                  <label className="text-xs font-bold">Fecha de caducidad (vacía solo si indefinida)<input name="fecha_caducidad" className={formField} type="date" defaultValue={permit?.fecha_caducidad || ""} /></label>
+                  <label className="text-xs font-bold">Nombre del titular según documento<input name="holder_name" className={formField} maxLength={200} required /></label>
+                  <label className="text-xs font-bold">Titular verificado<select name="holder_relation" className={formField} value={holderRelation[vehicle.id] || ""} onChange={(event) => setHolderRelation((current) => ({ ...current, [vehicle.id]: event.target.value }))} required><option value="" disabled>Seleccionar titular</option><option value="driver">El conductor</option><option value="other">Otra persona (requiere documentación)</option></select></label>
+                </div>
+              </form>
               <div className="mt-5 border-t border-[#F2E7E3] pt-4">
                 <h3 className="text-sm font-extrabold">Documentos ({vehicleDocs.length})</h3>
                 {vehicleDocs.length === 0 ? <p className="mt-2 text-sm text-[#8B7774]">No se han enviado documentos.</p> : <div className="mt-3 space-y-3">

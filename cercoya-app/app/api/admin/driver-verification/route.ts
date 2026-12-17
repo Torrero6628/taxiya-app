@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { DOCUMENTS_REQUIRING_EXPIRY, DRIVER_REQUIRED_DOCUMENTS, LICENCE_HOLDER_DOCUMENTS, REQUIRE_LOCAL_COMPLIANCE_REVIEW } from "@/lib/service-policy";
 
+import { AUTHORIZATION_SELECT, buildOfficialAuthorization, sameOfficialAuthorization, todayInSpain, type VehiclePermitDeclaration, type ApprovedPermitDocument, type OfficialAuthorization, type StoredAuthorization } from "@/lib/vehicle-authorization";
+
 const BUCKET = "taxiya-driver-documents";
 type User = { id: string; email?: string; email_confirmed_at?: string | null; confirmed_at?: string | null };
 
@@ -62,16 +64,22 @@ export async function GET(request: Request) {
   const { cfg } = access;
   try {
     const vehiclesResponse = await fetch(
-      cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id,service_type,make,model,plate_number,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province,verification_status,created_at&verification_status=eq.pending&order=created_at.asc",
+      cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id,service_type,make,model,plate_number,permit_reference,service_province,verification_status,created_at&verification_status=eq.pending&order=created_at.asc",
       { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
     );
     if (!vehiclesResponse.ok) return fail("Could not load vehicles awaiting verification.", 502);
     const vehicles = await vehiclesResponse.json() as Array<Record<string, unknown> & { id: string; driver_id: string }>;
-    if (vehicles.length === 0) return NextResponse.json({ vehicles: [], documents: [] }, { headers: { "Cache-Control": "no-store" } });
+    if (vehicles.length === 0) return NextResponse.json({ vehicles: [], documents: [], authorizations: [] }, { headers: { "Cache-Control": "no-store" } });
 
     const ids = vehicles.map((vehicle) => vehicle.id);
+    const authorizationResponse = await fetch(
+      cfg.supabaseUrl + "/rest/v1/vehicle_authorizations?select=" + AUTHORIZATION_SELECT + "&vehicle_id=in.(" + ids.map(encodeURIComponent).join(",") + ")",
+      { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
+    );
+    if (!authorizationResponse.ok) return fail("Could not load official vehicle authorizations.", 502);
+    const authorizations = await authorizationResponse.json() as StoredAuthorization[];
     const documentsResponse = await fetch(
-      cfg.supabaseUrl + "/rest/v1/documents?select=id,owner_id,vehicle_id,document_type,storage_path,review_status,review_notes,reviewed_at,created_at&vehicle_id=in.(" + ids.map(encodeURIComponent).join(",") + ")&order=created_at.desc",
+      cfg.supabaseUrl + "/rest/v1/documents?select=id,owner_id,vehicle_id,document_type,storage_path,review_status,review_notes,reviewed_at,created_at,issued_on,expires_on,validity_type&vehicle_id=in.(" + ids.map(encodeURIComponent).join(",") + ")&order=created_at.desc",
       { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
     );
     if (!documentsResponse.ok) return fail("Could not load verification documents.", 502);
@@ -80,7 +88,7 @@ export async function GET(request: Request) {
       ...document,
       signed_url: document.storage_path ? await signedUrl(cfg, document.storage_path) : null,
     })));
-    return NextResponse.json({ vehicles, documents: withLinks }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ vehicles, documents: withLinks, authorizations }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return fail("Could not load the verification queue.", 500);
   }
@@ -97,7 +105,8 @@ export async function POST(request: Request) {
       vehicle_id?: string;
       decision?: string;
       notes?: string;
-      checklist?: { local_compliance_verified?: boolean; licence_holder_is_other?: boolean };
+      checklist?: { local_compliance_verified?: boolean };
+      authorization?: unknown;
     };
     const decision = body.decision;
     if (decision !== "approved" && decision !== "rejected" && decision !== "suspended") {
@@ -160,11 +169,11 @@ export async function POST(request: Request) {
     if (body.action === "review_vehicle") {
       if (!body.vehicle_id || !/^[0-9a-f-]{36}$/i.test(body.vehicle_id)) return fail("Invalid vehicle review request.", 400);
       const vehicleResponse = await fetch(
-        cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id,service_type,verification_status,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province&id=eq." + encodeURIComponent(body.vehicle_id),
+        cfg.supabaseUrl + "/rest/v1/vehicles?select=id,driver_id,service_type,verification_status,permit_reference,service_province&id=eq." + encodeURIComponent(body.vehicle_id),
         { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
       );
       if (!vehicleResponse.ok) return fail("Could not load vehicle.", 502);
-      const vehicles = await vehicleResponse.json() as Array<{ id: string; driver_id: string; service_type: string; permit_reference: string | null; permit_holder_name: string | null; permit_issuing_authority: string | null; permit_valid_until: string | null; service_province: string | null }>;
+      const vehicles = await vehicleResponse.json() as VehiclePermitDeclaration[];
       const vehicle = vehicles[0];
       if (!vehicle) return fail("Vehicle not found.", 404);
 
@@ -174,34 +183,25 @@ export async function POST(request: Request) {
           ? [...DRIVER_REQUIRED_DOCUMENTS.vtc]
           : null;
       if (!requiredDocumentTypes) return fail("Unknown vehicle service type.", 400);
+      let verifiedPermit: { record: OfficialAuthorization; holderName: string; holderIsOther: boolean } | null = null;
+      let authorizationId: string | null = null;
       if (decision === "approved") {
-        const requiredPermitFields = [vehicle.permit_reference, vehicle.permit_holder_name, vehicle.permit_issuing_authority, vehicle.permit_valid_until, vehicle.service_province];
-        if (requiredPermitFields.some((value) => typeof value !== "string" || value.trim().length === 0)) {
-          return fail("Complete the Spanish permit declaration before approving this vehicle.", 409);
-        }
-        const expiry = new Date(vehicle.permit_valid_until + "T23:59:59.999Z");
-        if (!Number.isFinite(expiry.getTime()) || expiry.getTime() < Date.now()) {
-          return fail("The declared permit has expired. A valid permit is required.", 409);
-        }
+        if (vehicle.verification_status !== "pending") return fail("Only a pending vehicle may be approved.", 409);
         if (REQUIRE_LOCAL_COMPLIANCE_REVIEW && body.checklist?.local_compliance_verified !== true) {
           return fail("Confirm that the applicable province-specific requirements have been checked.", 409);
         }
         const documentsResponse = await fetch(
-          cfg.supabaseUrl + "/rest/v1/documents?select=document_type,owner_id,storage_path,expires_on,validity_type&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
+          cfg.supabaseUrl + "/rest/v1/documents?select=document_type,id,owner_id,vehicle_id,storage_path,issued_on,expires_on,validity_type&vehicle_id=eq." + encodeURIComponent(vehicle.id) +
             "&review_status=eq.approved&owner_id=eq." + encodeURIComponent(vehicle.driver_id),
           { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
         );
         if (!documentsResponse.ok) return fail("Could not verify approved vehicle documents.", 502);
-        const approvedDocuments = await documentsResponse.json() as Array<{ document_type: string; owner_id: string; storage_path: string | null; expires_on?: string | null; validity_type?: string | null }>;
-        const validApprovedDocuments = await Promise.all(approvedDocuments.map(async (document) => {
-          const expectedPrefix = vehicle.driver_id + "/" + vehicle.id + "/";
-          if (!document.storage_path || !document.storage_path.startsWith(expectedPrefix) || document.storage_path.includes("..")) return false;
-          return Boolean(await signedUrl(cfg, document.storage_path));
-        }));
-        const today = new Date().toISOString().slice(0, 10);
+        const approvedDocuments = await documentsResponse.json() as ApprovedPermitDocument[];
+        const today = todayInSpain();
         const needsExpiry = (type: string) => (DOCUMENTS_REQUIRING_EXPIRY as readonly string[]).includes(type);
-        const isCurrent = (document: { document_type: string; expires_on?: string | null; validity_type?: string | null }) =>
-          document.validity_type === "indefinite" || !needsExpiry(document.document_type) || Boolean(document.expires_on && document.expires_on >= today);
+        const isCurrent = (document: ApprovedPermitDocument) =>
+          !needsExpiry(document.document_type) ||
+          (document.validity_type === "fixed" && Boolean(document.expires_on && document.expires_on >= today));
         const expiredTypes = requiredDocumentTypes.filter((type) =>
           needsExpiry(type) &&
           approvedDocuments.some((document) => document.document_type === type) &&
@@ -209,20 +209,60 @@ export async function POST(request: Request) {
         if (expiredTypes.length > 0) {
           return fail("These documents are expired or have no expiry date: " + expiredTypes.join(", "), 409);
         }
-        if (body.checklist?.licence_holder_is_other === true) {
-          const missingHolder = LICENCE_HOLDER_DOCUMENTS.filter((type) => !approvedDocuments.some((document) => document.document_type === type));
+        const validApprovedDocuments = (await Promise.all(approvedDocuments.map(async (document) => {
+          const expectedPrefix = vehicle.driver_id + "/" + vehicle.id + "/";
+          if (document.owner_id !== vehicle.driver_id || document.vehicle_id !== vehicle.id ||
+              !document.storage_path || !document.storage_path.startsWith(expectedPrefix) || document.storage_path.includes("..") || !isCurrent(document)) return null;
+          return await signedUrl(cfg, document.storage_path) ? document : null;
+        }))).filter((document): document is ApprovedPermitDocument => document !== null);
+        const missingTypes = requiredDocumentTypes.filter((type) => !validApprovedDocuments.some((document) => document.document_type === type));
+        if (missingTypes.length > 0) return fail("Approve all required documents first: " + missingTypes.join(", "), 409);
+
+        const official = buildOfficialAuthorization(body.authorization, vehicle, validApprovedDocuments, today);
+        if ("error" in official) return fail(official.error, 409);
+        if (official.holderIsOther) {
+          const missingHolder = LICENCE_HOLDER_DOCUMENTS.filter((type) => !validApprovedDocuments.some((document) => document.document_type === type));
           if (missingHolder.length > 0) return fail("The licence is registered to another person. Approve these documents first: " + missingHolder.join(", "), 409);
         }
-        const missingTypes = requiredDocumentTypes.filter((type) => !approvedDocuments.some((document, index) =>
-          document.document_type === type && document.owner_id === vehicle.driver_id && validApprovedDocuments[index] && isCurrent(document)
-        ));
-        if (missingTypes.length > 0) {
-          return fail("Approve all required documents first: " + missingTypes.join(", "), 409);
+        verifiedPermit = official;
+
+        // Only a trusted, authenticated administrator can store a permit reviewed against its private scan.
+        // Never derive this approval or the legal holder from user-editable signup metadata.
+        const existingResponse = await fetch(
+          cfg.supabaseUrl + "/rest/v1/vehicle_authorizations?select=" + AUTHORIZATION_SELECT + "&vehicle_id=eq." + encodeURIComponent(vehicle.id),
+          { headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey }, cache: "no-store" },
+        );
+        if (!existingResponse.ok) return fail("Could not check the existing official authorization.", 502);
+        const existingRows = await existingResponse.json() as StoredAuthorization[];
+        const existing = existingRows[0];
+        if (existing && (existing.owner_id !== vehicle.driver_id || existing.vehicle_id !== vehicle.id || existing.service_type !== vehicle.service_type)) {
+          return fail("Existing official authorization does not match this driver, vehicle or service.", 409);
+        }
+        if (existing?.review_status === "approved") {
+          if (!sameOfficialAuthorization(existing, official.record)) return fail("An approved permit already exists. Review the discrepancy before replacing it.", 409);
+          authorizationId = existing.id; // safe retry if the final vehicle update previously failed
+        } else {
+          const authorizationResponse = await fetch(
+            cfg.supabaseUrl + "/rest/v1/vehicle_authorizations" +
+              (existing ? "?id=eq." + encodeURIComponent(existing.id) + "&review_status=eq." + encodeURIComponent(existing.review_status) + "&updated_at=eq." + encodeURIComponent(existing.updated_at) : ""),
+            {
+              method: existing ? "PATCH" : "POST",
+              headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey, "Content-Type": "application/json", Prefer: "return=representation" },
+              body: JSON.stringify({ ...official.record, review_status: "approved", reviewed_by: user.id, reviewed_at: new Date().toISOString(), review_notes: notes || null, updated_at: new Date().toISOString() }),
+              cache: "no-store",
+            },
+          );
+          if (!authorizationResponse.ok) return fail("Could not save official authorization; the vehicle remains pending.", 409);
+          const savedRows = await authorizationResponse.json() as StoredAuthorization[];
+          if (!savedRows[0]?.id || savedRows[0].review_status !== "approved" || !sameOfficialAuthorization(savedRows[0], official.record)) {
+            return fail("Official authorization was not saved; the vehicle remains pending.", 409);
+          }
+          authorizationId = savedRows[0].id;
         }
       }
 
       const update = await fetch(
-        cfg.supabaseUrl + "/rest/v1/vehicles?id=eq." + encodeURIComponent(vehicle.id),
+        cfg.supabaseUrl + "/rest/v1/vehicles?id=eq." + encodeURIComponent(vehicle.id) + (decision === "approved" ? "&verification_status=eq.pending&driver_id=eq." + encodeURIComponent(vehicle.driver_id) + "&service_type=eq." + encodeURIComponent(vehicle.service_type) : ""),
         {
           method: "PATCH",
           headers: {
@@ -239,7 +279,7 @@ export async function POST(request: Request) {
             verified_at: new Date().toISOString(),
             verification_notes: notes || null,
             verification_checklist: decision === "approved"
-              ? { required_document_types: requiredDocumentTypes, local_compliance_verified: true, licence_holder_is_other: body.checklist?.licence_holder_is_other === true }
+              ? { required_document_types: requiredDocumentTypes, local_compliance_verified: true, official_authorization_verified: true, official_authorization_id: authorizationId, licence_holder_name: verifiedPermit?.holderName, licence_holder_is_other: verifiedPermit?.holderIsOther }
               : {},
             updated_at: new Date().toISOString(),
           }),
