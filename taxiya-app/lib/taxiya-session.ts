@@ -1,5 +1,4 @@
 export type TaxiyaSession = {
-  access_token: string;
   user_id: string;
 };
 
@@ -19,11 +18,10 @@ export async function getTaxiyaSession(): Promise<TaxiyaSession | null> {
       if (!response.ok) return null;
       const result = await response.json() as {
         authenticated?: boolean;
-        access_token?: string;
         user_id?: string;
       };
-      if (!result.authenticated || !result.access_token || !result.user_id) return null;
-      return { access_token: result.access_token, user_id: result.user_id };
+      if (!result.authenticated || !result.user_id) return null;
+      return { user_id: result.user_id };
     } catch {
       return null;
     }
