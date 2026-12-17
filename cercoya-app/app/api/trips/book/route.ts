@@ -182,7 +182,13 @@ async function insertTrip(
     body: JSON.stringify(row),
     cache: "no-store",
   });
-  if (!response.ok) return null;
+  if (!response.ok) {
+    // The preflight can become stale while a driver completes the trip.
+    const failure = await response.json().catch(() => null) as { code?: string; message?: string } | null;
+    if (failure?.code === "P0001" && failure.message?.startsWith("RATING_REQUIRED:")) throw new Error("TAXIYA_RATING_REQUIRED");
+    if (failure?.code === "P0001" && failure.message?.startsWith("ACTIVE_TRIP:")) throw new Error("TAXIYA_ACTIVE_TRIP");
+    return null;
+  }
   const rows = await response.json() as Array<{ id?: string }>;
   if (rows[0]?.id) return rows[0];
   if (idempotent && typeof row.id === "string") {
@@ -365,7 +371,11 @@ export async function POST(request: Request) {
     }
 
     return fail("Unsupported booking action.", 400);
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "TAXIYA_RATING_REQUIRED") return ratingRequired();
+    if (error instanceof Error && error.message === "TAXIYA_ACTIVE_TRIP") {
+      return NextResponse.json({ error: "Finish your current trip before requesting a new one.", code: "ACTIVE_TRIP" }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    }
     return fail("Could not process the ride request.", 500);
   }
 }
