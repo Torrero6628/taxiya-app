@@ -99,7 +99,9 @@ test("A new booking is refused with 409 until the previous completed trip is rat
       pickup_latitude: 40.4169, pickup_longitude: -3.7035,
     }, { authorization: "Bearer passenger-token" }));
     assert.equal(response.status, 409);
-    assert.match((await response.json()).error, /rate your previous trip/i);
+    const refusal = await response.json();
+    assert.match(refusal.error, /rate your previous trip/i);
+    assert.equal(refusal.code, "RATING_REQUIRED");
     assert.equal(inserted, false);
   } finally {
     restoreEnv();

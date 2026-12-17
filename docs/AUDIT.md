@@ -58,3 +58,11 @@
 - В коде (`app/api/admin/driver-verification`, `app/admin/verification`, `app/register`) используются `vehicles.permit_holder_name`, `permit_issuing_authority`, `permit_valid_until`. В живой базе этих колонок нет, миграция `require_manual_spanish_permit_details` в базе не применена.
 - Вместо них в базе таблица `vehicle_authorizations` (`numero_autorizacion`, `organismo_emisor`, `fecha_caducidad`, `validity_type`) и поля `vehicles.dgt_verification_status`, `transport_authorization_*`.
 - Следствие: одобрение машины в админке на живой базе упадёт. Нужно решить с ChatGPT, какая модель верная, и привести код к ней до запуска.
+
+## Ветка claude/driver-earnings-suspension-rating (2026-12-17)
+- Защита от спама: миграция `20261217020000_support_request_rate_limit.sql` (5 обращений в час, 15 в сутки, без дублей), `lib/rate-limit.ts` на заказ, отмену, документы, оплату, бета-доступ (ограничение в памяти одного сервера, не жёсткая гарантия), понятные сообщения на 4 языках.
+- Кабинет водителя `/driver/earnings`: заработок за день/7/30 дней, комиссия 5 %, статус выплат (ждёт оценки / готово / выплачено).
+- Админка `/admin/drivers` и `/api/admin/driver-suspensions`: отключение и возврат водителя, причина, автор, журнал.
+- Пассажир: сообщение на 4 языках при блокировке заказа без оценки, баннер на странице поездок.
+- Тесты: 43 локальных API-теста.
+- Открыто: проверка отключения внутри `accept_trip_request`, Stripe-перевод по статусу `released`, жёсткий rate limit для входа настраивается в Supabase Auth.
