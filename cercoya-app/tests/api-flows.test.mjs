@@ -160,7 +160,7 @@ test("VTC quote is server-priced and can be converted into a trip", async () => 
   }
 });
 
-test("Stripe Checkout sends the 10% platform fee and 90% driver transfer", async () => {
+test("Stripe Checkout sends the 5% platform fee and 95% driver transfer", async () => {
   configureEnv();
   let checkoutForm;
   let paymentCreated = false;
@@ -171,7 +171,7 @@ test("Stripe Checkout sends the 10% platform fee and 90% driver transfer", async
       return json([{
         id: tripId, passenger_id: passengerId, assigned_driver_id: driverId,
         status: "completed", currency: "EUR", final_fare_cents: 12000,
-        platform_fee_cents: 1200, driver_payout_cents: 10800,
+        platform_fee_cents: 600, driver_payout_cents: 11400,
       }]);
     }
     if (url.includes("/rest/v1/profiles?select=id,role,stripe_account_id")) {
@@ -184,9 +184,9 @@ test("Stripe Checkout sends the 10% platform fee and 90% driver transfer", async
     if (url.endsWith("/rest/v1/trip_payments") && init.method === "POST") {
       paymentCreated = true;
       const paymentRecord = JSON.parse(init.body);
-      assert.equal(paymentRecord.commission_bps, 1000);
-      assert.equal(paymentRecord.platform_fee_cents, 1200);
-      assert.equal(paymentRecord.driver_payout_cents, 10800);
+      assert.equal(paymentRecord.commission_bps, 500);
+      assert.equal(paymentRecord.platform_fee_cents, 600);
+      assert.equal(paymentRecord.driver_payout_cents, 11400);
       return json([{ id: "payment_test_1" }], 201);
     }
     if (url.endsWith("/v1/checkout/sessions") && init.method === "POST") {
@@ -205,7 +205,7 @@ test("Stripe Checkout sends the 10% platform fee and 90% driver transfer", async
     assert.equal(response.status, 200);
     assert.equal((await response.json()).url, "https://checkout.stripe.test/session");
     assert.equal(paymentCreated, true);
-    assert.equal(checkoutForm.get("payment_intent_data[application_fee_amount]"), "1200");
+    assert.equal(checkoutForm.get("payment_intent_data[application_fee_amount]"), "600");
     assert.equal(checkoutForm.get("payment_intent_data[transfer_data][destination]"), "acct_test_driver");
     assert.equal(checkoutForm.get("line_items[0][price_data][unit_amount]"), "12000");
   } finally {
@@ -223,7 +223,7 @@ test("Stripe Checkout reuses an open session instead of creating a second charge
       return json([{
         id: tripId, passenger_id: passengerId, assigned_driver_id: driverId,
         status: "completed", currency: "EUR", final_fare_cents: 12000,
-        platform_fee_cents: 1200, driver_payout_cents: 10800,
+        platform_fee_cents: 600, driver_payout_cents: 11400,
       }]);
     }
     if (url.includes("/rest/v1/profiles?select=id,role,stripe_account_id")) {
@@ -469,8 +469,8 @@ test("Vehicle verification approval is blocked without province compliance confi
     if (url.endsWith("/auth/v1/user")) {
       return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
     }
-    if (url.includes("/rest/v1/vehicles?select=id,service_type,verification_status")) {
-      return json([{ id: vehicleId, service_type: "taxi", verification_status: "pending" }]);
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
+      return json([{ id: vehicleId, driver_id: "99999999-9999-4999-8999-999999999999", service_type: "taxi", verification_status: "pending", permit_reference: "T-123", permit_holder_name: "Test Driver", permit_issuing_authority: "Ayuntamiento de Madrid", permit_valid_until: "2099-12-31", service_province: "Madrid" }]);
     }
     if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") vehicleUpdated = true;
     throw new Error("Unexpected request: " + url);
@@ -608,7 +608,7 @@ test("GPS province verification blocks a booking when the selected province is f
 
 
 test("TAXIYA commission and vehicle compliance policy are centralized", () => {
-  assert.equal(PLATFORM_COMMISSION_BPS, 1000);
+  assert.equal(PLATFORM_COMMISSION_BPS, 500);
   assert.deepEqual(PUBLIC_MAP_SERVICE_TYPES, ["taxi"]);
   assert.ok(DRIVER_REQUIRED_DOCUMENTS.taxi.includes("taxi_license"));
   assert.ok(!DRIVER_REQUIRED_DOCUMENTS.taxi.includes("vtc_authorization"));
@@ -829,13 +829,13 @@ test("Cancellation fee uses a new Stripe idempotency key only when the saved car
     throw new Error("Unexpected request: " + url);
   };
   try {
-    const first = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId }, {
+    const first = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId, confirm_fee: true }, {
       authorization: "Bearer passenger-token",
     }));
     assert.equal(first.status, 200);
     cancellationStatus = "failed";
     paymentMethod = "pm_test_new";
-    const retry = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId }, {
+    const retry = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId, confirm_fee: true }, {
       authorization: "Bearer passenger-token",
     }));
     assert.equal(retry.status, 200);
@@ -919,8 +919,8 @@ test("Vehicle approval remains blocked when any required Taxi document is missin
     if (url.endsWith("/auth/v1/user")) {
       return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
     }
-    if (url.includes("/rest/v1/vehicles?select=id,service_type,verification_status")) {
-      return json([{ id: vehicleId, service_type: "taxi", verification_status: "pending" }]);
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
+      return json([{ id: vehicleId, driver_id: "99999999-9999-4999-8999-999999999999", service_type: "taxi", verification_status: "pending", permit_reference: "T-123", permit_holder_name: "Test Driver", permit_issuing_authority: "Ayuntamiento de Madrid", permit_valid_until: "2099-12-31", service_province: "Madrid" }]);
     }
     if (url.includes("/rest/v1/documents?select=document_type")) return json([
       { document_type: "driver_identity" },

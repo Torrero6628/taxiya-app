@@ -7,7 +7,7 @@ The Node test suite uses mocked Supabase, Google Maps and Stripe responses. It d
 Current coverage:
 1. Taxi booking ownership and idempotent request identifier.
 2. VTC server-side route pricing and signed quote conversion.
-3. Stripe Checkout platform fee 10% / driver transfer 90%.
+3. Stripe Checkout platform fee 5% / driver transfer 95%.
 4. Reuse of an open Checkout Session to avoid a second payable session.
 5. Stripe webhook signature verification and duplicate-event idempotency.
 6. Initial map coverage: 16 provinces and 16 city coordinates.
@@ -28,7 +28,7 @@ The CI workflow runs the test suite, ESLint, TypeScript and Next.js production b
 ## Production database checks
 
 - Supabase migrations are applied by the repository's migration workflow.
-- Payment ledger constraint enforces a 10% commission basis-point value and exact fee/payout split.
+- Payment ledger constraint enforces a 5% commission basis-point value and exact fee/payout split.
 - Partial refunds have a distinct ledger state.
 - Service-role execution is required for the refund-recording RPC.
 - Driver documents are stored in a private bucket.
