@@ -50,6 +50,7 @@ export function proxy(request: Request) {
   const adminPreviewPaths = new Set([
     "/api/admin/driver-verification",
     "/api/admin/taximeter-devices",
+    "/api/admin/support",
   ]);
   if (adminPreviewEnabled && adminPreviewPaths.has(path)) {
     return NextResponse.next();
