@@ -55,6 +55,8 @@ begin
   delete from public.passenger_saved_places where passenger_id = req.user_id;
   delete from public.driver_document_alerts where owner_id = req.user_id;
   delete from public.documents where owner_id = req.user_id;
+  delete from public.device_push_tokens where user_id = req.user_id;
+  delete from public.push_outbox where user_id = req.user_id;
 
   update public.support_requests
      set message = '[deleted at the user''s request]', subject = '[deleted]'

@@ -13,6 +13,9 @@ import { POST as cancelTrip } from "../app/api/trips/cancel/route.ts";
 import { POST as createConnectAccount } from "../app/api/stripe/connect/route.ts";
 import { POST as betaAccess } from "../app/api/beta-access/route.ts";
 import { formatEuro, payoutTotals, summarizeEarnings } from "../lib/driver-earnings.ts";
+import { POST as registerPush } from "../app/api/push/register/route.ts";
+import { POST as dispatchPush } from "../app/api/push/dispatch/route.ts";
+import { generateKeyPairSync } from "node:crypto";
 import { POST as processDeletion } from "../app/api/admin/account-deletions/route.ts";
 import { GET as listSuspensions, POST as changeSuspension } from "../app/api/admin/driver-suspensions/route.ts";
 import { POST as requestAccountDeletion } from "../app/api/account/delete-request/route.ts";
@@ -1453,6 +1456,54 @@ test("Admin completes an account deletion: database anonymised, files, Stripe cu
     const result = await done.json();
     assert.deepEqual(result.warnings, ["STRIPE_CUSTOMER_NOT_REMOVED"]);
     assert.equal((await post("admin-token", { action: "complete", request_id: reqId })).status, 409);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Push: device token needs a login and is stored for that user; dispatcher needs the secret and sends each queued message once", async () => {
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+  configureEnv({ CRON_SECRET: "cron-secret-test", FCM_SERVICE_ACCOUNT_JSON: JSON.stringify({ client_email: "fcm@proj.iam.gserviceaccount.com", private_key: privateKey, project_id: "taxiya-proj" }) });
+  resetRateLimitsForTests();
+  const me = "66666666-6666-4666-8666-666666666666";
+  const patches = [];
+  const fcmSent = [];
+  const longToken = "t".repeat(40);
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return (init.headers?.Authorization || "") === "Bearer good" ? json({ id: me }) : new Response("{}", { status: 401 });
+    if (url.includes("/rest/v1/device_push_tokens?on_conflict=token")) {
+      const row = JSON.parse(init.body);
+      assert.equal(row.user_id, me);
+      assert.equal(row.platform, "android");
+      return new Response("", { status: 201 });
+    }
+    if (url.includes("/rest/v1/push_outbox?select=")) return json([{ id: "o1", user_id: me, trip_id: "t1", kind: "driver_arriving", attempts: 0 }, { id: "o2", user_id: "nobody", trip_id: null, kind: "trip_completed", attempts: 0 }]);
+    if (url.includes("/rest/v1/device_push_tokens?select=token&user_id=eq." + me)) return json([{ token: longToken }]);
+    if (url.includes("/rest/v1/device_push_tokens?select=token&user_id=eq.nobody")) return json([]);
+    if (url === "https://oauth2.googleapis.com/token") return json({ access_token: "fcm-access" });
+    if (url === "https://fcm.googleapis.com/v1/projects/taxiya-proj/messages:send") { fcmSent.push(JSON.parse(init.body).message); return json({ name: "ok" }); }
+    if (url.includes("/rest/v1/push_outbox?id=eq.") && init.method === "PATCH") { patches.push([url.split("eq.")[1], JSON.parse(init.body).status]); return new Response("", { status: 200 }); }
+    throw new Error("Unexpected request: " + url);
+  };
+  const reg = (token, body) => registerPush(request("https://taxiya.test/api/push/register", body, token ? { authorization: "Bearer " + token } : {}));
+  try {
+    assert.equal((await reg(null, { token: longToken, platform: "android" })).status, 401);
+    assert.equal((await reg("bad", { token: longToken, platform: "android" })).status, 401);
+    assert.equal((await reg("good", { token: "short", platform: "android" })).status, 400);
+    assert.equal((await reg("good", { token: longToken, platform: "windows" })).status, 400);
+    assert.equal((await reg("good", { token: longToken, platform: "android" })).status, 200);
+
+    const call = (secret) => dispatchPush(new Request("https://taxiya.test/api/push/dispatch", { method: "POST", headers: secret ? { authorization: "Bearer " + secret } : {} }));
+    assert.equal((await call(null)).status, 401);
+    assert.equal((await call("wrong")).status, 401);
+    const ok = await call("cron-secret-test");
+    assert.equal(ok.status, 200);
+    assert.equal((await ok.json()).sent, 1);
+    assert.equal(fcmSent.length, 1);
+    assert.equal(fcmSent[0].token, longToken);
+    assert.equal(fcmSent[0].data.kind, "driver_arriving");
+    assert.deepEqual(patches, [["o1", "sent"], ["o2", "skipped"]]);
   } finally {
     restoreEnv();
   }
