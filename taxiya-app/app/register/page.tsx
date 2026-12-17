@@ -95,11 +95,18 @@ export default function RegisterPage() {
         throw new Error(`${reason} (HTTP ${response.status})`);
       }
 
-      if (result.access_token && result.user?.id) {
-        const expiresAt = typeof result.expires_at === "number"
-          ? result.expires_at
-          : Math.floor(Date.now() / 1000) + (result.expires_in || 3600);
-        localStorage.setItem("taxiya_session", JSON.stringify({ access_token: result.access_token, refresh_token: result.refresh_token, user_id: result.user.id, expires_at: expiresAt }));
+      if (result.access_token && result.refresh_token && result.user?.id) {
+        const sessionResponse = await fetch("/api/auth/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ access_token: result.access_token, refresh_token: result.refresh_token, expires_in: result.expires_in || 3600 }),
+          cache: "no-store",
+        });
+        const sessionResult = await sessionResponse.json().catch(() => ({})) as { error?: string; user_id?: string };
+        if (!sessionResponse.ok || sessionResult.user_id !== result.user.id) {
+          throw new Error(sessionResult.error || t.error);
+        }
         router.push(role === "passenger" ? "/account" : "/");
         return;
       }
