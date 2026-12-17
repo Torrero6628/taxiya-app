@@ -45,7 +45,21 @@ export async function POST(request: Request) {
     });
     const user = await verify.json().catch(() => null) as { id?: string } | null;
     if (!verify.ok || !user?.id) return NextResponse.json({ error: "Invalid authentication session." }, { status: 401 });
-    await setSession(body.access_token, body.refresh_token, body.expires_in || 3600);
+
+    // Validate the refresh token too and store the rotated pair, never an unverified mix.
+    const refreshed = await fetch(cfg.url + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: cfg.key },
+      body: JSON.stringify({ refresh_token: body.refresh_token }),
+      cache: "no-store",
+    });
+    const rotated = await refreshed.json().catch(() => null) as {
+      access_token?: string; refresh_token?: string; expires_in?: number; user?: { id?: string };
+    } | null;
+    if (!refreshed.ok || !rotated?.access_token || !rotated.refresh_token || rotated.user?.id !== user.id) {
+      return NextResponse.json({ error: "Invalid authentication session." }, { status: 401 });
+    }
+    await setSession(rotated.access_token, rotated.refresh_token, rotated.expires_in || body.expires_in || 3600);
     return NextResponse.json({ user_id: user.id });
   } catch {
     return NextResponse.json({ error: "Could not establish session." }, { status: 500 });
