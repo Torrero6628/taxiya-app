@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 type Vehicle = { id: string; service_type: string; make: string; model: string; plate_number: string; service_province: string; verification_status: string };
 type Device = { id: string; vehicle_id: string; provider: string; device_id: string; is_active: boolean; active_trip_id: string | null; created_at: string };
@@ -19,10 +18,8 @@ export default function AdminTaximetersPage() {
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
-    const session = await getTaxiyaSession();
-    if (!session) { setMessage("Inicia sesión con la cuenta administradora."); setLoading(false); return; }
     try {
-      const response = await fetch("/api/admin/taximeter-devices", { headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store" });
+      const response = await fetch("/api/admin/taximeter-devices", { credentials: "same-origin", cache: "no-store" });
       const result = await response.json() as { vehicles?: Vehicle[]; devices?: Device[]; error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudieron cargar los taxímetros.");
       const nextVehicles = result.vehicles || [];
@@ -44,15 +41,13 @@ export default function AdminTaximetersPage() {
 
   async function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const session = await getTaxiyaSession();
-    if (!session) { setMessage("Inicia sesión con la cuenta administradora."); return; }
     setBusy(true);
     setSecret("");
     setMessage("");
     try {
       const response = await fetch("/api/admin/taximeter-devices", {
         method: "POST",
-        headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+        credentials: "same-origin", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "register", vehicle_id: vehicleId, provider, device_id: deviceId.trim() }),
       });
       const result = await response.json() as { webhook_secret?: string; error?: string };
@@ -69,14 +64,12 @@ export default function AdminTaximetersPage() {
   }
 
   async function disable(id: string) {
-    const session = await getTaxiyaSession();
-    if (!session) { setMessage("Inicia sesión con la cuenta administradora."); return; }
     setBusy(true);
     setMessage("");
     try {
       const response = await fetch("/api/admin/taximeter-devices", {
         method: "POST",
-        headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+        credentials: "same-origin", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "disable", device_id: id }),
       });
       const result = await response.json() as { error?: string };
