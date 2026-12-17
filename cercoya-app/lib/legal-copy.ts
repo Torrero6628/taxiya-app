@@ -85,6 +85,14 @@ export const legalCopy = {
           "La ubicación se utiliza para validar el punto de recogida, mostrar taxis disponibles y facilitar el despacho y seguimiento de un viaje activo. El permiso del dispositivo puede retirarse desde sus ajustes. Las ubicaciones de vehículos se aproximan en el mapa público; las posiciones VTC no se muestran antes de contratar el servicio."
         ],
         [
+          "Notificaciones del dispositivo",
+          "Si activas las notificaciones en la app, guardamos un identificador de tu dispositivo y lo usamos, a través de Google Firebase, para avisarte del viaje (conductor asignado, conductor llegando, viaje completado) o, si eres conductor, de nuevas solicitudes y cancelaciones. Los avisos no incluyen direcciones, nombres ni importes. Puedes desactivarlos en los ajustes del dispositivo y el identificador se elimina al cerrar sesión."
+        ],
+        [
+          "Valoraciones y eliminación de cuenta",
+          "La valoración de 1 a 5 estrellas tras cada viaje es obligatoria y se asocia al conductor. Puedes solicitar la eliminación de tu cuenta desde Mi cuenta; la administración la completa en un máximo de 30 días. Se borran tu perfil, documentos, lugares guardados, posiciones y dispositivos de notificación. Los viajes, pagos y valoraciones se conservan sin tus datos personales porque la ley exige guardar los registros contables. No se puede eliminar la cuenta con un viaje en curso."
+        ],
+        [
           "Destinatarios y proveedores",
           "Los datos estrictamente necesarios pueden ser tratados por proveedores tecnológicos de alojamiento y base de datos, pagos y verificación de rutas/geocodificación, bajo los contratos y garantías aplicables. La identidad, ubicación de tratamiento y garantías de cada proveedor deben consultarse en la información contractual vigente de TAXIYA."
         ],
@@ -162,6 +170,14 @@ export const legalCopy = {
           "Location is used to validate the pickup point, show available taxis and facilitate dispatch and tracking of an active ride. Device permission can be withdrawn in its settings. Vehicle locations on the public map are approximate; VTC positions are not shown before contracting the service."
         ],
         [
+          "Device notifications",
+          "If you enable notifications in the app, we store an identifier of your device and use it, through Google Firebase, to alert you about your trip (driver assigned, driver arriving, trip completed) or, if you are a driver, about new requests and cancellations. Alerts do not include addresses, names or amounts. You can turn them off in your device settings and the identifier is deleted when you sign out."
+        ],
+        [
+          "Ratings and account deletion",
+          "Rating a trip from 1 to 5 stars after each trip is mandatory and is linked to the driver. You can request deletion of your account from My account; the administration completes it within 30 days. Your profile, documents, saved places, positions and notification devices are erased. Trips, payments and ratings are kept without your personal data because the law requires accounting records to be kept. An account cannot be deleted during an active trip."
+        ],
+        [
           "Recipients and providers",
           "Strictly necessary data may be processed by technology providers for hosting and database services, payments and route verification/geocoding, under applicable contracts and safeguards. Each provider’s identity, processing location and safeguards must be consulted in TAXIYA’s current contractual information."
         ],
@@ -237,6 +253,14 @@ export const legalCopy = {
           "La localisation sert à valider le point de prise en charge, afficher les taxis disponibles et faciliter l’attribution et le suivi d’un trajet actif. L’autorisation de l’appareil peut être retirée dans ses réglages. Les positions des véhicules sur la carte publique sont approximatives ; les positions VTC ne sont pas affichées avant la contractualisation du service."
         ],
         [
+          "Notifications de l'appareil",
+          "Si vous activez les notifications dans l'application, nous conservons un identifiant de votre appareil et l'utilisons, via Google Firebase, pour vous alerter sur votre course (chauffeur assigné, chauffeur en approche, course terminée) ou, si vous êtes chauffeur, sur les nouvelles demandes et annulations. Les alertes ne contiennent ni adresses, ni noms, ni montants. Vous pouvez les désactiver dans les réglages de l'appareil et l'identifiant est supprimé à la déconnexion."
+        ],
+        [
+          "Notes et suppression du compte",
+          "La note de 1 à 5 étoiles après chaque course est obligatoire et rattachée au chauffeur. Vous pouvez demander la suppression de votre compte depuis Mon compte ; l'administration la traite sous 30 jours maximum. Votre profil, documents, lieux enregistrés, positions et appareils de notification sont effacés. Les courses, paiements et notes sont conservés sans vos données personnelles, car la loi impose de garder les écritures comptables. Un compte ne peut pas être supprimé pendant une course en cours."
+        ],
+        [
           "Destinataires et prestataires",
           "Les données strictement nécessaires peuvent être traitées par des prestataires technologiques d’hébergement et de base de données, de paiement et de vérification d’itinéraires/géocodage, selon les contrats et garanties applicables. L’identité, le lieu de traitement et les garanties de chaque prestataire doivent être consultés dans les informations contractuelles en vigueur de TAXIYA."
         ],
@@ -310,6 +334,14 @@ export const legalCopy = {
         [
           "Местоположение",
           "Местоположение используется для проверки точки посадки, показа доступных такси, распределения заказов и отслеживания активной поездки. Разрешение устройства можно отозвать в его настройках. Местоположение автомобилей на публичной карте приблизительное; позиции VTC не показываются до заключения договора на услугу."
+        ],
+        [
+          "Уведомления на устройстве",
+          "Если вы включите уведомления в приложении, мы сохраним идентификатор вашего устройства и будем использовать его через Google Firebase, чтобы сообщать о поездке (водитель назначен, водитель подъезжает, поездка завершена), а водителям о новых заказах и отменах. В уведомлениях нет адресов, имён и сумм. Их можно отключить в настройках устройства, а идентификатор удаляется при выходе из аккаунта."
+        ],
+        [
+          "Оценки и удаление аккаунта",
+          "Оценка от 1 до 5 звёзд после каждой поездки обязательна и относится к водителю. Удаление аккаунта можно запросить в разделе «Мой аккаунт»; администрация выполняет его не позднее чем за 30 дней. Профиль, документы, сохранённые места, позиции и устройства для уведомлений удаляются. Поездки, платежи и оценки остаются без ваших персональных данных, так как закон требует хранить бухгалтерские записи. Аккаунт нельзя удалить во время активной поездки."
         ],
         [
           "Получатели и поставщики услуг",
