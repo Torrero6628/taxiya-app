@@ -72,7 +72,7 @@ begin
       and conname = 'trip_payments_fee_split_check'
       and convalidated
   ) then
-    raise exception 'Validated 10 percent payment split constraint is missing';
+    raise exception 'Validated payment split constraint (5% new commission; historical rates retained) is missing';
   end if;
 
   if not exists (
@@ -99,8 +99,8 @@ begin
     and table_name = 'trip_payments'
     and column_name = 'commission_bps';
 
-  if commission_default is null or commission_default !~ '1000' then
-    raise exception 'trip_payments commission_bps default is not 1000: %', commission_default;
+  if commission_default is null or commission_default !~ '500' then
+    raise exception 'trip_payments commission_bps default is not 500: %', commission_default;
   end if;
 
   if not exists (
