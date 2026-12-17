@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { PLATFORM_COMMISSION_BPS } from "@/lib/service-policy";
 
 const stripeApi = "https://api.stripe.com/v1";
@@ -31,17 +32,15 @@ export async function POST(request: Request) {
     return jsonError("Passenger payments are not configured on the server.", 503);
   }
 
-  const authorization = request.headers.get("authorization") || "";
-  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!accessToken) return jsonError("Authentication required.", 401);
+  if (request.headers.get("origin") !== new URL(request.url).origin) return jsonError("Invalid request origin.",403);
+  const jar=await cookies(); let accessToken=jar.get("taxiya_access")?.value||""; const refresh=jar.get("taxiya_refresh")?.value||"";
+  let authResponse=accessToken?await fetch(supabaseUrl+"/auth/v1/user",{headers:{apikey:anonKey,Authorization:"Bearer "+accessToken},cache:"no-store"}):null;
+  if(!authResponse?.ok&&refresh){const renewed=await fetch(supabaseUrl+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"Content-Type":"application/json",apikey:anonKey},body:JSON.stringify({refresh_token:refresh}),cache:"no-store"});const data=await renewed.json().catch(()=>null) as {access_token?:string;refresh_token?:string;expires_in?:number}|null;if(renewed.ok&&data?.access_token&&data.refresh_token){accessToken=data.access_token;const opts={httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax" as const,path:"/"};jar.set("taxiya_access",accessToken,{...opts,maxAge:Math.min(data.expires_in||3600,3600)});jar.set("taxiya_refresh",data.refresh_token,{...opts,maxAge:2592000});authResponse=await fetch(supabaseUrl+"/auth/v1/user",{headers:{apikey:anonKey,Authorization:"Bearer "+accessToken},cache:"no-store"});}}
+  if(!authResponse?.ok||!accessToken)return jsonError("Authentication required.",401);
 
   try {
-    const authResponse = await fetch(supabaseUrl + "/auth/v1/user", {
-      headers: { apikey: anonKey, Authorization: "Bearer " + accessToken },
-      cache: "no-store",
-    });
-    if (!authResponse.ok) return jsonError("Your session is invalid. Please sign in again.", 401);
-    const authUser = await authResponse.json() as { id?: string };
+    // HttpOnly session cookie was verified above.
+    const authUser = await authResponse!.json() as { id?: string };
     if (!authUser.id) return jsonError("Authentication required.", 401);
 
     const body = await request.json().catch(() => null) as { trip_id?: string } | null;
