@@ -2,42 +2,56 @@
 
 import { useEffect } from "react";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
+import { getNativeMessaging, sharedPushState, syncPushRegistration } from "@/lib/native-push";
 
-type PushPlugin = {
-  checkPermissions: () => Promise<{ receive: string }>;
-  requestPermissions: () => Promise<{ receive: string }>;
-  register: () => Promise<void>;
-  addListener: (event: string, handler: (payload: { value?: string }) => void) => Promise<unknown>;
-};
-type CapacitorGlobal = { isNativePlatform?: () => boolean; getPlatform?: () => string; Plugins?: { PushNotifications?: PushPlugin } };
-
-// Runs only inside the TAXIYA Android/iPhone app. In a normal browser it does nothing.
+// Runs only inside the TAXIYA Android/iPhone app; in a normal browser it does nothing.
+// It follows the signed-in user: register on sign-in, drop the token on sign-out, refresh on token or language change.
 export default function NativePushRegistration() {
   useEffect(() => {
-    const capacitor = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
-    const push = capacitor?.Plugins?.PushNotifications;
-    if (!capacitor?.isNativePlatform?.() || !push) return;
-    const platform = capacitor.getPlatform?.() === "ios" ? "ios" : "android";
+    const native = getNativeMessaging();
+    if (!native) return;
     let cancelled = false;
+    let running = false;
+    let rerun = false;
 
-    void (async () => {
-      const session = await getTaxiyaSession();
-      if (!session || cancelled) return;
-      await push.addListener("registration", (payload) => {
-        const token = payload.value;
-        if (!token) return;
-        void fetch("/api/push/register", {
-          method: "POST",
-          headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
-          body: JSON.stringify({ token, platform }),
-        }).catch(() => undefined);
-      });
-      let permission = await push.checkPermissions();
-      if (permission.receive === "prompt") permission = await push.requestPermissions();
-      if (permission.receive === "granted" && !cancelled) await push.register();
-    })().catch(() => undefined);
+    const sync = async () => {
+      if (running) { rerun = true; return; }
+      running = true;
+      try {
+        do {
+          rerun = false;
+          const session = await getTaxiyaSession();
+          if (cancelled) return;
+          const language = window.localStorage.getItem("taxiya_language") || "es";
+          await syncPushRegistration({
+            plugin: native.plugin, platform: native.platform, language, state: sharedPushState,
+            session: session ? { access_token: session.access_token, user_id: session.user_id } : null,
+          });
+        } while (rerun && !cancelled);
+      } catch { /* try again on the next trigger */ } finally { running = false; }
+    };
 
-    return () => { cancelled = true; };
+    void sync();
+    const onTrigger = () => { void sync(); };
+    window.addEventListener("storage", onTrigger);
+    window.addEventListener("focus", onTrigger);
+    window.addEventListener("taxiya-language-change", onTrigger);
+    document.addEventListener("visibilitychange", onTrigger);
+    const timer = window.setInterval(onTrigger, 60_000);
+    let tokenListener: { remove: () => Promise<void> } | null = null;
+    void native.plugin.addListener("tokenReceived", onTrigger).then((handle) => {
+      if (cancelled) void handle.remove(); else tokenListener = handle;
+    }).catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("storage", onTrigger);
+      window.removeEventListener("focus", onTrigger);
+      window.removeEventListener("taxiya-language-change", onTrigger);
+      document.removeEventListener("visibilitychange", onTrigger);
+      window.clearInterval(timer);
+      if (tokenListener) void tokenListener.remove();
+    };
   }, []);
   return null;
 }
