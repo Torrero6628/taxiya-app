@@ -33,6 +33,12 @@ async function adminConfig(request: Request) {
   return { supabaseUrl, serviceKey };
 }
 
+function sameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try { return new URL(origin).origin === new URL(request.url).origin; } catch { return false; }
+}
+
 export async function GET(request: Request) {
   const cfg = await adminConfig(request);
   if ("error" in cfg && typeof cfg.error === "string") return fail(cfg.error, cfg.status ?? 500);
@@ -54,6 +60,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return fail("Invalid request origin.", 403);
   const cfg = await adminConfig(request);
   if ("error" in cfg && typeof cfg.error === "string") return fail(cfg.error, cfg.status ?? 500);
   try {
