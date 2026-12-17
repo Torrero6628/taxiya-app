@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 type RequestRow = {
   id: string;
@@ -19,7 +18,6 @@ type RequestRow = {
 const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#AA151B]";
 
 export default function AdminSupportPage() {
-  const [token, setToken] = useState("");
   const [rows, setRows] = useState<RequestRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [denied, setDenied] = useState(false);
@@ -28,49 +26,40 @@ export default function AdminSupportPage() {
 
   useEffect(() => {
     let active = true;
-    void getTaxiyaSession().then(async (session) => {
-      if (!active) return;
-      if (!session) { setDenied(true); setLoading(false); return; }
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url || !key) { setError("No se pudo conectar con Supabase."); setLoading(false); return; }
-      const headers = { apikey:key, Authorization:"Bearer " + session.access_token };
-      try {
-        const profileResponse = await fetch(url + "/rest/v1/profiles?select=is_admin&id=eq." + encodeURIComponent(session.user_id) + "&limit=1", { headers, cache:"no-store" });
-        if (!profileResponse.ok) throw new Error("No se pudo verificar el perfil.");
-        const profiles = await profileResponse.json() as Array<{is_admin:boolean}>;
-        if (profiles[0]?.is_admin !== true) { setDenied(true); return; }
-        setToken(session.access_token);
-        const response = await fetch(url + "/rest/v1/support_requests?select=id,sender_id,sender_role,category,subject,message,status,admin_response,created_at&order=created_at.desc&limit=200", { headers, cache:"no-store" });
-        if (!response.ok) throw new Error("No se pudieron cargar las solicitudes.");
-        setRows(await response.json() as RequestRow[]);
-      } catch (e) { if (active) setError(e instanceof Error ? e.message : "Error al cargar las solicitudes."); }
-      finally { if (active) setLoading(false); }
-    }).catch(() => { if (active) { setError("No se pudo verificar la sesión."); setLoading(false); } });
+    void fetch("/api/admin/support", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json() as { requests?: RequestRow[]; error?: string };
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) setDenied(true);
+          else throw new Error(result.error || "No se pudieron cargar las solicitudes.");
+          return;
+        }
+        if (active) setRows(result.requests || []);
+      })
+      .catch((e) => { if (active) setError(e instanceof Error ? e.message : "Error al cargar las solicitudes."); })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
 
   async function saveResponse(event: FormEvent<HTMLFormElement>, row: RequestRow) {
     event.preventDefault();
-    if (!token || busy) return;
+    if (busy) return;
     const data = new FormData(event.currentTarget);
     const admin_response = String(data.get("admin_response") || "").trim();
     const status = String(data.get("status") || "");
     if (admin_response.length > 4000 || !["pending","in_review","resolved","closed"].includes(status)) {
       setError("Comprueba la respuesta y el estado."); return;
     }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) { setError("No se pudo conectar con Supabase."); return; }
     setBusy(row.id); setError("");
     try {
-      const response = await fetch(url + "/rest/v1/support_requests?id=eq." + encodeURIComponent(row.id), {
-        method:"PATCH",
-        headers:{ apikey:key, Authorization:"Bearer " + token, "Content-Type":"application/json", Prefer:"return=representation" },
-        body:JSON.stringify({ admin_response:admin_response || null, status }),
-        cache:"no-store",
+      const response = await fetch("/api/admin/support", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: row.id, admin_response: admin_response || null, status }),
       });
-      if (!response.ok) throw new Error("No se pudo guardar la respuesta. Comprueba los permisos de administración.");
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "No se pudo guardar la respuesta.");
       setRows((current) => current.map((item) => item.id === row.id ? { ...item, admin_response:admin_response || null, status:status as RequestRow["status"] } : item));
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo guardar la respuesta."); }
     finally { setBusy(null); }
@@ -90,7 +79,7 @@ export default function AdminSupportPage() {
           {loading && <p className="mt-6 text-sm text-[#625B5B]">Cargando…</p>}
           {denied && !loading && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">Acceso restringido. Esta sección es solo para administración.</p>}
           {error && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-          {!loading && !denied && token && rows.length === 0 && <p className="mt-6 text-sm text-[#625B5B]">No hay solicitudes pendientes ni históricas.</p>}
+          {!loading && !denied && rows.length === 0 && <p className="mt-6 text-sm text-[#625B5B]">No hay solicitudes pendientes ni históricas.</p>}
           <div className="mt-6 space-y-4">
             {rows.map((row) => <article key={row.id} className="rounded-2xl border border-[#E5E5E5] p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
