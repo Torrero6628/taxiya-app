@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 type Payment = {
   trip_id: string;
@@ -23,10 +22,8 @@ export default function AdminPaymentsPage() {
   const [message, setMessage] = useState("");
 
   const load = useCallback(async () => {
-    const session = await getTaxiyaSession();
-    if (!session) { setMessage("Inicia sesión con la cuenta administradora."); setLoading(false); return; }
     try {
-      const response = await fetch("/api/admin/refunds", { headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store" });
+      const response = await fetch("/api/admin/refunds", { credentials: "same-origin", cache: "no-store" });
       const result = await response.json() as { payments?: Payment[]; error?: string };
       if (!response.ok) throw new Error(result.error || "No se pudieron cargar los pagos.");
       setPayments(result.payments || []);
@@ -45,14 +42,12 @@ export default function AdminPaymentsPage() {
 
   async function refund(payment: Payment) {
     if (!window.confirm("¿Confirmas el reembolso completo de " + (payment.amount_cents / 100).toFixed(2) + " €? Se revertirá también la transferencia al conductor y la comisión de plataforma.")) return;
-    const session = await getTaxiyaSession();
-    if (!session) { setMessage("Inicia sesión con la cuenta administradora."); return; }
     setBusy(payment.trip_id);
     setMessage("");
     try {
       const response = await fetch("/api/admin/refunds", {
         method: "POST",
-        headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" },
+        credentials: "same-origin", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ trip_id: payment.trip_id, reason }),
       });
       const result = await response.json() as { refunded?: boolean; status?: string; error?: string };
