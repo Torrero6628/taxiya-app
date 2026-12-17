@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const stripeKey = process.env.STRIPE_SECRET_KEY;
-  if (!supabaseUrl || !anonKey || !serviceKey || !stripeKey) return fail("Cancellation payments are not configured.", 503);
+  if (!supabaseUrl || !anonKey || !serviceKey) return fail("Cancellation service is not configured.", 503);
   if (request.headers.get("origin") !== new URL(request.url).origin) return fail("Invalid request origin.",403);
   const jar=await cookies(); let token=jar.get("taxiya_access")?.value||""; const refresh=jar.get("taxiya_refresh")?.value||"";
   let authResponse=token?await fetch(supabaseUrl+"/auth/v1/user",{headers:{apikey:anonKey,Authorization:"Bearer "+token},cache:"no-store"}):null;
@@ -55,6 +55,8 @@ export async function POST(request: Request) {
       });
       return fail("Trip cancelled. The EUR 5 cancellation fee could not be collected; please update your card.", 402);
     }
+
+    if (!stripeKey) return fail("Trip cancelled, but the approved cancellation fee cannot be collected because Stripe is not configured. Contact support.", 503);
 
     const intentResponse = await fetch(stripeApi + "/payment_intents", {
       method: "POST",
