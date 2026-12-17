@@ -1,0 +1,32 @@
+{
+	"appId": "es.taxiya.app",
+	"appName": "TAXIYA",
+	"webDir": "www",
+	"server": {
+		"url": "https://taxiya.es",
+		"cleartext": false,
+		"allowNavigation": [
+			"taxiya.es",
+			"*.taxiya.es",
+			"*.supabase.co",
+			"checkout.stripe.com",
+			"*.stripe.com"
+		]
+	},
+	"android": {
+		"allowMixedContent": false
+	},
+	"ios": {
+		"contentInset": "always"
+	},
+	"plugins": {
+		"SplashScreen": {
+			"launchShowDuration": 800,
+			"backgroundColor": "#AA151B"
+		},
+		"StatusBar": {
+			"backgroundColor": "#AA151B",
+			"style": "DARK"
+		}
+	}
+}
