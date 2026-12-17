@@ -19,7 +19,7 @@ export default function AuthCallbackPage() {
       window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
 
       if (authError) {
-        if (active) setMessage(decodeURIComponent(authError.replace(/\+/g, " ")));
+        if (active) setMessage(authError);
         return;
       }
       if (!accessToken || !refreshToken) {
