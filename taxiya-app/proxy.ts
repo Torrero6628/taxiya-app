@@ -62,6 +62,16 @@ export function proxy(request: Request) {
     return NextResponse.next();
   }
 
+  // Authentication endpoints must remain reachable in private preview.
+  const authSessionPaths = new Set([
+    "/api/auth/login",
+    "/api/auth/session",
+    "/api/auth/logout",
+  ]);
+  if (authSessionPaths.has(path) && ["GET", "POST"].includes(request.method)) {
+    return NextResponse.next();
+  }
+
   // Card setup remains preview-only and requires a Stripe test secret.
   // The route independently validates the Supabase user and passenger role.
   if (path === "/api/stripe/setup-card" && request.method === "POST" && stripeTestConfigured) {
