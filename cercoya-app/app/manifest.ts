@@ -24,7 +24,7 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: "/taxiya-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/taxiya-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/taxiya-icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/taxiya-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

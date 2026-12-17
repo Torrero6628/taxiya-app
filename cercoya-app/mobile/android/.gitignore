@@ -1,0 +1,7 @@
+generated/
+*.jks
+*.keystore
+*.p12
+*.aab
+*.apk
+assetlinks.local.json

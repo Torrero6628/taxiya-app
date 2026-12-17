@@ -1,19 +1,21 @@
 "use client";
 
+import Image from "next/image";
+
 type Language = "es" | "en" | "ru" | "fr";
 
 const copy = {
-  es: { title: "Lleva TAXIYA contigo", body: "Escanea el código QR con la cámara de tu móvil. Se abrirá TAXIYA y podrás añadirla a la pantalla de inicio.", scan: "Escanea para abrir TAXIYA", install: "Después, pulsa «Instalar TAXIYA»." },
-  en: { title: "Take TAXIYA with you", body: "Scan the QR code with your phone camera. TAXIYA will open and you can add it to your home screen.", scan: "Scan to open TAXIYA", install: "Then tap “Install TAXIYA”." },
-  ru: { title: "Установи TAXIYA на телефон", body: "Отсканируй QR-код камерой телефона. Откроется TAXIYA, после чего приложение можно добавить на главный экран.", scan: "Сканируй, чтобы открыть TAXIYA", install: "Затем нажми «Установить TAXIYA»." },
-  fr: { title: "Emportez TAXIYA partout", body: "Scannez le QR code avec l’appareil photo du téléphone. TAXIYA s’ouvrira et vous pourrez l’ajouter à l’écran d’accueil.", scan: "Scannez pour ouvrir TAXIYA", install: "Puis appuyez sur « Installer TAXIYA »." },
+  es: { title: "Lleva TAXIYA contigo", body: "Escanea el código QR con la cámara de tu móvil. Se abrirá TAXIYA y podrás añadirla a la pantalla de inicio.", scan: "Escanea para abrir TAXIYA", alt: "Código QR para abrir TAXIYA en taxiya.es", install: "Después, pulsa «Instalar TAXIYA»." },
+  en: { title: "Take TAXIYA with you", body: "Scan the QR code with your phone camera. TAXIYA will open and you can add it to your home screen.", scan: "Scan to open TAXIYA", alt: "QR code to open TAXIYA at taxiya.es", install: "Then tap “Install TAXIYA”." },
+  ru: { title: "Установи TAXIYA на телефон", body: "Отсканируй QR-код камерой телефона. Откроется TAXIYA, после чего приложение можно добавить на главный экран.", scan: "Сканируй, чтобы открыть TAXIYA", alt: "QR-код для перехода на сайт TAXIYA taxiya.es", install: "Затем нажми «Установить TAXIYA»." },
+  fr: { title: "Emportez TAXIYA partout", body: "Scannez le QR code avec l’appareil photo du téléphone. TAXIYA s’ouvrira et vous pourrez l’ajouter à l’écran d’accueil.", scan: "Scannez pour ouvrir TAXIYA", alt: "Code QR pour ouvrir TAXIYA sur taxiya.es", install: "Puis appuyez sur « Installer TAXIYA »." },
 } as const;
 
 const TAXIYA_URL = "https://taxiya.es/";
 
 export default function DownloadQr({ language }: { language: Language }) {
   const t = copy[language];
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=svg&margin=12&data=${encodeURIComponent(TAXIYA_URL)}`;
+  // Static, locally generated QR for the canonical public domain; no third-party request.
 
   return (
     <section aria-labelledby="taxiya-qr-title" className="border-y border-[#F2E7E3] bg-[#FFF9F0] px-5 py-14 sm:px-8 lg:py-16">
@@ -27,7 +29,7 @@ export default function DownloadQr({ language }: { language: Language }) {
           <a href={TAXIYA_URL} className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#AA151B] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#870F16]">taxiya.es →</a>
         </div>
         <div className="mx-auto w-fit rounded-3xl border-4 border-[#F1BF00] bg-white p-3 text-center">
-          <img src={qrUrl} width="224" height="224" alt="QR code to open the TAXIYA website at taxiya.es" className="block h-56 w-56" loading="lazy" />
+          <Image src="/taxiya-install-qr.png" width={396} height={396} alt={t.alt} className="block h-56 w-56 [image-rendering:pixelated]" unoptimized loading="lazy" />
           <p className="mt-2 text-xs font-black tracking-[0.16em] text-[#AA151B]">TAXIYA.ES</p>
         </div>
       </div>
