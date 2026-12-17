@@ -1,0 +1,29 @@
+{
+  "status": "DRAFT — not approved for submission; validate against released functionality and legal review",
+  "languages": {
+    "es": {
+      "name": "TAXIYA",
+      "subtitle": "Taxi y VTC en España",
+      "shortDescription": "Solicita Taxi o VTC y consulta tus viajes desde TAXIYA.",
+      "description": "TAXIYA conecta a pasajeros y conductores de Taxi y VTC. Selecciona tu punto de recogida y destino, el tipo de servicio y las necesidades de tu viaje. Consulta el estado de tus solicitudes y envía valoraciones o mensajes a administración. Los conductores pueden gestionar su disponibilidad y documentación. El servicio está sujeto a cobertura, disponibilidad y autorizaciones locales. Interfaz en español, inglés, francés y ruso."
+    },
+    "en": {
+      "name": "TAXIYA",
+      "subtitle": "Taxi and VTC in Spain",
+      "shortDescription": "Request a taxi or VTC and view your rides with TAXIYA.",
+      "description": "TAXIYA connects passengers with taxi and VTC drivers. Choose your pickup point, destination, service type and ride requirements. Check the status of your requests, submit ratings and contact administration. Drivers can manage their availability and documents. Service is subject to coverage, availability and local authorisation. Interface in Spanish, English, French and Russian."
+    },
+    "fr": {
+      "name": "TAXIYA",
+      "subtitle": "Taxi et VTC en Espagne",
+      "shortDescription": "Commandez un taxi ou un VTC et consultez vos trajets avec TAXIYA.",
+      "description": "TAXIYA met en relation les passagers et les conducteurs de taxi et de VTC. Sélectionnez votre point de prise en charge, votre destination, le type de service et vos besoins. Consultez le statut de vos demandes, donnez une note et contactez l’administration. Les conducteurs peuvent gérer leur disponibilité et leurs documents. Le service dépend de la couverture, de la disponibilité et des autorisations locales. Interface en espagnol, anglais, français et russe."
+    },
+    "ru": {
+      "name": "TAXIYA",
+      "subtitle": "Такси и VTC в Испании",
+      "shortDescription": "Заказывайте такси или VTC и смотрите историю поездок в TAXIYA.",
+      "description": "TAXIYA связывает пассажиров с водителями такси и VTC. Указывайте точку посадки, пункт назначения, тип услуги и требования к поездке. Следите за статусом заказов, оценивайте поездки и обращайтесь в администрацию. Водители могут управлять доступностью и документами. Услуги зависят от покрытия, наличия водителей и местных разрешений. Интерфейс на испанском, английском, французском и русском языках."
+    }
+  }
+}

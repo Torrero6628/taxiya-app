@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { canUseInstallPrompt, detectInstallPlatform, isInstalledWebApp, type InstallPlatform } from "@/lib/pwa-install";
 
 type Language = "es" | "en" | "ru" | "fr";
 type InstallPromptEvent = Event & {
@@ -15,7 +16,7 @@ const subscribeToStandaloneMode = (callback: () => void) => {
 };
 
 const getStandaloneSnapshot = () =>
-  window.matchMedia("(display-mode: standalone)").matches;
+  isInstalledWebApp(window.matchMedia("(display-mode: standalone)").matches, (navigator as Navigator & { standalone?: boolean }).standalone);
 
 const getServerStandaloneSnapshot = () => false;
 
@@ -24,7 +25,7 @@ const copy = {
     install: "Instalar TAXIYA",
     installed: "TAXIYA instalada",
     iosTitle: "Instalar en iPhone",
-    ios: "Abre esta página en Safari, pulsa Compartir y elige «Añadir a pantalla de inicio».",
+    ios: "Abre esta página en Safari, pulsa Compartir y elige «Añadir a pantalla de inicio». Si aparece «Abrir como app web», actívalo y pulsa Añadir.",
     androidTitle: "Instalar en Android",
     android: "Abre esta página en Chrome y pulsa «Instalar aplicación» o «Añadir a pantalla de inicio».",
     desktopTitle: "Instalar en este dispositivo",
@@ -39,7 +40,7 @@ const copy = {
     install: "Install TAXIYA",
     installed: "TAXIYA installed",
     iosTitle: "Install on iPhone",
-    ios: "Open this page in Safari, tap Share, then choose “Add to Home Screen”.",
+    ios: "Open this page in Safari, tap Share, then choose “Add to Home Screen”. If “Open as Web App” is offered, turn it on and tap Add.",
     androidTitle: "Install on Android",
     android: "Open this page in Chrome and choose “Install app” or “Add to Home screen”.",
     desktopTitle: "Install on this device",
@@ -54,7 +55,7 @@ const copy = {
     install: "Установить TAXIYA",
     installed: "TAXIYA установлено",
     iosTitle: "Установка на iPhone",
-    ios: "Открой эту страницу в Safari, нажми «Поделиться», затем «На экран Домой».",
+    ios: "Открой эту страницу в Safari, нажми «Поделиться», затем «На экран Домой». Если есть пункт «Открыть как веб-приложение», включи его и нажми «Добавить».",
     androidTitle: "Установка на Android",
     android: "Открой эту страницу в Chrome и выбери «Установить приложение» или «Добавить на главный экран».",
     desktopTitle: "Установка на компьютер",
@@ -69,7 +70,7 @@ const copy = {
     install: "Installer TAXIYA",
     installed: "TAXIYA installée",
     iosTitle: "Installer sur iPhone",
-    ios: "Ouvrez cette page dans Safari, appuyez sur Partager puis sur « Sur l’écran d’accueil ».",
+    ios: "Ouvrez cette page dans Safari, appuyez sur Partager puis sur « Sur l’écran d’accueil ». Si l’option « Ouvrir comme app web » est proposée, activez-la et appuyez sur Ajouter.",
     androidTitle: "Installer sur Android",
     android: "Ouvrez cette page dans Chrome et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».",
     desktopTitle: "Installer sur cet appareil",
@@ -85,7 +86,7 @@ const copy = {
 export default function InstallAppButton({ language }: { language: Language }) {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [helpPlatform, setHelpPlatform] = useState<"ios" | "android" | "desktop">("desktop");
+  const [helpPlatform, setHelpPlatform] = useState<InstallPlatform>("desktop");
   const [installedByEvent, setInstalledByEvent] = useState(false);
   const isStandalone = useSyncExternalStore(
     subscribeToStandaloneMode,
@@ -114,19 +115,21 @@ export default function InstallAppButton({ language }: { language: Language }) {
   }, []);
 
   const t = copy[language];
-  const isIOS = typeof navigator !== "undefined" &&
-    /iphone|ipad|ipod/i.test(navigator.userAgent) &&
-    !("MSStream" in window);
-  const isAndroid = typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
-
   async function handleInstall(target?: "ios" | "android") {
     if (installed) return;
-    const platform = target ?? (isIOS ? "ios" : isAndroid ? "android" : "desktop");
-    if (platform === "android" && installPrompt) {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === "accepted") setInstallPrompt(null);
-      return;
+    const current = detectInstallPlatform(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
+    const platform = target ?? current;
+    if (installPrompt && canUseInstallPrompt(current, platform, true)) {
+      // The captured event can be prompted only once, even after dismissal.
+      const prompt = installPrompt;
+      setInstallPrompt(null);
+      try {
+        await prompt.prompt();
+        await prompt.userChoice;
+        return;
+      } catch {
+        // Fall back to the browser-specific instructions if prompting fails.
+      }
     }
     setHelpPlatform(platform);
     setHelpOpen(true);
