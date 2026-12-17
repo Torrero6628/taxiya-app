@@ -13,7 +13,18 @@ function config() {
   return url && key ? { url, key } : null;
 }
 
+function sameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request) {
+  if (!sameOrigin(request)) return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   const cfg = config();
   if (!cfg) return NextResponse.json({ error: "Authentication is not configured." }, { status: 503 });
   try {
