@@ -14,7 +14,14 @@ type BookingInput = {
   pickup_longitude?: number;
   quote_token?: string;
   request_id?: string;
+  payment_method?: string;
 };
+
+// Passengers pay the driver in the car: by card on the driver's terminal, or in cash.
+const PAYMENT_METHODS = new Set(["in_car_card", "in_car_cash"]);
+function paymentMethod(value: unknown) {
+  return typeof value === "string" && PAYMENT_METHODS.has(value) ? value : value === undefined ? "in_car_card" : null;
+}
 
 type QuotePayload = {
   quote_id: string;
@@ -148,7 +155,10 @@ async function getPassenger(request: Request): Promise<PassengerAccess> {
   }>;
   const profile = profiles[0];
   if (!profile || profile.role !== "passenger") return { error: "Only passenger accounts can request a ride.", status: 403 as const };
-  if ((!profile.stripe_customer_id || !profile.stripe_default_payment_method_id) && !cardOptionalForTest(supabaseUrl)) {
+  // In-car payments (default): the passenger pays the driver, so no saved card is needed.
+  // TAXIYA_PAYMENT_MODE=stripe brings back the saved-card requirement for in-app payments.
+  const stripeMode = process.env.TAXIYA_PAYMENT_MODE === "stripe";
+  if (stripeMode && (!profile.stripe_customer_id || !profile.stripe_default_payment_method_id) && !cardOptionalForTest(supabaseUrl)) {
     return { error: "Add and save a bank card before requesting a ride.", status: 402 as const };
   }
   return { userId: user.id, supabaseUrl, serviceKey };
@@ -220,6 +230,8 @@ export async function POST(request: Request) {
 
     const body = await request.json() as BookingInput;
     const action = body.action;
+    const payMethod = paymentMethod(body.payment_method);
+    if (!payMethod) return fail("Choose card (driver's terminal) or cash.", 400);
     if (action === "taxi_create") {
       if (typeof body.request_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.request_id) ||
           body.service_type !== "taxi" ||
@@ -243,6 +255,7 @@ export async function POST(request: Request) {
         pickup_province: body.pickup_province,
         pickup_latitude: body.pickup_latitude,
         pickup_longitude: body.pickup_longitude,
+        payment_method: payMethod,
       }, true);
       if (!trip?.id) return fail("Taxi request could not be created.", 502);
       return NextResponse.json({ trip_id: trip.id, created: true });
@@ -372,6 +385,7 @@ export async function POST(request: Request) {
         destination_longitude: quote.destination_longitude,
         quoted_fare_cents: quote.quoted_fare_cents,
         fare_source: "server_vtc_quote",
+        payment_method: payMethod,
       }, true);
       if (!trip?.id) return fail("The VTC request could not be saved.", 502);
       return NextResponse.json({ trip_id: trip.id, created: true, amount_cents: quote.quoted_fare_cents });
