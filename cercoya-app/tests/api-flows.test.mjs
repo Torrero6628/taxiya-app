@@ -13,7 +13,9 @@ import { POST as cancelTrip } from "../app/api/trips/cancel/route.ts";
 import { POST as createConnectAccount } from "../app/api/stripe/connect/route.ts";
 import { POST as betaAccess } from "../app/api/beta-access/route.ts";
 import { formatEuro, payoutTotals, summarizeEarnings } from "../lib/driver-earnings.ts";
+import { POST as processDeletion } from "../app/api/admin/account-deletions/route.ts";
 import { GET as listSuspensions, POST as changeSuspension } from "../app/api/admin/driver-suspensions/route.ts";
+import { POST as requestAccountDeletion } from "../app/api/account/delete-request/route.ts";
 import { rateLimit, resetRateLimitsForTests } from "../lib/rate-limit.ts";
 import { proxy as closedBetaProxy } from "../proxy.ts";
 import { GET as getConnectStatus } from "../app/api/stripe/connect/status/route.ts";
@@ -1352,6 +1354,105 @@ test("Admin suspends and lifts a driver with an audit trail; non-admins and bad 
     assert.equal((await post("admin-token", { action: "lift", suspension_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", lift_note: "New ITV approved" })).status, 200);
     const unauthenticated = await listSuspensions(new Request("https://taxiya.test/api/admin/driver-suspensions"));
     assert.equal(unauthenticated.status, 401);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Account deletion request: needs login and confirmation, is blocked by an active ride, and is idempotent", async () => {
+  configureEnv();
+  resetRateLimitsForTests();
+  const me = "44444444-4444-4444-8444-444444444444";
+  let activeRide = false;
+  let duplicate = false;
+  let stored = null;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: me, email: "me@taxiya.test" });
+    if (url.includes("/rest/v1/trips?select=id&or=")) return json(activeRide ? [{ id: "t1" }] : []);
+    if (url.includes("/rest/v1/account_deletion_requests") && init.method === "POST") {
+      if (duplicate) return new Response("{}", { status: 409 });
+      stored = JSON.parse(init.body);
+      return json([{ id: "r1" }]);
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  const post = (body, token = "me-token") => requestAccountDeletion(request("https://taxiya.test/api/account/delete-request", body, token ? { authorization: "Bearer " + token } : {}));
+  try {
+    assert.equal((await post({ confirm: true }, "")).status, 401);
+    assert.equal((await post({})).status, 400);
+    activeRide = true;
+    const blocked = await post({ confirm: true });
+    assert.equal(blocked.status, 409);
+    assert.equal((await blocked.json()).code, "ACTIVE_TRIP");
+    assert.equal(stored, null);
+    activeRide = false;
+    const ok = await post({ confirm: true });
+    assert.equal(ok.status, 200);
+    assert.equal(stored.user_id, me);
+    duplicate = true;
+    const again = await post({ confirm: true });
+    assert.equal(again.status, 200);
+    assert.equal((await again.json()).already_requested, true);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Admin completes an account deletion: database anonymised, files, Stripe customer and login handled; active trip and non-admins refused", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  resetRateLimitsForTests();
+  const adminId = "77777777-7777-4777-8777-777777777777";
+  const target = "55555555-5555-4555-8555-555555555555";
+  const reqId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  let activeTrip = false;
+  let stripeFails = false;
+  let status = "pending";
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push((init.method || "GET") + " " + url);
+    if (url.endsWith("/auth/v1/user")) {
+      const token = (init.headers?.Authorization || "").replace("Bearer ", "");
+      return token === "admin-token"
+        ? json({ id: adminId, email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() })
+        : json({ id: target, email: "user@taxiya.test", email_confirmed_at: new Date().toISOString() });
+    }
+    if (url.includes("/rest/v1/account_deletion_requests?select=id,user_id,status")) return json([{ id: reqId, user_id: target, status }]);
+    if (url.endsWith("/rest/v1/rpc/account_deletion_plan")) {
+      return json({ is_admin: false, active_trip: activeTrip, storage_paths: ["u/doc1.pdf"], stripe_customer_id: "cus_1", stripe_account_id: null });
+    }
+    if (url.endsWith("/rest/v1/rpc/complete_account_deletion")) {
+      assert.equal(JSON.parse(init.body).p_admin_id, adminId);
+      status = "completed";
+      return new Response("", { status: 200 });
+    }
+    if (url.includes("/storage/v1/object/taxiya-driver-documents") && init.method === "DELETE") return json([]);
+    if (url.startsWith("https://api.stripe.com/v1/customers/cus_1") && init.method === "DELETE") return stripeFails ? new Response("{}", { status: 500 }) : json({ deleted: true });
+    if (url.includes("/auth/v1/admin/users/" + target) && init.method === "PUT") {
+      const body = JSON.parse(init.body);
+      assert.match(body.email, /@deleted\.invalid$/);
+      assert.ok(body.ban_duration);
+      return json({});
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  const post = (token, body) => processDeletion(request("https://taxiya.test/api/admin/account-deletions", body, { authorization: "Bearer " + token }));
+  try {
+    assert.equal((await post("user-token", { action: "complete", request_id: reqId })).status, 403);
+    assert.equal((await post("admin-token", { action: "complete", request_id: "bad" })).status, 400);
+    activeTrip = true;
+    const blocked = await post("admin-token", { action: "complete", request_id: reqId });
+    assert.equal(blocked.status, 409);
+    assert.equal((await blocked.json()).code, "ACTIVE_TRIP");
+    assert.equal(calls.some((c) => c.includes("complete_account_deletion")), false);
+    activeTrip = false;
+    stripeFails = true;
+    const done = await post("admin-token", { action: "complete", request_id: reqId });
+    assert.equal(done.status, 200);
+    const result = await done.json();
+    assert.deepEqual(result.warnings, ["STRIPE_CUSTOMER_NOT_REMOVED"]);
+    assert.equal((await post("admin-token", { action: "complete", request_id: reqId })).status, 409);
   } finally {
     restoreEnv();
   }
