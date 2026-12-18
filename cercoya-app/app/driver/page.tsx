@@ -6,6 +6,7 @@ import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaL
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import DocumentStatusBanner from "./DocumentStatusBanner";
+import ReferralClaim from "./ReferralClaim";
 
 type Vehicle = {
   id: string;
@@ -370,6 +371,7 @@ export default function DriverPage() {
 
   return (
     <main className="min-h-screen bg-white px-5 py-8 text-[#28191A] sm:py-14">
+      <ReferralClaim />
       <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#AA151B_0%,#AA151B_33.33%,#F1BF00_33.33%,#F1BF00_66.66%,#AA151B_66.66%,#AA151B_100%)]" />
       <div className="mx-auto max-w-3xl">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">

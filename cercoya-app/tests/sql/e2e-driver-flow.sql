@@ -24,8 +24,13 @@ declare
   failed boolean;
   admin_id uuid := gen_random_uuid();
   req uuid;
+  assoc uuid := gen_random_uuid();
+  code text;
+  before_cents bigint;
 begin
   if current_database() is null then raise exception 'no database'; end if;
+  -- Bonuses are tested at the end; the balance checks below start from zero.
+  update private.taxiya_settings set value = '0' where key = 'welcome_bonus_cents';
 
   insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
   select id, id::text || '@e2e.invalid',
@@ -154,6 +159,9 @@ begin
   if public.update_driver_trip_status(trip, 'in_progress') is distinct from 'in_progress' then raise exception 'E2E 7: start'; end if;
 
   -- 8. Completion with the 5% commission: 20.00 EUR -> 1.00 fee, 19.00 to the driver.
+  -- The driver belongs to a taxi association that gets 1% of the fare out of TAXIYA's 5%.
+  insert into public.taxi_associations(id, name, zone, share_bps) values (assoc, 'E2E Asociación ' || assoc, 'Albir', 100);
+  insert into public.association_members(driver_id, association_id) values (driver, assoc);
   if public.complete_driver_trip(trip) is distinct from 'completed' then raise exception 'E2E 8: completion'; end if;
   select amount_cents, platform_fee_cents, driver_payout_cents, commission_bps into pay from public.trip_payments where trip_id = trip;
   if pay.amount_cents <> 2000 or pay.platform_fee_cents <> 100 or pay.driver_payout_cents <> 1900 or pay.commission_bps <> 500 then
@@ -183,6 +191,10 @@ begin
   perform set_config('request.jwt.claim.sub', driver::text, true);
   if public.set_trip_payment_method(trip, 'in_car_mixed') is distinct from true then raise exception 'E2E 8: driver could not record a mixed payment'; end if;
   if (select sum(amount_cents) from public.driver_commission_ledger where trip_id = trip) <> -100 then raise exception 'E2E 8: payment change altered the commission'; end if;
+  -- Association share: 1% of the fare, recorded once per trip; the driver still paid exactly 5%.
+  if (select amount_cents from public.association_ledger where trip_id = trip and association_id = assoc) <> round(pay.amount_cents * 100 / 10000.0) then
+    raise exception 'E2E 8: association share missing or wrong';
+  end if;
 
   -- 9. Rating gate: no new trip until the passenger rates; rating releases the payout.
   perform set_config('request.jwt.claim.role', 'service_role', true);
@@ -200,6 +212,34 @@ begin
   insert into public.trips(id, passenger_id, pickup_address, destination_address, service_type, status,
      pickup_province, pickup_latitude, pickup_longitude, fare_calculation_mode, vehicle_category, fare_source, quoted_fare_cents)
   values (next_trip, passenger, 'E2E 2', 'E2E 2', 'vtc', 'requested', 'Madrid', 40.41680, -3.70380, 'fixed_quote', 'standard', 'server_vtc_quote', 1500);
+
+  -- 10. Welcome bonus: credited once when a vehicle is approved.
+  update private.taxiya_settings set value = '1500' where key = 'welcome_bonus_cents';
+  before_cents := public.driver_balance_cents(rival);
+  update public.vehicles set verification_status = 'pending' where id = car_r;
+  update public.vehicles set verification_status = 'approved' where id = car_r;
+  update public.vehicles set verification_status = 'pending' where id = car_r;
+  update public.vehicles set verification_status = 'approved' where id = car_r;
+  if public.driver_balance_cents(rival) - before_cents <> 1500 then raise exception 'E2E 10: welcome bonus not credited exactly once'; end if;
+
+  -- 11. Referral: the rival joined with the driver's code; after N trips both get the bonus.
+  update private.taxiya_settings set value = '1' where key = 'referral_min_trips';
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', driver::text, true);
+  code := public.get_my_referral_code();
+  if code !~ '^[A-Z0-9]{8}$' or public.get_my_referral_code() <> code then raise exception 'E2E 11: referral code'; end if;
+  if public.claim_referral(code) is distinct from false then raise exception 'E2E 11: self referral accepted'; end if;
+  perform set_config('request.jwt.claim.sub', rival::text, true);
+  if public.claim_referral('NOSUCH00') is distinct from false then raise exception 'E2E 11: unknown code accepted'; end if;
+  if public.claim_referral(code) is distinct from true then raise exception 'E2E 11: referral not claimed'; end if;
+  if public.claim_referral(code) is distinct from false then raise exception 'E2E 11: referral claimed twice'; end if;
+  before_cents := public.driver_balance_cents(driver);
+  insert into public.driver_commission_ledger(driver_id, kind, amount_cents, trip_id, note) values (rival, 'commission', -75, next_trip, 'E2E');
+  if public.driver_balance_cents(driver) - before_cents <> 1000 then raise exception 'E2E 11: inviter bonus missing'; end if;
+  if not exists (select 1 from public.driver_commission_ledger where driver_id = rival and bonus_key like 'referral:%:invited' and amount_cents = 1000) then
+    raise exception 'E2E 11: invited driver bonus missing';
+  end if;
+  if (select rewarded_at from public.driver_referrals where referred_id = rival) is null then raise exception 'E2E 11: referral not marked rewarded'; end if;
 
   raise notice 'TAXIYA E2E driver flow: all checks passed';
 end;
