@@ -97,6 +97,7 @@ jobs:
           # which `supabase db query` rejects as one prepared statement. psql runs them in order.
           sudo apt-get install -y -qq postgresql-client >/dev/null 2>&1 || true
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f tests/sql/verify-invariants.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f tests/sql/e2e-driver-flow.sql
       - name: Stop local Supabase stack
         if: always()
         working-directory: cercoya-app
