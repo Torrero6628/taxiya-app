@@ -105,6 +105,7 @@ export default function Home() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("ride");
   const [service, setService] = useState<Service>("taxi");
+  const [payMethod, setPayMethod] = useState<"in_car_card" | "in_car_cash">("in_car_card");
   const [language, setLanguage] = useTaxiyaLanguage();
   const [pickup, setPickup] = useState("");
   const [pickupProvince, setPickupProvince] = useState("");
@@ -210,6 +211,7 @@ export default function Home() {
             pickup_province: pickupProvince,
             pickup_latitude: pickupCoordinates.latitude,
             pickup_longitude: pickupCoordinates.longitude,
+            payment_method: payMethod,
           }),
         });
         const quote = await quoteResponse.json().catch(() => ({})) as {
@@ -235,7 +237,7 @@ export default function Home() {
         response = await fetch("/api/trips/book", {
           method: "POST",
           headers,
-          body: JSON.stringify({ action: "create", quote_token: quote.quote_token }),
+          body: JSON.stringify({ action: "create", quote_token: quote.quote_token, payment_method: payMethod }),
         });
       } else {
         const requestId = sessionStorage.getItem("taxiya_taxi_request_id") || crypto.randomUUID();
@@ -331,6 +333,14 @@ export default function Home() {
                   <button type="button" onClick={() => { setService("vtc"); setNotice(""); }} className={`rounded-2xl border p-4 text-left transition ${service === "vtc" ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
                     <span className="text-2xl">🚘</span><span className="mt-2 block font-extrabold">VTC</span><span className="mt-1 block text-xs text-[#625B5B]">{t.vtcSub}</span>
                   </button>
+                </div>
+                <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.13em] text-[#625B5B]">{language === "ru" ? "Оплата водителю в машине" : language === "fr" ? "Paiement au chauffeur" : language === "en" ? "Pay the driver in the car" : "Pago al conductor en el coche"}</p>
+                <div className="mb-5 grid grid-cols-2 gap-3" role="radiogroup">
+                  {([["in_car_card", "💳", language === "ru" ? "Картой" : language === "fr" ? "Carte" : language === "en" ? "Card" : "Tarjeta"], ["in_car_cash", "💶", language === "ru" ? "Наличными" : language === "fr" ? "Espèces" : language === "en" ? "Cash" : "Efectivo"]] as const).map(([value, icon, label]) => (
+                    <button key={value} type="button" role="radio" aria-checked={payMethod === value} onClick={() => setPayMethod(value)} className={`rounded-2xl border p-3 text-left text-sm font-extrabold transition ${payMethod === value ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
+                      <span className="mr-2">{icon}</span>{label}
+                    </button>
+                  ))}
                 </div>
                 <label htmlFor="pickup" className="mb-2 block text-sm font-bold">{t.pickup}</label>
                 <input id="pickup" required maxLength={300} autoComplete="street-address" value={pickup} onChange={(e) => { setPickup(e.target.value); setPickupCoordinates(null); setNearbyVehicles([]); setNotice(""); }} placeholder={t.pickupPh} className="mb-3 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10" />

@@ -167,6 +167,8 @@ $$;
 -- Supabase test database after PR #24 and PR #23 migrations have been replayed.
 -- Roll back every fixture, including auth users.
 begin;
+-- These invariants cover the Stripe payout flow; the in-car balance rules have their own test (e2e-driver-flow.sql).
+update private.taxiya_settings set value = 'stripe' where key = 'payment_mode';
 do $$
 declare
   passenger uuid := gen_random_uuid();

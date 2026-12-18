@@ -26,6 +26,7 @@ type Trip = {
   destination_address: string;
   status: "accepted" | "driver_arriving" | "in_progress";
   requested_at: string;
+  payment_method?: "in_car_card" | "in_car_cash" | null;
 };
 type OpenTrip = { offer_id: string; trip_id: string; vehicle_id: string; expires_at: string; service_type: "taxi" | "vtc"; pickup_address: string; destination_address: string; pickup_province: string | null; requested_at: string; };
 
@@ -35,6 +36,20 @@ const DOCUMENTS_NOT_CURRENT: Record<"es" | "en" | "ru" | "fr", string> = {
   ru: "Нельзя выйти на линию: нет действующего документа (страховка, ITV или справка DGT). Загрузите новый в разделе «Документы».",
   fr: "Vous ne pouvez pas vous connecter : un document valide manque (assurance, ITV ou relevé DGT). Téléversez-le renouvelé dans Documents.",
 };
+
+const BALANCE_REQUIRED: Record<"es" | "en" | "ru" | "fr", string> = {
+  es: "No puedes conectarte: tu saldo de comisiones está a 0. Recárgalo en Pagos y saldo.",
+  en: "You cannot go online: your commission balance is 0. Top it up in Payments and balance.",
+  ru: "Нельзя выйти на линию: баланс комиссий 0. Пополните его в разделе «Оплата и баланс».",
+  fr: "Vous ne pouvez pas vous connecter : votre solde de commissions est à 0. Rechargez-le dans Paiements et solde.",
+};
+const PAY_LABEL: Record<"es" | "en" | "ru" | "fr", { title: string; text: string; open: string; card: string; cash: string; pays: string; switchTo: string }> = {
+  es: { title: "Pagos y saldo", text: "El pasajero te paga en el coche (tarjeta en tu terminal o efectivo). El 5 % de TAXIYA se descuenta de tu saldo.", open: "Ver saldo y recargar", card: "Tarjeta (tu terminal)", cash: "Efectivo", pays: "Paga con", switchTo: "Cambiar a" },
+  en: { title: "Payments and balance", text: "Passengers pay you in the car (card on your terminal or cash). TAXIYA's 5% comes off your balance.", open: "View balance and top up", card: "Card (your terminal)", cash: "Cash", pays: "Pays by", switchTo: "Change to" },
+  ru: { title: "Оплата и баланс", text: "Пассажир платит вам в машине (картой через ваш терминал или наличными). 5 % TAXIYA списываются с вашего баланса.", open: "Баланс и пополнение", card: "Карта (ваш терминал)", cash: "Наличные", pays: "Оплата", switchTo: "Сменить на" },
+  fr: { title: "Paiements et solde", text: "Le passager vous paie dans la voiture (carte sur votre terminal ou espèces). Les 5 % de TAXIYA sont prélevés sur votre solde.", open: "Voir le solde et recharger", card: "Carte (votre terminal)", cash: "Espèces", pays: "Paie par", switchTo: "Passer à" },
+};
+const STRIPE_PAYOUTS = process.env.NEXT_PUBLIC_TAXIYA_PAYMENT_MODE === "stripe";
 
 const words = {
   es: { title: "Panel del conductor", subtitle: "Gestiona tu vehículo y tus viajes.", login: "Inicia sesión para acceder al panel del conductor.", loading: "Cargando tus datos…", empty: "No hay vehículos asociados a esta cuenta. Registra tu vehículo primero.", error: "No se pudieron cargar los datos.", refresh: "Actualizar", available: "Disponible para recibir viajes", unavailable: "No disponible", pending: "Pendiente de verificación", approved: "Verificado", rejected: "Verificación rechazada", suspended: "Suspendido", enable: "Activar disponibilidad", disable: "Dejar de recibir viajes", saving: "Guardando…", saved: "Disponibilidad actualizada.", saveError: "No se pudo cambiar la disponibilidad.", permit: "Permiso", back: "Volver al inicio", taxi: "Taxi", vtc: "VTC", register: "Registrar vehículo", trips: "Viajes asignados", openRequests: "Solicitudes disponibles", noOpenRequests: "No hay solicitudes compatibles en este momento.", accept: "Aceptar pedido", decline: "Rechazar", offerExpires: "Responder antes de", accepting: "Aceptando…", acceptedRequest: "Pedido aceptado correctamente.", acceptError: "No se pudo aceptar el pedido.", declineError: "No se pudo rechazar la solicitud.", noTrips: "No tienes viajes activos.", from: "Recogida", to: "Destino", accepted: "Pedido aceptado", driver_arriving: "En camino al pasajero", in_progress: "Viaje en curso", go: "Ir al pasajero", start: "Iniciar viaje", complete: "Completar viaje", tripSaved: "Estado del viaje actualizado.", tripError: "No se pudo actualizar el viaje.", payouts: "Configurar cobros", payoutsText: "Conecta tu cuenta bancaria de forma segura para recibir tus pagos.", payoutReady: "Cuenta de cobros activa.", payoutPending: "Completa la configuración de Stripe para recibir pagos.", payoutsBusy: "Abriendo Stripe…", payoutsError: "No se pudo iniciar la configuración de cobros.", gpsActive: "GPS activo: compartiendo tu ubicación para recibir solicitudes.", gpsWaiting: "El GPS se activa al aceptar un viaje.", gpsDenied: "Permite la ubicación en el teléfono para compartir tu posición.", gpsSyncError: "No se pudo enviar la ubicación. Comprueba tu conexión y los permisos GPS.", rating: "Tu valoración", reviews: "valoraciones" },
@@ -82,7 +97,7 @@ export default function DriverPage() {
       const headers = { apikey: key, Authorization: "Bearer " + session.access_token };
       const [vehicleResponse, tripResponse, openTripResponse, ratingResponse] = await Promise.all([
         fetch(url + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province&order=created_at.desc", { headers, cache: "no-store" }),
-        fetch(url + "/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
+        fetch(url + "/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at,payment_method&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
         fetch(url + "/rest/v1/rpc/get_my_trip_offers", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}", cache: "no-store" }),
         fetch(url + "/rest/v1/trip_ratings?select=stars&driver_id=eq." + encodeURIComponent(session.user_id), { headers, cache: "no-store" }),
       ]);
@@ -235,6 +250,7 @@ export default function DriverPage() {
       });
       const result = await response.json().catch(() => null);
       if (!response.ok && String((result as { message?: string } | null)?.message || "").includes("DOCUMENTS_NOT_CURRENT")) throw new Error(DOCUMENTS_NOT_CURRENT[language]);
+      if (!response.ok && String((result as { message?: string } | null)?.message || "").includes("BALANCE_REQUIRED")) throw new Error(BALANCE_REQUIRED[language]);
       if (!response.ok || result !== true) throw new Error(t.saveError);
       await loadData(); setMessage(t.saved);
     } catch (error) { setMessage(error instanceof Error ? error.message : t.saveError); }
@@ -278,6 +294,24 @@ export default function DriverPage() {
       if (!response.ok || result !== true) throw new Error(t.declineError);
       await loadData();
     } catch (error) { setMessage(error instanceof Error ? error.message : t.declineError); }
+    finally { setSaving(null); }
+  }
+
+  async function switchPayment(trip: Trip) {
+    const session = await getTaxiyaSession();
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!session?.access_token || !url || !key) { setMessage(t.login); return; }
+    setSaving(trip.id); setMessage("");
+    try {
+      const response = await fetch(url + "/rest/v1/rpc/set_trip_payment_method", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
+        body: JSON.stringify({ p_trip_id: trip.id, p_method: trip.payment_method === "in_car_cash" ? "in_car_card" : "in_car_cash" }),
+      });
+      if (!response.ok || (await response.json().catch(() => false)) !== true) throw new Error(t.tripError);
+      await loadData();
+    } catch (error) { setMessage(error instanceof Error ? error.message : t.tripError); }
     finally { setSaving(null); }
   }
 
@@ -349,14 +383,20 @@ export default function DriverPage() {
             <div><h1 className="text-3xl font-black tracking-tight">{t.title}</h1><p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p><div className="mt-4"><DocumentStatusBanner /></div></div>
             <button type="button" onClick={() => void loadData()} disabled={loading} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-50">{t.refresh}</button>
           </div>
-          <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
+          {!STRIPE_PAYOUTS && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div><h2 className="font-extrabold">{PAY_LABEL[language].title}</h2><p className="mt-1 text-sm text-[#625B5B]">{PAY_LABEL[language].text}</p></div>
+              <Link href="/driver/payments" className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white">{PAY_LABEL[language].open} →</Link>
+            </div>
+          </div>}
+          {STRIPE_PAYOUTS && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div><h2 className="font-extrabold">{t.payouts}</h2><p className="mt-1 text-sm text-[#625B5B]">{t.payoutsText}</p></div>
               <button type="button" onClick={() => void setupPayouts()} disabled={payoutBusy} className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{payoutBusy ? t.payoutsBusy : t.payouts} →</button>
             </div>
             {payoutStatusChecked && <p className={`mt-3 text-sm font-semibold ${payoutReady ? "text-[#AA151B]" : "text-[#80551b]"}`}>{payoutReady ? t.payoutReady : t.payoutPending}</p>}
             {payoutMessage && <p role="status" className="mt-3 text-sm text-[#80551b]">{payoutMessage}</p>}
-          </div>
+          </div>}
           {ratingSummary.count > 0 && <div className="mt-5 rounded-2xl border border-[#E5E5E5] bg-[#FFF9E5] p-5">
             <p className="text-xs font-extrabold uppercase tracking-wide text-[#625B5B]">{t.rating}</p>
             <div className="mt-1 flex items-baseline gap-2"><span className="text-3xl font-black text-[#AA151B]">{ratingSummary.average.toFixed(1)} / 5</span><span className="text-sm text-[#625B5B]">★ · {ratingSummary.count} {t.reviews}</span></div>
@@ -417,6 +457,10 @@ export default function DriverPage() {
                   <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.from}</p><p className="mt-1 text-sm font-semibold">{trip.pickup_address}</p></div>
                   <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.to}</p><p className="mt-1 text-sm font-semibold">{trip.destination_address}</p></div>
                 </div>
+                {!STRIPE_PAYOUTS && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#FFF9E5] p-3 text-sm">
+                  <span>{PAY_LABEL[language].pays}: <strong>{trip.payment_method === "in_car_cash" ? PAY_LABEL[language].cash : PAY_LABEL[language].card}</strong></span>
+                  <button type="button" disabled={saving === trip.id} onClick={() => void switchPayment(trip)} className="text-xs font-bold text-[#AA151B] underline disabled:opacity-50">{PAY_LABEL[language].switchTo} {trip.payment_method === "in_car_cash" ? PAY_LABEL[language].card : PAY_LABEL[language].cash}</button>
+                </div>}
                 <button type="button" disabled={saving === trip.id} onClick={() => void advanceTrip(trip)} className="mt-5 rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.id ? t.saving : trip.status === "accepted" ? t.go : trip.status === "driver_arriving" ? t.start : t.complete}</button>
               </article>)}
             </div>
@@ -424,6 +468,7 @@ export default function DriverPage() {
           <div className="mt-8 flex flex-wrap items-center gap-5">
             <Link href="/" className="text-sm font-bold text-[#AA151B] hover:underline">← {t.back}</Link>
             <Link href="/trips" className="text-sm font-bold text-[#AA151B] hover:underline">{language === "ru" ? "Мои поездки" : language === "fr" ? "Mes trajets" : language === "en" ? "My rides" : "Mis viajes"}</Link>
+            {!STRIPE_PAYOUTS && <Link href="/driver/payments" className="text-sm font-bold text-[#AA151B] hover:underline">{PAY_LABEL[language].title}</Link>}
             <Link href="/driver/earnings" className="text-sm font-bold text-[#AA151B] hover:underline">{language === "ru" ? "Заработок" : language === "fr" ? "Gains" : language === "en" ? "Earnings" : "Ganancias"}</Link>
             <Link href="/driver/documents" className="text-sm font-bold text-[#AA151B] hover:underline">{language === "ru" ? "Документы" : language === "fr" ? "Documents" : language === "en" ? "Documents" : "Documentos"}</Link>
           </div>
