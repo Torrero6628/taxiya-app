@@ -37,7 +37,7 @@ jobs:
           cp -r cercoya-app/public/demo/. mobile/www/
           echo "TAXIYA_DEMO=1" >> "$GITHUB_ENV"
       - run: npm install
-      - run: npx cap add android
+      - run: rm -rf android && npx cap add android
       - name: App icons and splash screen
         run: npx capacitor-assets generate --android --iconBackgroundColor '#AA151B' --splashBackgroundColor '#AA151B'
       - run: npx cap sync android
