@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
+import TaximeterSimulator from "./TaximeterSimulator";
 
 type Vehicle = { id: string; service_type: string; make: string; model: string; plate_number: string; service_province: string; verification_status: string };
 type Device = { id: string; vehicle_id: string; provider: string; device_id: string; is_active: boolean; active_trip_id: string | null; created_at: string };
@@ -139,6 +140,7 @@ export default function AdminTaximetersPage() {
           <p className="mt-2 text-xs leading-5 text-[#64766f]">El gateway debe enviar X-TAXIYA-Device-Id, X-TAXIYA-Timestamp (Unix seconds) y X-TAXIYA-Signature (HMAC-SHA256 hexadecimal). La firma HMAC-SHA256 se calcula con el secreto, el timestamp Unix y el cuerpo HTTP original, unidos por un punto. El endpoint es /api/taximeter/webhook.</p>
           <p className="mt-2 text-xs leading-5 text-[#870F16]">Registrar un dispositivo no conecta físicamente el taxímetro. La compatibilidad y la transmisión real deben probarse con el fabricante o instalador autorizado, sin alterar la homologación ni los precintos.</p>
         </div>
+        <TaximeterSimulator />
         <div className="mt-8 border-t border-[#F2E7E3] pt-6">
           <h2 className="text-lg font-extrabold">Dispositivos registrados ({devices.length})</h2>
           {loading ? <p className="mt-3 text-sm">Cargando…</p> : devices.length === 0 ? <p className="mt-3 text-sm text-[#64766f]">Todavía no hay dispositivos.</p> : <div className="mt-4 space-y-3">
