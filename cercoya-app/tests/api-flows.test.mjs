@@ -12,6 +12,9 @@ import { POST as taximeterWebhook } from "../app/api/taximeter/webhook/route.ts"
 import { POST as cancelTrip } from "../app/api/trips/cancel/route.ts";
 import { POST as createConnectAccount } from "../app/api/stripe/connect/route.ts";
 import { POST as betaAccess } from "../app/api/beta-access/route.ts";
+import { formatEuro, payoutTotals, summarizeEarnings } from "../lib/driver-earnings.ts";
+import { GET as listSuspensions, POST as changeSuspension } from "../app/api/admin/driver-suspensions/route.ts";
+import { rateLimit, resetRateLimitsForTests } from "../lib/rate-limit.ts";
 import { proxy as closedBetaProxy } from "../proxy.ts";
 import { GET as getConnectStatus } from "../app/api/stripe/connect/status/route.ts";
 import { launchCities, launchProvinces, provinceMapPoints } from "../lib/spanish-coverage.ts";
@@ -96,7 +99,9 @@ test("A new booking is refused with 409 until the previous completed trip is rat
       pickup_latitude: 40.4169, pickup_longitude: -3.7035,
     }, { authorization: "Bearer passenger-token" }));
     assert.equal(response.status, 409);
-    assert.match((await response.json()).error, /rate your previous trip/i);
+    const refusal = await response.json();
+    assert.match(refusal.error, /rate your previous trip/i);
+    assert.equal(refusal.code, "RATING_REQUIRED");
     assert.equal(inserted, false);
   } finally {
     restoreEnv();
@@ -1419,6 +1424,84 @@ test("Browse-only preview keeps pages visible and disables interactive APIs", ()
 
   const stripeWebhookResponse = closedBetaProxy(new Request("https://taxiya.test/api/stripe/webhook", { method: "POST" }));
   assert.equal(stripeWebhookResponse.status, 200);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Rate limiter allows the limit, then answers 429 with Retry-After, and separates clients", () => {
+  resetRateLimitsForTests();
+  const req = (ip, token) => new Request("https://taxiya.test/x", { headers: { "x-forwarded-for": ip, authorization: "Bearer " + token } });
+  assert.equal(rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "demo", 2, 60_000), null);
+  assert.equal(rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "demo", 2, 60_000), null);
+  const blocked = rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "demo", 2, 60_000);
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("Retry-After")) >= 1);
+  assert.equal(rateLimit(req("2.2.2.2", "bbbbbbbbbbbbbbbbbbbbbbbbbbbb"), "demo", 2, 60_000), null);
+  assert.equal(rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "other", 2, 60_000), null);
+  resetRateLimitsForTests();
+});
+
+test("Driver earnings summary groups days, applies 5% numbers as given and totals payouts by status", () => {
+  const rows = [
+    { day: "2026-12-17", trips: 2, gross_cents: 10000, commission_cents: 500, net_cents: 9500 },
+    { day: "2026-12-14", trips: 1, gross_cents: 4000, commission_cents: 200, net_cents: 3800 },
+    { day: "2026-11-01", trips: 5, gross_cents: 50000, commission_cents: 2500, net_cents: 47500 },
+  ];
+  const summary = summarizeEarnings(rows, "2026-12-17");
+  assert.deepEqual(summary.today, { trips: 2, gross: 10000, commission: 500, net: 9500 });
+  assert.equal(summary.week.net, 13300);
+  assert.equal(summary.month.trips, 3);
+  const totals = payoutTotals([
+    { trip_id: "a", amount_cents: 9500, status: "awaiting_rating", created_at: "x" },
+    { trip_id: "b", amount_cents: 3800, status: "released", created_at: "x" },
+    { trip_id: "c", amount_cents: 100, status: "paid", created_at: "x" },
+  ]);
+  assert.deepEqual(totals, { awaitingRating: 9500, released: 3800, paid: 100 });
+  assert.match(formatEuro(9500, "es-ES"), /95,00/);
+});
+
+test("Admin suspends and lifts a driver with an audit trail; non-admins and bad input are refused", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const adminId = "77777777-7777-4777-8777-777777777777";
+  const driver = "99999999-9999-4999-8999-999999999999";
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push((init.method || "GET") + " " + url);
+    if (url.endsWith("/auth/v1/user")) {
+      const token = (init.headers?.Authorization || "").replace("Bearer ", "");
+      return token === "admin-token"
+        ? json({ id: adminId, email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() })
+        : json({ id: driver, email: "driver@taxiya.test", email_confirmed_at: new Date().toISOString() });
+    }
+    if (url.includes("/rest/v1/profiles?select=id&id=eq.")) return json([{ id: driver }]);
+    if (url.includes("/rest/v1/driver_suspensions") && init.method === "POST") {
+      const row = JSON.parse(init.body);
+      assert.equal(row.created_by, adminId);
+      assert.equal(row.reason, "expired_documents");
+      return json([{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ...row }]);
+    }
+    if (url.includes("/rest/v1/driver_suspensions?id=eq.") && init.method === "PATCH") {
+      const row = JSON.parse(init.body);
+      assert.equal(row.lifted_by, adminId);
+      assert.ok(row.lift_note.length >= 3);
+      return json([{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }]);
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  const post = (token, body) => changeSuspension(request("https://taxiya.test/api/admin/driver-suspensions", body, { authorization: "Bearer " + token }));
+  try {
+    resetRateLimitsForTests();
+    assert.equal((await post("driver-token", { action: "suspend", driver_id: driver, reason: "complaints" })).status, 403);
+    assert.equal((await post("admin-token", { action: "suspend", driver_id: "not-a-uuid", reason: "complaints" })).status, 400);
+    assert.equal((await post("admin-token", { action: "suspend", driver_id: driver, reason: "because" })).status, 400);
+    assert.equal((await post("admin-token", { action: "suspend", driver_id: driver, reason: "expired_documents", ends_at: "2020-01-01" })).status, 400);
+    assert.equal((await post("admin-token", { action: "suspend", driver_id: driver, reason: "expired_documents", note: "ITV expired" })).status, 200);
+    assert.equal((await post("admin-token", { action: "lift", suspension_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", lift_note: "" })).status, 400);
+    assert.equal((await post("admin-token", { action: "lift", suspension_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", lift_note: "New ITV approved" })).status, 200);
+    const unauthenticated = await listSuspensions(new Request("https://taxiya.test/api/admin/driver-suspensions"));
+    assert.equal(unauthenticated.status, 401);
   } finally {
     restoreEnv();
   }

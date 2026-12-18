@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
 import { PLATFORM_COMMISSION_BPS } from "@/lib/service-policy";
 
@@ -21,6 +22,8 @@ async function supabaseRequest(url: string, serviceKey: string, path: string, in
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "stripe-checkout", 20, 60000);
+  if (limited) return limited;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

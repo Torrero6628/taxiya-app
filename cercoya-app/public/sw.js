@@ -1,9 +1,11 @@
-const CACHE_NAME = "taxiya-shell-v4";
+const CACHE_NAME = "taxiya-shell-v5";
 const APP_SHELL = [
   "/manifest.webmanifest",
   "/apple-touch-icon.png",
   "/taxiya-icon-192.png",
   "/taxiya-icon-512.png",
+  "/taxiya-maskable-512.png",
+  "/taxiya-install-qr.png",
 ];
 
 self.addEventListener("install", (event) => {

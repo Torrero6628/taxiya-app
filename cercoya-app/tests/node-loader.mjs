@@ -11,5 +11,11 @@ export async function resolve(specifier, context, nextResolve) {
   if (specifier === "@/lib/vehicle-authorization") {
     return nextResolve(new URL("../lib/vehicle-authorization.ts", import.meta.url).href, context);
   }
+  if (specifier === "@/lib/rate-limit") {
+    return nextResolve(new URL("../lib/rate-limit.ts", import.meta.url).href, context);
+  }
+  if (specifier === "@/lib/driver-earnings") {
+    return nextResolve(new URL("../lib/driver-earnings.ts", import.meta.url).href, context);
+  }
   return nextResolve(specifier, context);
 }
