@@ -216,7 +216,11 @@ begin
       (id, owner_id, vehicle_id, document_type, review_status, issued_on, expires_on, validity_type)
     values
       (permit, driver, vehicle, 'taxi_license', 'approved', current_date - 30, current_date + 365, 'fixed'),
-      (gen_random_uuid(), driver, vehicle, 'driving_license', 'approved', current_date - 30, current_date + 365, 'fixed');
+      (gen_random_uuid(), driver, vehicle, 'driving_license', 'approved', current_date - 30, current_date + 365, 'fixed'),
+      -- Required for eligibility since #41 (insurance, ITV, DGT driver record).
+      (gen_random_uuid(), driver, vehicle, 'insurance', 'approved', current_date - 30, current_date + 365, 'fixed'),
+      (gen_random_uuid(), driver, vehicle, 'itv', 'approved', current_date - 30, current_date + 365, 'fixed'),
+      (gen_random_uuid(), driver, null, 'dgt_driver_record', 'approved', current_date - 30, current_date + 365, 'fixed');
 
     insert into public.vehicle_authorizations
       (vehicle_id, owner_id, document_id, service_type, numero_autorizacion, organismo_emisor,
