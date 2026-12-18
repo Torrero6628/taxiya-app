@@ -12,7 +12,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -49,3 +49,11 @@ jobs:
           name: ${{ (inputs.demo || github.event_name == 'push') && 'taxiya-demo-apk' || 'taxiya-debug-apk' }}
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
+      - name: Publish demo APK as a pre-release (direct download on the phone)
+        if: ${{ inputs.demo || github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/TAXIYA-demo.apk"
+          gh release delete demo-android -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create demo-android "$RUNNER_TEMP/TAXIYA-demo.apk" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "TAXIYA demo (Android, simulation only)" --notes "Offline guided demo. Simulation only: no real trips, documents or payments. Not for the stores."
