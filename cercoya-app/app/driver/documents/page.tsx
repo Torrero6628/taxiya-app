@@ -5,6 +5,7 @@ import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import DocumentStatusBanner from "../DocumentStatusBanner";
 
 type Vehicle = { id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; verification_status: string };
 type DriverDocument = { id: string; vehicle_id: string | null; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string };
@@ -18,7 +19,8 @@ const labels = {
     pending: "Pendiente de revisión", approved: "Aprobado", rejected: "Rechazado", error: "No se pudo completar la operación.",
     success: "Documento enviado de forma segura. El vehículo permanece pendiente hasta que TAXIYA revise la documentación.",
     back: "Volver al panel", note: "Los documentos se guardan en un almacenamiento privado. Solo tú y el personal autorizado pueden revisarlos.",
-    types: { driver_identity: "Documento de identidad", driving_license: "Permiso de conducir", taxi_license: "Licencia de taxi", vtc_authorization: "Autorización VTC", vehicle_registration: "Permiso de circulación", insurance: "Seguro del vehículo", itv: "ITV", other: "Otro documento" },
+    expires: "Fecha de caducidad del documento",
+    types: { driver_identity: "Documento de identidad", driving_license: "Permiso de conducir", taxi_license: "Licencia de taxi", vtc_authorization: "Autorización VTC", vehicle_registration: "Permiso de circulación", insurance: "Seguro del vehículo", itv: "ITV", dgt_driver_record: "Certificado/consulta DGT del conductor", holder_identity: "Documento de identidad del titular de la licencia", holder_authorization: "Autorización del titular de la licencia", other: "Otro documento" },
   },
   ru: {
     title: "Документы водителя", subtitle: "Загрузи документы на каждый автомобиль для проверки разрешений TAXIYA.",
@@ -28,7 +30,8 @@ const labels = {
     pending: "Ожидает проверки", approved: "Одобрен", rejected: "Отклонён", error: "Не удалось выполнить операцию.",
     success: "Документ безопасно отправлен. Автомобиль останется на проверке до решения TAXIYA.",
     back: "Назад в кабинет", note: "Документы хранятся в закрытом хранилище. Доступ есть только у тебя и уполномоченных сотрудников.",
-    types: { driver_identity: "Документ личности", driving_license: "Водительское удостоверение", taxi_license: "Лицензия такси", vtc_authorization: "Разрешение VTC", vehicle_registration: "Регистрация автомобиля", insurance: "Страховка автомобиля", itv: "Техосмотр ITV", other: "Другой документ" },
+    expires: "Срок действия документа",
+    types: { driver_identity: "Документ личности", driving_license: "Водительское удостоверение", taxi_license: "Лицензия такси", vtc_authorization: "Разрешение VTC", vehicle_registration: "Регистрация автомобиля", insurance: "Страховка автомобиля", itv: "Техосмотр ITV", dgt_driver_record: "Справка DGT о водителе (Tráfico)", holder_identity: "Документ личности владельца лицензии", holder_authorization: "Разрешение владельца лицензии", other: "Другой документ" },
   },
   en: {
     title: "Driver documents", subtitle: "Upload the documents for each vehicle so TAXIYA can verify its permits.",
@@ -38,7 +41,8 @@ const labels = {
     pending: "Pending review", approved: "Approved", rejected: "Rejected", error: "The operation could not be completed.",
     success: "Document securely submitted. The vehicle remains pending until TAXIYA reviews the documents.",
     back: "Back to dashboard", note: "Documents are stored privately. Only you and authorized staff can review them.",
-    types: { driver_identity: "Identity document", driving_license: "Driving licence", taxi_license: "Taxi licence", vtc_authorization: "VTC authorization", vehicle_registration: "Vehicle registration", insurance: "Vehicle insurance", itv: "ITV inspection", other: "Other document" },
+    expires: "Document expiry date",
+    types: { driver_identity: "Identity document", driving_license: "Driving licence", taxi_license: "Taxi licence", vtc_authorization: "VTC authorization", vehicle_registration: "Vehicle registration", insurance: "Vehicle insurance", itv: "ITV inspection", dgt_driver_record: "DGT driver record (Tráfico)", holder_identity: "Licence holder identity document", holder_authorization: "Licence holder authorisation", other: "Other document" },
   },
   fr: {
     title: "Documents du chauffeur", subtitle: "Téléversez les documents de chaque véhicule afin que TAXIYA puisse vérifier ses autorisations.",
@@ -48,7 +52,8 @@ const labels = {
     pending: "En attente de vérification", approved: "Approuvé", rejected: "Refusé", error: "L’opération n’a pas pu être effectuée.",
     success: "Document envoyé de manière sécurisée. Le véhicule reste en attente jusqu’à la vérification par TAXIYA.",
     back: "Retour au tableau de bord", note: "Les documents sont conservés dans un espace privé. Seuls vous et le personnel autorisé pouvez les consulter.",
-    types: { driver_identity: "Pièce d’identité", driving_license: "Permis de conduire", taxi_license: "Licence de taxi", vtc_authorization: "Autorisation VTC", vehicle_registration: "Certificat d’immatriculation", insurance: "Assurance du véhicule", itv: "Contrôle technique ITV", other: "Autre document" },
+    expires: "Date d’expiration du document",
+    types: { driver_identity: "Pièce d’identité", driving_license: "Permis de conduire", taxi_license: "Licence de taxi", vtc_authorization: "Autorisation VTC", vehicle_registration: "Certificat d’immatriculation", insurance: "Assurance du véhicule", itv: "Contrôle technique ITV", dgt_driver_record: "Certificat DGT du conducteur (Tráfico)", holder_identity: "Pièce d’identité du titulaire de la licence", holder_authorization: "Autorisation du titulaire de la licence", other: "Autre document" },
   },
 } as const;
 
@@ -59,6 +64,7 @@ export default function DriverDocumentsPage() {
   const [vehicleId, setVehicleId] = useState("");
   const [documentType, setDocumentType] = useState("driver_identity");
   const [file, setFile] = useState<File | null>(null);
+  const [expiresOn, setExpiresOn] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -93,8 +99,9 @@ export default function DriverDocumentsPage() {
     "driver_identity", "driving_license",
     ...(selectedVehicle?.service_type === "taxi" ? ["taxi_license"] : []),
     ...(selectedVehicle?.service_type === "vtc" ? ["vtc_authorization"] : []),
-    "vehicle_registration", "insurance", "itv", "other",
+    "vehicle_registration", "insurance", "itv", "dgt_driver_record", "holder_identity", "holder_authorization", "other",
   ] as const;
+  const needsExpiry = ["driving_license", "dgt_driver_record", "itv", "insurance"].includes(documentType);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,11 +115,13 @@ export default function DriverDocumentsPage() {
       const form = new FormData();
       form.set("vehicle_id", vehicleId);
       form.set("document_type", documentType);
+      if (expiresOn) form.set("expires_on", expiresOn);
       form.set("file", file);
       const response = await fetch("/api/driver/documents", { method: "POST", headers: { Authorization: "Bearer " + token }, body: form });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || t.error);
       setFile(null);
+      setExpiresOn("");
       setMessage(t.success);
       await loadDocuments();
     } catch (error) {
@@ -136,6 +145,7 @@ export default function DriverDocumentsPage() {
         </header>
         <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
         <p className="mt-2 text-sm leading-6 text-[#64766f]">{t.subtitle}</p>
+        <div className="mt-4"><DocumentStatusBanner /></div>
         <p className="mt-4 rounded-xl bg-[#FFF9E6] p-4 text-xs leading-5 text-[#6D5140]">{t.note}</p>
         {loading ? <p className="mt-7 text-sm">{t.loading}</p> : vehicles.length === 0 ? <p className="mt-7 text-sm">{t.empty}</p> : <>
           <form onSubmit={submit} className="mt-7 space-y-4">
@@ -149,6 +159,9 @@ export default function DriverDocumentsPage() {
                 {availableTypes.map((type) => <option key={type} value={type}>{t.types[type as keyof typeof t.types]}</option>)}
               </select>
             </label>
+            {needsExpiry && <label className="block text-sm font-bold">{t.expires}
+              <input type="date" value={expiresOn} min={new Date().toISOString().slice(0, 10)} onChange={(event) => setExpiresOn(event.target.value)} required className="mt-2 block w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm" />
+            </label>}
             <label className="block text-sm font-bold">{t.file}
               <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] || null)} required className="mt-2 block w-full rounded-xl border border-[#E8D9D4] bg-white p-3 text-sm" />
             </label>

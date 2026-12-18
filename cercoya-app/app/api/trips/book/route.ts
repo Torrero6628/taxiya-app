@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { launchProvinces } from "@/lib/spanish-coverage";
@@ -146,6 +147,23 @@ async function getPassenger(request: Request): Promise<PassengerAccess> {
   return { userId: user.id, supabaseUrl, serviceKey };
 }
 
+async function hasUnratedTrip(supabaseUrl: string, serviceKey: string, passengerId: string) {
+  const response = await fetch(supabaseUrl + "/rest/v1/rpc/has_unrated_trip", {
+    method: "POST",
+    headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_passenger_id: passengerId }),
+    cache: "no-store",
+  });
+  if (!response.ok) return null;
+  return (await response.json()) === true;
+}
+
+const RATING_REQUIRED_MESSAGE = "Please rate your previous trip (1-5 stars) before requesting a new one.";
+
+function ratingRequired() {
+  return NextResponse.json({ error: RATING_REQUIRED_MESSAGE, code: "RATING_REQUIRED" }, { status: 409, headers: { "Cache-Control": "no-store" } });
+}
+
 async function insertTrip(
   supabaseUrl: string,
   serviceKey: string,
@@ -164,7 +182,13 @@ async function insertTrip(
     body: JSON.stringify(row),
     cache: "no-store",
   });
-  if (!response.ok) return null;
+  if (!response.ok) {
+    // The preflight can become stale while a driver completes the trip.
+    const failure = await response.json().catch(() => null) as { code?: string; message?: string } | null;
+    if (failure?.code === "P0001" && failure.message?.startsWith("RATING_REQUIRED:")) throw new Error("TAXIYA_RATING_REQUIRED");
+    if (failure?.code === "P0001" && failure.message?.startsWith("ACTIVE_TRIP:")) throw new Error("TAXIYA_ACTIVE_TRIP");
+    return null;
+  }
   const rows = await response.json() as Array<{ id?: string }>;
   if (rows[0]?.id) return rows[0];
   if (idempotent && typeof row.id === "string") {
@@ -181,6 +205,8 @@ async function insertTrip(
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "trips-book", 20, 60000);
+  if (limited) return limited;
   try {
     const passenger = await getPassenger(request);
     if ("error" in passenger) return fail(passenger.error, passenger.status);
@@ -198,6 +224,9 @@ export async function POST(request: Request) {
       }
       const provinceCheck = await verifyPickupProvince(body.pickup_latitude!, body.pickup_longitude!, body.pickup_province);
       if (!provinceCheck.ok) return fail(provinceCheck.error, provinceCheck.status);
+      const unrated = await hasUnratedTrip(passenger.supabaseUrl, passenger.serviceKey, passenger.userId);
+      if (unrated === null) return fail("Could not verify your previous trip rating. Try again.", 503);
+      if (unrated) return ratingRequired();
       const trip = await insertTrip(passenger.supabaseUrl, passenger.serviceKey, {
         id: body.request_id,
         passenger_id: passenger.userId,
@@ -320,6 +349,9 @@ export async function POST(request: Request) {
       if (typeof body.quote_token !== "string") return fail("A valid VTC quote is required.", 400);
       const quote = readToken(body.quote_token, signingSecret);
       if (!quote || quote.passenger_id !== passenger.userId) return fail("The VTC quote is invalid or expired. Request a new quote.", 409);
+      const unrated = await hasUnratedTrip(passenger.supabaseUrl, passenger.serviceKey, passenger.userId);
+      if (unrated === null) return fail("Could not verify your previous trip rating. Try again.", 503);
+      if (unrated) return ratingRequired();
       const trip = await insertTrip(passenger.supabaseUrl, passenger.serviceKey, {
         id: quote.quote_id,
         passenger_id: quote.passenger_id,
@@ -339,7 +371,11 @@ export async function POST(request: Request) {
     }
 
     return fail("Unsupported booking action.", 400);
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "TAXIYA_RATING_REQUIRED") return ratingRequired();
+    if (error instanceof Error && error.message === "TAXIYA_ACTIVE_TRIP") {
+      return NextResponse.json({ error: "Finish your current trip before requesting a new one.", code: "ACTIVE_TRIP" }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    }
     return fail("Could not process the ride request.", 500);
   }
 }

@@ -1,0 +1,55 @@
+name: TAXIYA Supabase staging migrations (TAXIYA-TEST)
+
+# Applies the repository migrations to the separate test project TAXIYA-TEST only.
+# The production project (CERCOYA-CORE, xwfqabjpwmlrxomspvdx) is never touched here.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_staging:
+        description: "Type APPLY_TO_TAXIYA_TEST to apply migrations to the test project"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taxiya-supabase-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging-migrations:
+    if: ${{ inputs.confirm_staging == 'APPLY_TO_TAXIYA_TEST' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download repository source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" | tar -xz --strip-components=1
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+
+      - name: Link TAXIYA-TEST and apply migrations
+        working-directory: cercoya-app
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_STAGING_DB_PASSWORD }}
+          SUPABASE_PROJECT_ID: kqhkeoqcbkgbucegmbta
+        run: |
+          set -euo pipefail
+          if [ "$SUPABASE_PROJECT_ID" = "xwfqabjpwmlrxomspvdx" ]; then
+            echo "Refusing to run against the production project."
+            exit 1
+          fi
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_DB_PASSWORD" ]; then
+            echo "Missing GitHub Actions secrets: SUPABASE_ACCESS_TOKEN, SUPABASE_STAGING_DB_PASSWORD"
+            exit 1
+          fi
+          supabase link --project-ref "$SUPABASE_PROJECT_ID"
+          supabase migration list --remote
+          supabase db push --remote --yes

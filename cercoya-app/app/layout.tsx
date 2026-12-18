@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import ServiceWorkerRegister from "./components/ServiceWorkerRegister";
 import SessionRefresh from "./components/SessionRefresh";
 import LegalFooter from "./components/LegalFooter";
+import NativePushRegistration from "./components/NativePushRegistration";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-full flex flex-col">
         <ServiceWorkerRegister />
         <SessionRefresh />
+        <NativePushRegistration />
         {children}
         <LegalFooter />
       </body>

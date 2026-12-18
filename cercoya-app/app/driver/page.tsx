@@ -5,6 +5,7 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import DocumentStatusBanner from "./DocumentStatusBanner";
 
 type Vehicle = {
   id: string;
@@ -27,6 +28,13 @@ type Trip = {
   requested_at: string;
 };
 type OpenTrip = { offer_id: string; trip_id: string; vehicle_id: string; expires_at: string; service_type: "taxi" | "vtc"; pickup_address: string; destination_address: string; pickup_province: string | null; requested_at: string; };
+
+const DOCUMENTS_NOT_CURRENT: Record<"es" | "en" | "ru" | "fr", string> = {
+  es: "No puedes conectarte: falta un documento vigente (seguro, ITV o certificado de la DGT). Súbelo renovado en Documentos.",
+  en: "You cannot go online: a current document is missing (insurance, ITV or DGT record). Upload the renewed one in Documents.",
+  ru: "Нельзя выйти на линию: нет действующего документа (страховка, ITV или справка DGT). Загрузите новый в разделе «Документы».",
+  fr: "Vous ne pouvez pas vous connecter : un document valide manque (assurance, ITV ou relevé DGT). Téléversez-le renouvelé dans Documents.",
+};
 
 const words = {
   es: { title: "Panel del conductor", subtitle: "Gestiona tu vehículo y tus viajes.", login: "Inicia sesión para acceder al panel del conductor.", loading: "Cargando tus datos…", empty: "No hay vehículos asociados a esta cuenta. Registra tu vehículo primero.", error: "No se pudieron cargar los datos.", refresh: "Actualizar", available: "Disponible para recibir viajes", unavailable: "No disponible", pending: "Pendiente de verificación", approved: "Verificado", rejected: "Verificación rechazada", suspended: "Suspendido", enable: "Activar disponibilidad", disable: "Dejar de recibir viajes", saving: "Guardando…", saved: "Disponibilidad actualizada.", saveError: "No se pudo cambiar la disponibilidad.", permit: "Permiso", back: "Volver al inicio", taxi: "Taxi", vtc: "VTC", register: "Registrar vehículo", trips: "Viajes asignados", openRequests: "Solicitudes disponibles", noOpenRequests: "No hay solicitudes compatibles en este momento.", accept: "Aceptar pedido", decline: "Rechazar", offerExpires: "Responder antes de", accepting: "Aceptando…", acceptedRequest: "Pedido aceptado correctamente.", acceptError: "No se pudo aceptar el pedido.", declineError: "No se pudo rechazar la solicitud.", noTrips: "No tienes viajes activos.", from: "Recogida", to: "Destino", accepted: "Pedido aceptado", driver_arriving: "En camino al pasajero", in_progress: "Viaje en curso", go: "Ir al pasajero", start: "Iniciar viaje", complete: "Completar viaje", tripSaved: "Estado del viaje actualizado.", tripError: "No se pudo actualizar el viaje.", payouts: "Configurar cobros", payoutsText: "Conecta tu cuenta bancaria de forma segura para recibir tus pagos.", payoutReady: "Cuenta de cobros activa.", payoutPending: "Completa la configuración de Stripe para recibir pagos.", payoutsBusy: "Abriendo Stripe…", payoutsError: "No se pudo iniciar la configuración de cobros.", gpsActive: "GPS activo: compartiendo tu ubicación para recibir solicitudes.", gpsWaiting: "El GPS se activa al aceptar un viaje.", gpsDenied: "Permite la ubicación en el teléfono para compartir tu posición.", gpsSyncError: "No se pudo enviar la ubicación. Comprueba tu conexión y los permisos GPS.", rating: "Tu valoración", reviews: "valoraciones" },
@@ -226,6 +234,7 @@ export default function DriverPage() {
         body: JSON.stringify({ p_vehicle_id: vehicle.id, p_is_available: !vehicle.is_online }),
       });
       const result = await response.json().catch(() => null);
+      if (!response.ok && String((result as { message?: string } | null)?.message || "").includes("DOCUMENTS_NOT_CURRENT")) throw new Error(DOCUMENTS_NOT_CURRENT[language]);
       if (!response.ok || result !== true) throw new Error(t.saveError);
       await loadData(); setMessage(t.saved);
     } catch (error) { setMessage(error instanceof Error ? error.message : t.saveError); }
@@ -337,7 +346,7 @@ export default function DriverPage() {
         </header>
         <section className="rounded-[2rem] border border-[#E5E5E5] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(135,15,22,0.16)] sm:p-9">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div><h1 className="text-3xl font-black tracking-tight">{t.title}</h1><p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p></div>
+            <div><h1 className="text-3xl font-black tracking-tight">{t.title}</h1><p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p><div className="mt-4"><DocumentStatusBanner /></div></div>
             <button type="button" onClick={() => void loadData()} disabled={loading} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-50">{t.refresh}</button>
           </div>
           <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
@@ -415,6 +424,7 @@ export default function DriverPage() {
           <div className="mt-8 flex flex-wrap items-center gap-5">
             <Link href="/" className="text-sm font-bold text-[#AA151B] hover:underline">← {t.back}</Link>
             <Link href="/trips" className="text-sm font-bold text-[#AA151B] hover:underline">{language === "ru" ? "Мои поездки" : language === "fr" ? "Mes trajets" : language === "en" ? "My rides" : "Mis viajes"}</Link>
+            <Link href="/driver/earnings" className="text-sm font-bold text-[#AA151B] hover:underline">{language === "ru" ? "Заработок" : language === "fr" ? "Gains" : language === "en" ? "Earnings" : "Ganancias"}</Link>
             <Link href="/driver/documents" className="text-sm font-bold text-[#AA151B] hover:underline">{language === "ru" ? "Документы" : language === "fr" ? "Documents" : language === "en" ? "Documents" : "Documentos"}</Link>
           </div>
         </section>

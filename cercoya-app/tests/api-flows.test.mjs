@@ -6,12 +6,22 @@ import { POST as createCheckout } from "../app/api/stripe/checkout/route.ts";
 import { POST as stripeWebhook } from "../app/api/stripe/webhook/route.ts";
 import { GET as nearbyVehicles } from "../app/api/vehicles/nearby/route.ts";
 import { POST as uploadDriverDocument } from "../app/api/driver/documents/route.ts";
-import { POST as reviewDriverVerification } from "../app/api/admin/driver-verification/route.ts";
+import { POST as reviewDriverVerification, GET as getDriverVerification } from "../app/api/admin/driver-verification/route.ts";
 import { GET as healthStatus } from "../app/api/health/route.ts";
 import { POST as taximeterWebhook } from "../app/api/taximeter/webhook/route.ts";
 import { POST as cancelTrip } from "../app/api/trips/cancel/route.ts";
 import { POST as createConnectAccount } from "../app/api/stripe/connect/route.ts";
 import { POST as betaAccess } from "../app/api/beta-access/route.ts";
+import { formatEuro, payoutTotals, summarizeEarnings } from "../lib/driver-earnings.ts";
+import { POST as registerPush } from "../app/api/push/register/route.ts";
+import { POST as dispatchPush } from "../app/api/push/dispatch/route.ts";
+import { generateKeyPairSync } from "node:crypto";
+import { emptyPushState, syncPushRegistration, unregisterPushOnSignOut } from "../lib/native-push.ts";
+import { classifyFcmError } from "../lib/push.ts";
+import { POST as processDeletion } from "../app/api/admin/account-deletions/route.ts";
+import { GET as listSuspensions, POST as changeSuspension } from "../app/api/admin/driver-suspensions/route.ts";
+import { POST as requestAccountDeletion } from "../app/api/account/delete-request/route.ts";
+import { rateLimit, resetRateLimitsForTests } from "../lib/rate-limit.ts";
 import { proxy as closedBetaProxy } from "../proxy.ts";
 import { GET as getConnectStatus } from "../app/api/stripe/connect/status/route.ts";
 import { launchCities, launchProvinces, provinceMapPoints } from "../lib/spanish-coverage.ts";
@@ -75,6 +85,36 @@ function authAndPassengerProfile(url) {
   return null;
 }
 
+let unratedTrip = false;
+
+test("A new booking is refused with 409 until the previous completed trip is rated", async () => {
+  configureEnv();
+  let inserted = false;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    const auth = authAndPassengerProfile(url);
+    if (auth) return auth;
+    if (url.includes("maps.googleapis.com/maps/api/geocode/json")) return json({ status: "OK", results: [{ address_components: [{ long_name: "Madrid", short_name: "M", types: ["administrative_area_level_2"] }, { long_name: "España", short_name: "ES", types: ["country"] }] }] });
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(true);
+    if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") inserted = true;
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await createTrip(request("https://taxiya.test/api/trips/book", {
+      action: "taxi_create", request_id: tripId, service_type: "taxi",
+      pickup_address: "Puerta del Sol, Madrid", destination_address: "Atocha, Madrid", pickup_province: "Madrid",
+      pickup_latitude: 40.4169, pickup_longitude: -3.7035,
+    }, { authorization: "Bearer passenger-token" }));
+    assert.equal(response.status, 409);
+    const refusal = await response.json();
+    assert.match(refusal.error, /rate your previous trip/i);
+    assert.equal(refusal.code, "RATING_REQUIRED");
+    assert.equal(inserted, false);
+  } finally {
+    restoreEnv();
+  }
+});
+
 test("TAXI booking creates a passenger-owned request with a stable request ID", async () => {
   configureEnv();
   let inserted;
@@ -83,6 +123,7 @@ test("TAXI booking creates a passenger-owned request with a stable request ID", 
     const auth = authAndPassengerProfile(url);
     if (auth) return auth;
     if (url.includes("maps.googleapis.com/maps/api/geocode/json")) return json({ status: "OK", results: [{ address_components: [{ long_name: "Madrid", short_name: "M", types: ["administrative_area_level_2"] }, { long_name: "España", short_name: "ES", types: ["country"] }] }] });
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(unratedTrip);
     if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") {
       inserted = JSON.parse(init.body);
       return json([{ id: inserted.id }], 201);
@@ -125,6 +166,7 @@ test("VTC quote is server-priced and can be converted into a trip", async () => 
         legs: [{ endLocation: { latLng: { latitude: 40.4, longitude: -3.7 } } }],
       }] });
     }
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(unratedTrip);
     if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") {
       inserted = JSON.parse(init.body);
       return json([{ id: inserted.id }], 201);
@@ -160,7 +202,7 @@ test("VTC quote is server-priced and can be converted into a trip", async () => 
   }
 });
 
-test("Stripe Checkout sends the 10% platform fee and 90% driver transfer", async () => {
+test("Stripe Checkout sends the 5% platform fee and 95% driver transfer", async () => {
   configureEnv();
   let checkoutForm;
   let paymentCreated = false;
@@ -171,7 +213,7 @@ test("Stripe Checkout sends the 10% platform fee and 90% driver transfer", async
       return json([{
         id: tripId, passenger_id: passengerId, assigned_driver_id: driverId,
         status: "completed", currency: "EUR", final_fare_cents: 12000,
-        platform_fee_cents: 1200, driver_payout_cents: 10800,
+        platform_fee_cents: 600, driver_payout_cents: 11400,
       }]);
     }
     if (url.includes("/rest/v1/profiles?select=id,role,stripe_account_id")) {
@@ -184,9 +226,9 @@ test("Stripe Checkout sends the 10% platform fee and 90% driver transfer", async
     if (url.endsWith("/rest/v1/trip_payments") && init.method === "POST") {
       paymentCreated = true;
       const paymentRecord = JSON.parse(init.body);
-      assert.equal(paymentRecord.commission_bps, 1000);
-      assert.equal(paymentRecord.platform_fee_cents, 1200);
-      assert.equal(paymentRecord.driver_payout_cents, 10800);
+      assert.equal(paymentRecord.commission_bps, 500);
+      assert.equal(paymentRecord.platform_fee_cents, 600);
+      assert.equal(paymentRecord.driver_payout_cents, 11400);
       return json([{ id: "payment_test_1" }], 201);
     }
     if (url.endsWith("/v1/checkout/sessions") && init.method === "POST") {
@@ -205,7 +247,7 @@ test("Stripe Checkout sends the 10% platform fee and 90% driver transfer", async
     assert.equal(response.status, 200);
     assert.equal((await response.json()).url, "https://checkout.stripe.test/session");
     assert.equal(paymentCreated, true);
-    assert.equal(checkoutForm.get("payment_intent_data[application_fee_amount]"), "1200");
+    assert.equal(checkoutForm.get("payment_intent_data[application_fee_amount]"), "600");
     assert.equal(checkoutForm.get("payment_intent_data[transfer_data][destination]"), "acct_test_driver");
     assert.equal(checkoutForm.get("line_items[0][price_data][unit_amount]"), "12000");
   } finally {
@@ -223,7 +265,7 @@ test("Stripe Checkout reuses an open session instead of creating a second charge
       return json([{
         id: tripId, passenger_id: passengerId, assigned_driver_id: driverId,
         status: "completed", currency: "EUR", final_fare_cents: 12000,
-        platform_fee_cents: 1200, driver_payout_cents: 10800,
+        platform_fee_cents: 600, driver_payout_cents: 11400,
       }]);
     }
     if (url.includes("/rest/v1/profiles?select=id,role,stripe_account_id")) {
@@ -413,6 +455,35 @@ test("Driver document upload rejects a spoofed PDF before storage", async () => 
   }
 });
 
+test("Driver document upload requires a current expiry date for ITV, DGT, insurance and licence", async () => {
+  configureEnv();
+  let touched = false;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: driverId });
+    touched = true;
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const send = async (type, expires) => {
+      const form = new FormData();
+      form.set("vehicle_id", vehicleId);
+      form.set("document_type", type);
+      if (expires) form.set("expires_on", expires);
+      form.set("file", new File([new TextEncoder().encode("%PDF-1.4 test")], "a.pdf", { type: "application/pdf" }));
+      return uploadDriverDocument(new Request("https://taxiya.test/api/driver/documents", {
+        method: "POST", headers: { authorization: "Bearer driver-token" }, body: form,
+      }));
+    };
+    assert.equal((await send("itv", "")).status, 400);
+    assert.equal((await send("dgt_driver_record", "")).status, 400);
+    assert.equal((await send("insurance", "2020-01-01")).status, 422);
+    assert.equal((await send("driving_license", "not-a-date")).status, 400);
+  } finally {
+    restoreEnv();
+  }
+});
+
 test("Driver document upload disables the vehicle before writing its review record", async () => {
   configureEnv();
   const calls = [];
@@ -441,6 +512,7 @@ test("Driver document upload disables the vehicle before writing its review reco
       assert.equal(record.owner_id, driverId);
       assert.equal(record.vehicle_id, vehicleId);
       assert.equal(record.document_type, "taxi_license");
+      assert.equal(record.validity_type, "indefinite");
       assert.equal(record.review_status, "pending");
       return json([{ id: "66666666-6666-4666-8666-666666666666", review_status: "pending" }], 201);
     }
@@ -450,6 +522,7 @@ test("Driver document upload disables the vehicle before writing its review reco
     const form = new FormData();
     form.set("vehicle_id", vehicleId);
     form.set("document_type", "taxi_license");
+    form.set("validity_type", "indefinite");
     form.set("file", new File(["%PDF-1.4 TAXIYA"], "permit.pdf", { type: "application/pdf" }));
     const response = await uploadDriverDocument(new Request("https://taxiya.test/api/driver/documents", {
       method: "POST", headers: { authorization: "Bearer driver-token" }, body: form,
@@ -469,8 +542,8 @@ test("Vehicle verification approval is blocked without province compliance confi
     if (url.endsWith("/auth/v1/user")) {
       return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
     }
-    if (url.includes("/rest/v1/vehicles?select=id,service_type,verification_status")) {
-      return json([{ id: vehicleId, service_type: "taxi", verification_status: "pending" }]);
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
+      return json([{ id: vehicleId, driver_id: "99999999-9999-4999-8999-999999999999", service_type: "taxi", verification_status: "pending", permit_reference: "T-123", service_province: "Madrid" }]);
     }
     if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") vehicleUpdated = true;
     throw new Error("Unexpected request: " + url);
@@ -538,6 +611,7 @@ test("Tampered or cross-passenger VTC quotes cannot create a trip", async () => 
     if (url.includes("/rest/v1/profiles?select=role,stripe_customer_id")) {
       return json([{ role: "passenger", stripe_customer_id: "cus_test_passenger", stripe_default_payment_method_id: "pm_test_card" }]);
     }
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(unratedTrip);
     if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") tripCreated = true;
     throw new Error("Quote verification must stop before trip creation: " + url);
   };
@@ -590,6 +664,7 @@ test("GPS province verification blocks a booking when the selected province is f
         { long_name: "España", short_name: "ES", types: ["country"] },
       ] }] });
     }
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(unratedTrip);
     if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") tripCreated = true;
     throw new Error("Province mismatch must stop trip creation: " + url);
   };
@@ -608,7 +683,7 @@ test("GPS province verification blocks a booking when the selected province is f
 
 
 test("TAXIYA commission and vehicle compliance policy are centralized", () => {
-  assert.equal(PLATFORM_COMMISSION_BPS, 1000);
+  assert.equal(PLATFORM_COMMISSION_BPS, 500);
   assert.deepEqual(PUBLIC_MAP_SERVICE_TYPES, ["taxi"]);
   assert.ok(DRIVER_REQUIRED_DOCUMENTS.taxi.includes("taxi_license"));
   assert.ok(!DRIVER_REQUIRED_DOCUMENTS.taxi.includes("vtc_authorization"));
@@ -829,13 +904,13 @@ test("Cancellation fee uses a new Stripe idempotency key only when the saved car
     throw new Error("Unexpected request: " + url);
   };
   try {
-    const first = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId }, {
+    const first = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId, confirm_fee: true }, {
       authorization: "Bearer passenger-token",
     }));
     assert.equal(first.status, 200);
     cancellationStatus = "failed";
     paymentMethod = "pm_test_new";
-    const retry = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId }, {
+    const retry = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId, confirm_fee: true }, {
       authorization: "Bearer passenger-token",
     }));
     assert.equal(retry.status, 200);
@@ -911,6 +986,233 @@ test("Vehicle map independently rejects stale GPS and vehicles outside the 15 km
   }
 });
 
+
+const approvalDriverId = "99999999-9999-4999-8999-999999999999";
+const permitDocumentId = "66666666-6666-4666-8666-666666666666";
+const permitAuthorizationId = "88888888-8888-4888-8888-888888888888";
+function permitForm(overrides = {}) {
+  return {
+    document_id: permitDocumentId, numero_autorizacion: "T-123", organismo_emisor: "Ayuntamiento de Madrid",
+    municipio: "Madrid", provincia: "Madrid", comunidad_autonoma: "Comunidad de Madrid",
+    fecha_expedicion: "2020-01-01", fecha_caducidad: "2099-12-31", validity_type: "fixed",
+    holder_name: "Test Driver", holder_relation: "driver", ...overrides,
+  };
+}
+function approvalMock({ itvExpires = "2099-01-01", withDgt = true, holderDocs = false, serviceType = "taxi", permitExpiry = "2099-12-31", validityType = "fixed", badPermitOwner = false, badPermitVehicle = false, failedPermitWrite = false, existing = null, missingHolderFile = false, failedVehicleWrite = false } = {}) {
+  const permitType = serviceType === "taxi" ? "taxi_license" : "vtc_authorization";
+  const types = ["driver_identity", "driving_license", permitType, "vehicle_registration", "insurance", "itv", ...(withDgt ? ["dgt_driver_record"] : []), ...(holderDocs ? ["holder_identity", "holder_authorization"] : [])];
+  const docs = types.map((type, i) => ({
+    id: type === permitType ? permitDocumentId : "11111111-1111-4111-8111-" + String(i).padStart(12, "0"),
+    document_type: type, owner_id: type === permitType && badPermitOwner ? passengerId : approvalDriverId,
+    vehicle_id: type === permitType && badPermitVehicle ? tripId : vehicleId,
+    storage_path: approvalDriverId + "/" + vehicleId + "/" + type + ".pdf",
+    expires_on: type === "itv" ? itvExpires : type === permitType ? permitExpiry : "2099-12-31",
+    validity_type: type === permitType ? validityType : "fixed",
+    issued_on: "2020-01-01",
+  }));
+  let vehicleUpdated = false, permitWritten = false, savedPermit = existing, savedVehicle = null;
+  const fetchMock = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
+      assert.doesNotMatch(url, /permit_holder_name|permit_issuing_authority|permit_valid_until/);
+      return json([{ id: vehicleId, driver_id: approvalDriverId, service_type: serviceType, verification_status: "pending", permit_reference: "T-123", service_province: "Madrid" }]);
+    }
+    if (url.includes("/rest/v1/documents?select=document_type")) return json(docs);
+    if (url.includes("/storage/v1/object/sign/")) {
+      if (missingHolderFile && url.includes("holder_identity")) return json({ error: "missing" }, 404);
+      return json({ signedURL: "/object/sign/x?token=t" });
+    }
+    if (url.includes("/rest/v1/vehicle_authorizations?select=")) {
+      assert.equal(init.headers.Authorization, "Bearer service_test");
+      return json(savedPermit ? [savedPermit] : []);
+    }
+    if (url.includes("/rest/v1/vehicle_authorizations") && ["POST", "PATCH"].includes(init.method)) {
+      assert.equal(init.headers.Authorization, "Bearer service_test");
+      permitWritten = true;
+      if (failedPermitWrite) return json({ error: "conflict" }, 409);
+      const record = JSON.parse(init.body);
+      assert.equal(record.owner_id, approvalDriverId);
+      assert.equal(record.vehicle_id, vehicleId);
+      assert.equal(record.service_type, serviceType);
+      assert.equal(record.document_id, permitDocumentId);
+      assert.equal(record.review_status, "approved");
+      savedPermit = { id: permitAuthorizationId, ...record };
+      return json([savedPermit]);
+    }
+    if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") {
+      assert.ok(savedPermit, "database approval requires a saved official authorization");
+      assert.match(url, /verification_status=eq.pending/);
+      if (failedVehicleWrite) return json({ error: "vehicle update failed" }, 409);
+      savedVehicle = JSON.parse(init.body);
+      assert.equal(savedVehicle.verification_checklist.official_authorization_verified, true);
+      assert.equal(savedVehicle.verification_checklist.official_authorization_id, savedPermit.id);
+      assert.equal(savedVehicle.is_online, false);
+      assert.equal(savedVehicle.is_available, false);
+      vehicleUpdated = true;
+      return json([{ id: vehicleId, verification_status: "approved" }]);
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  return { fetchMock, wasUpdated: () => vehicleUpdated, permitWritten: () => permitWritten, savedPermit: () => savedPermit, savedVehicle: () => savedVehicle };
+}
+async function approve(checklist = { local_compliance_verified: true }, authorization = permitForm()) {
+  return reviewDriverVerification(request("https://taxiya.test/api/admin/driver-verification", {
+    action: "review_vehicle", vehicle_id: vehicleId, decision: "approved", checklist, authorization,
+  }, { authorization: "Bearer admin-token" }));
+}
+
+test("Approval succeeds when every required document, including DGT and ITV, is current", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ itvExpires: "2099-01-01" });
+  globalThis.fetch = m.fetchMock;
+  try {
+    assert.equal((await approve()).status, 200);
+    assert.equal(m.wasUpdated(), true);
+  } finally { restoreEnv(); }
+});
+
+test("Approval is blocked when the ITV has expired", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ itvExpires: "2020-01-01" });
+  globalThis.fetch = m.fetchMock;
+  try {
+    const response = await approve();
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error, /expired.*itv/i);
+    assert.equal(m.wasUpdated(), false);
+  } finally { restoreEnv(); }
+});
+
+test("Approval is blocked without the DGT driver record", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ itvExpires: "2099-01-01", withDgt: false });
+  globalThis.fetch = m.fetchMock;
+  try {
+    const response = await approve();
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error, /dgt_driver_record/);
+    assert.equal(m.wasUpdated(), false);
+  } finally { restoreEnv(); }
+});
+
+test("A licence registered to another person requires the holder documents", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  let m = approvalMock({ itvExpires: "2099-01-01" });
+  globalThis.fetch = m.fetchMock;
+  try {
+    const blocked = await approve({ local_compliance_verified: true }, permitForm({ holder_relation: "other" }));
+    assert.equal(blocked.status, 409);
+    assert.match((await blocked.json()).error, /holder_identity/);
+    m = approvalMock({ itvExpires: "2099-01-01", holderDocs: true });
+    globalThis.fetch = m.fetchMock;
+    assert.equal((await approve({ local_compliance_verified: true }, permitForm({ holder_relation: "other" }))).status, 200);
+  } finally { restoreEnv(); }
+});
+
+test("VTC indefinite authorization is saved with a null expiry and the approved permit scan", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ serviceType: "vtc", permitExpiry: null, validityType: "indefinite" });
+  globalThis.fetch = m.fetchMock;
+  try {
+    assert.equal((await approve(undefined, permitForm({ validity_type: "indefinite", fecha_caducidad: "" }))).status, 200);
+    assert.equal(m.savedPermit().fecha_caducidad, null);
+    assert.equal(m.savedPermit().service_type, "vtc");
+    assert.equal(m.savedPermit().validity_type, "indefinite");
+  } finally { restoreEnv(); }
+});
+
+test("Approval rejects missing, expired, mismatched and malformed official permits without writing", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  try {
+    const cases = [
+      [{}, null],
+      [{ permitExpiry: "2020-12-31" }, permitForm({ fecha_caducidad: "2020-12-31" })],
+      [{}, permitForm({ document_id: tripId })],
+      [{}, permitForm({ numero_autorizacion: "OTHER" })],
+      [{}, permitForm({ provincia: "Alicante" })],
+      [{}, permitForm({ fecha_expedicion: "2020-02-31" })],
+      [{}, permitForm({ fecha_caducidad: "2098-01-01" })],
+      [{}, permitForm({ validity_type: "indefinite", fecha_caducidad: "" })],
+      [{}, permitForm({ holder_relation: "" })],
+      [{ badPermitOwner: true }, permitForm()],
+      [{ badPermitVehicle: true }, permitForm()],
+      [{ holderDocs: true, missingHolderFile: true }, permitForm({ holder_relation: "other" })],
+    ];
+    for (const [options, form] of cases) {
+      const m = approvalMock(options);
+      globalThis.fetch = m.fetchMock;
+      const response = await approve(undefined, form);
+      assert.equal(response.status, 409, JSON.stringify([options, form, await response.json()]));
+      assert.equal(m.permitWritten(), false);
+      assert.equal(m.wasUpdated(), false);
+    }
+  } finally { restoreEnv(); }
+});
+
+test("Vehicle stays pending if saving the official permit fails", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ failedPermitWrite: true });
+  globalThis.fetch = m.fetchMock;
+  try {
+    assert.equal((await approve()).status, 409);
+    assert.equal(m.wasUpdated(), false);
+  } finally { restoreEnv(); }
+});
+
+test("Retry never rewrites an already approved matching permit", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  let m = approvalMock({ failedVehicleWrite: true });
+  globalThis.fetch = m.fetchMock;
+  try {
+    assert.equal((await approve()).status, 502);
+    const saved = m.savedPermit();
+    assert.ok(saved);
+    assert.equal(m.wasUpdated(), false);
+    m = approvalMock({ existing: saved });
+    globalThis.fetch = m.fetchMock;
+    assert.equal((await approve()).status, 200);
+    assert.equal(m.permitWritten(), false);
+    assert.equal(m.wasUpdated(), true);
+    assert.equal(m.savedVehicle().verification_checklist.licence_holder_is_other, false);
+  } finally { restoreEnv(); }
+});
+
+test("Existing approved conflicting permit is not overwritten", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const m = approvalMock({ existing: { id: permitAuthorizationId, owner_id: approvalDriverId, vehicle_id: vehicleId, service_type: "taxi", review_status: "approved", document_id: tripId } });
+  globalThis.fetch = m.fetchMock;
+  try {
+    assert.equal((await approve()).status, 409);
+    assert.equal(m.permitWritten(), false);
+    assert.equal(m.wasUpdated(), false);
+  } finally { restoreEnv(); }
+});
+
+test("Admin queue reads canonical authorizations using the server credential and live columns", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
+    if (url.includes("/rest/v1/vehicles?select=")) {
+      assert.doesNotMatch(url, /permit_holder_name|permit_issuing_authority|permit_valid_until/);
+      return json([{ id: vehicleId, driver_id: approvalDriverId }]);
+    }
+    if (url.includes("/rest/v1/vehicle_authorizations?select=")) {
+      assert.equal(init.headers.Authorization, "Bearer service_test");
+      assert.match(url, /numero_autorizacion,organismo_emisor/);
+      return json([{ id: permitAuthorizationId, vehicle_id: vehicleId, validity_type: "indefinite" }]);
+    }
+    if (url.includes("/rest/v1/documents?select=")) return json([]);
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await getDriverVerification(new Request("https://taxiya.test/api/admin/driver-verification", { headers: { authorization: "Bearer admin-token" } }));
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).authorizations[0].id, permitAuthorizationId);
+  } finally { restoreEnv(); }
+});
+
 test("Vehicle approval remains blocked when any required Taxi document is missing", async () => {
   configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
   let vehicleUpdated = false;
@@ -919,8 +1221,8 @@ test("Vehicle approval remains blocked when any required Taxi document is missin
     if (url.endsWith("/auth/v1/user")) {
       return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
     }
-    if (url.includes("/rest/v1/vehicles?select=id,service_type,verification_status")) {
-      return json([{ id: vehicleId, service_type: "taxi", verification_status: "pending" }]);
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type")) {
+      return json([{ id: vehicleId, driver_id: "99999999-9999-4999-8999-999999999999", service_type: "taxi", verification_status: "pending", permit_reference: "T-123", service_province: "Madrid" }]);
     }
     if (url.includes("/rest/v1/documents?select=document_type")) return json([
       { document_type: "driver_identity" },
@@ -954,6 +1256,7 @@ test("Taxi booking fails closed when Google reverse-geocoding is not configured"
     if (url.includes("/rest/v1/profiles?select=role,stripe_customer_id")) {
       return json([{ role: "passenger", stripe_customer_id: "cus_test_passenger", stripe_default_payment_method_id: "pm_test_card" }]);
     }
+    if (url.includes("/rest/v1/rpc/has_unrated_trip")) return json(unratedTrip);
     if (url.includes("/rest/v1/trips?on_conflict=id") && init.method === "POST") tripCreated = true;
     throw new Error("GPS verification must fail closed without a Google key");
   };
@@ -1131,4 +1434,346 @@ test("Browse-only preview keeps pages visible and disables interactive APIs", ()
   } finally {
     restoreEnv();
   }
+});
+
+test("Rate limiter allows the limit, then answers 429 with Retry-After, and separates clients", () => {
+  resetRateLimitsForTests();
+  const req = (ip, token) => new Request("https://taxiya.test/x", { headers: { "x-forwarded-for": ip, authorization: "Bearer " + token } });
+  assert.equal(rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "demo", 2, 60_000), null);
+  assert.equal(rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "demo", 2, 60_000), null);
+  const blocked = rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "demo", 2, 60_000);
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("Retry-After")) >= 1);
+  assert.equal(rateLimit(req("2.2.2.2", "bbbbbbbbbbbbbbbbbbbbbbbbbbbb"), "demo", 2, 60_000), null);
+  assert.equal(rateLimit(req("1.1.1.1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaa"), "other", 2, 60_000), null);
+  resetRateLimitsForTests();
+});
+
+test("Driver earnings summary groups days, applies 5% numbers as given and totals payouts by status", () => {
+  const rows = [
+    { day: "2026-12-17", trips: 2, gross_cents: 10000, commission_cents: 500, net_cents: 9500 },
+    { day: "2026-12-14", trips: 1, gross_cents: 4000, commission_cents: 200, net_cents: 3800 },
+    { day: "2026-11-01", trips: 5, gross_cents: 50000, commission_cents: 2500, net_cents: 47500 },
+  ];
+  const summary = summarizeEarnings(rows, "2026-12-17");
+  assert.deepEqual(summary.today, { trips: 2, gross: 10000, commission: 500, net: 9500 });
+  assert.equal(summary.week.net, 13300);
+  assert.equal(summary.month.trips, 3);
+  const totals = payoutTotals([
+    { trip_id: "a", amount_cents: 9500, status: "awaiting_rating", created_at: "x" },
+    { trip_id: "b", amount_cents: 3800, status: "released", created_at: "x" },
+    { trip_id: "c", amount_cents: 100, status: "paid", created_at: "x" },
+  ]);
+  assert.deepEqual(totals, { awaitingRating: 9500, released: 3800, paid: 100 });
+  assert.match(formatEuro(9500, "es-ES"), /95,00/);
+});
+
+test("Admin suspends and lifts a driver with an audit trail; non-admins and bad input are refused", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  const adminId = "77777777-7777-4777-8777-777777777777";
+  const driver = "99999999-9999-4999-8999-999999999999";
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push((init.method || "GET") + " " + url);
+    if (url.endsWith("/auth/v1/user")) {
+      const token = (init.headers?.Authorization || "").replace("Bearer ", "");
+      return token === "admin-token"
+        ? json({ id: adminId, email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() })
+        : json({ id: driver, email: "driver@taxiya.test", email_confirmed_at: new Date().toISOString() });
+    }
+    if (url.includes("/rest/v1/profiles?select=id&id=eq.")) return json([{ id: driver }]);
+    if (url.includes("/rest/v1/driver_suspensions") && init.method === "POST") {
+      const row = JSON.parse(init.body);
+      assert.equal(row.created_by, adminId);
+      assert.equal(row.reason, "expired_documents");
+      return json([{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ...row }]);
+    }
+    if (url.includes("/rest/v1/driver_suspensions?id=eq.") && init.method === "PATCH") {
+      const row = JSON.parse(init.body);
+      assert.equal(row.lifted_by, adminId);
+      assert.ok(row.lift_note.length >= 3);
+      return json([{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }]);
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  const post = (token, body) => changeSuspension(request("https://taxiya.test/api/admin/driver-suspensions", body, { authorization: "Bearer " + token }));
+  try {
+    resetRateLimitsForTests();
+    assert.equal((await post("driver-token", { action: "suspend", driver_id: driver, reason: "complaints" })).status, 403);
+    assert.equal((await post("admin-token", { action: "suspend", driver_id: "not-a-uuid", reason: "complaints" })).status, 400);
+    assert.equal((await post("admin-token", { action: "suspend", driver_id: driver, reason: "because" })).status, 400);
+    assert.equal((await post("admin-token", { action: "suspend", driver_id: driver, reason: "expired_documents", ends_at: "2020-01-01" })).status, 400);
+    assert.equal((await post("admin-token", { action: "suspend", driver_id: driver, reason: "expired_documents", note: "ITV expired" })).status, 200);
+    assert.equal((await post("admin-token", { action: "lift", suspension_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", lift_note: "" })).status, 400);
+    assert.equal((await post("admin-token", { action: "lift", suspension_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", lift_note: "New ITV approved" })).status, 200);
+    const unauthenticated = await listSuspensions(new Request("https://taxiya.test/api/admin/driver-suspensions"));
+    assert.equal(unauthenticated.status, 401);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Account deletion request: needs login and confirmation, is blocked by an active ride, and is idempotent", async () => {
+  configureEnv();
+  resetRateLimitsForTests();
+  const me = "44444444-4444-4444-8444-444444444444";
+  let activeRide = false;
+  let duplicate = false;
+  let stored = null;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: me, email: "me@taxiya.test" });
+    if (url.includes("/rest/v1/trips?select=id&or=")) return json(activeRide ? [{ id: "t1" }] : []);
+    if (url.includes("/rest/v1/account_deletion_requests") && init.method === "POST") {
+      if (duplicate) return new Response("{}", { status: 409 });
+      stored = JSON.parse(init.body);
+      return json([{ id: "r1" }]);
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  const post = (body, token = "me-token") => requestAccountDeletion(request("https://taxiya.test/api/account/delete-request", body, token ? { authorization: "Bearer " + token } : {}));
+  try {
+    assert.equal((await post({ confirm: true }, "")).status, 401);
+    assert.equal((await post({})).status, 400);
+    activeRide = true;
+    const blocked = await post({ confirm: true });
+    assert.equal(blocked.status, 409);
+    assert.equal((await blocked.json()).code, "ACTIVE_TRIP");
+    assert.equal(stored, null);
+    activeRide = false;
+    const ok = await post({ confirm: true });
+    assert.equal(ok.status, 200);
+    assert.equal(stored.user_id, me);
+    duplicate = true;
+    const again = await post({ confirm: true });
+    assert.equal(again.status, 200);
+    assert.equal((await again.json()).already_requested, true);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Admin completes an account deletion: database anonymised, files, Stripe customer and login handled; active trip and non-admins refused", async () => {
+  configureEnv({ TAXIYA_ADMIN_EMAILS: "admin@taxiya.test" });
+  resetRateLimitsForTests();
+  const adminId = "77777777-7777-4777-8777-777777777777";
+  const target = "55555555-5555-4555-8555-555555555555";
+  const reqId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  let activeTrip = false;
+  let stripeFails = false;
+  let status = "pending";
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push((init.method || "GET") + " " + url);
+    if (url.endsWith("/auth/v1/user")) {
+      const token = (init.headers?.Authorization || "").replace("Bearer ", "");
+      return token === "admin-token"
+        ? json({ id: adminId, email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() })
+        : json({ id: target, email: "user@taxiya.test", email_confirmed_at: new Date().toISOString() });
+    }
+    if (url.includes("/rest/v1/account_deletion_requests?select=id,user_id,status")) return json([{ id: reqId, user_id: target, status }]);
+    if (url.endsWith("/rest/v1/rpc/account_deletion_plan")) {
+      return json({ is_admin: false, active_trip: activeTrip, storage_paths: ["u/doc1.pdf"], stripe_customer_id: "cus_1", stripe_account_id: null });
+    }
+    if (url.endsWith("/rest/v1/rpc/complete_account_deletion")) {
+      assert.equal(JSON.parse(init.body).p_admin_id, adminId);
+      status = "completed";
+      return new Response("", { status: 200 });
+    }
+    if (url.includes("/storage/v1/object/taxiya-driver-documents") && init.method === "DELETE") return json([]);
+    if (url.startsWith("https://api.stripe.com/v1/customers/cus_1") && init.method === "DELETE") return stripeFails ? new Response("{}", { status: 500 }) : json({ deleted: true });
+    if (url.includes("/auth/v1/admin/users/" + target) && init.method === "PUT") {
+      const body = JSON.parse(init.body);
+      assert.match(body.email, /@deleted\.invalid$/);
+      assert.ok(body.ban_duration);
+      return json({});
+    }
+    throw new Error("Unexpected request: " + url);
+  };
+  const post = (token, body) => processDeletion(request("https://taxiya.test/api/admin/account-deletions", body, { authorization: "Bearer " + token }));
+  try {
+    assert.equal((await post("user-token", { action: "complete", request_id: reqId })).status, 403);
+    assert.equal((await post("admin-token", { action: "complete", request_id: "bad" })).status, 400);
+    activeTrip = true;
+    const blocked = await post("admin-token", { action: "complete", request_id: reqId });
+    assert.equal(blocked.status, 409);
+    assert.equal((await blocked.json()).code, "ACTIVE_TRIP");
+    assert.equal(calls.some((c) => c.includes("complete_account_deletion")), false);
+    activeTrip = false;
+    stripeFails = true;
+    const done = await post("admin-token", { action: "complete", request_id: reqId });
+    assert.equal(done.status, 200);
+    const result = await done.json();
+    assert.deepEqual(result.warnings, ["STRIPE_CUSTOMER_NOT_REMOVED"]);
+    assert.equal((await post("admin-token", { action: "complete", request_id: reqId })).status, 409);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Push token registration: login required, deleting accounts refused, language saved, unregister only own token", async () => {
+  configureEnv();
+  resetRateLimitsForTests();
+  const me = "66666666-6666-4666-8666-666666666666";
+  const longToken = "t".repeat(40);
+  let deleting = false;
+  const deletes = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return (init.headers?.Authorization || "") === "Bearer good" ? json({ id: me }) : new Response("{}", { status: 401 });
+    if (url.includes("/rest/v1/account_deletion_requests?select=id&user_id=eq." + me)) return json(deleting ? [{ id: "r" }] : []);
+    if (url.includes("/rest/v1/device_push_tokens?on_conflict=token")) {
+      const row = JSON.parse(init.body);
+      assert.equal(row.user_id, me);
+      assert.equal(row.language, "ru");
+      return new Response("", { status: 201 });
+    }
+    if (url.includes("/rest/v1/device_push_tokens?token=eq.") && init.method === "DELETE") { deletes.push(url); return new Response("", { status: 200 }); }
+    throw new Error("Unexpected request: " + url);
+  };
+  const reg = (token, body) => registerPush(request("https://taxiya.test/api/push/register", body, token ? { authorization: "Bearer " + token } : {}));
+  try {
+    assert.equal((await reg(null, { token: longToken, platform: "android" })).status, 401);
+    assert.equal((await reg("bad", { token: longToken, platform: "android" })).status, 401);
+    assert.equal((await reg("good", { token: "short", platform: "android" })).status, 400);
+    assert.equal((await reg("good", { token: longToken, platform: "windows" })).status, 400);
+    assert.equal((await reg("good", { token: longToken, platform: "android", language: "ru" })).status, 200);
+    deleting = true;
+    assert.equal((await reg("good", { token: longToken, platform: "android", language: "ru" })).status, 409);
+    assert.equal((await reg("good", { token: longToken, action: "unregister" })).status, 200);
+    assert.ok(deletes[0].includes("user_id=eq." + me), "unregister only removes the caller's own token");
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Push dispatcher: secret required, claims once, per-device results, retry on lookup failure, correct Firebase error handling", async () => {
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+  configureEnv({ CRON_SECRET: "cron-secret-test", FCM_SERVICE_ACCOUNT_JSON: JSON.stringify({ client_email: "fcm@proj.iam.gserviceaccount.com", private_key: privateKey, project_id: "taxiya-proj" }) });
+  const future = new Date(Date.now() + 120_000).toISOString();
+  const claims = [
+    { id: "o1", user_id: "u-ok", trip_id: "t1", kind: "new_offer", attempts: 1, claim_id: "c1", expires_at: future, delivered_tokens: [] },
+    { id: "o2", user_id: "u-lookup-fails", trip_id: "t2", kind: "driver_arriving", attempts: 1, claim_id: "c2", expires_at: future, delivered_tokens: [] },
+    { id: "o3", user_id: "u-two", trip_id: "t3", kind: "trip_completed", attempts: 1, claim_id: "c3", expires_at: future, delivered_tokens: ["tokA"] },
+    { id: "o4", user_id: "u-none", trip_id: "t4", kind: "trip_cancelled", attempts: 1, claim_id: "c4", expires_at: future, delivered_tokens: [] },
+    { id: "o5", user_id: "u-bad", trip_id: "t5", kind: "driver_assigned", attempts: 1, claim_id: "c5", expires_at: future, delivered_tokens: [] },
+  ];
+  const acks = {};
+  const sentTo = [];
+  const tokenDeletes = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/claim_push_messages")) return json(claims);
+    if (url.endsWith("/rest/v1/rpc/ack_push_message")) { const b = JSON.parse(init.body); acks[b.p_id] = [b.p_outcome, b.p_delivered]; return json(true); }
+    if (url.includes("device_push_tokens?select=token,language&user_id=eq.u-ok")) return json([{ token: "tokOK", language: "ru" }]);
+    if (url.includes("user_id=eq.u-lookup-fails")) return new Response("{}", { status: 500 });
+    if (url.includes("user_id=eq.u-two")) return json([{ token: "tokA", language: "es" }, { token: "tokB", language: "fr" }]);
+    if (url.includes("user_id=eq.u-none")) return json([]);
+    if (url.includes("user_id=eq.u-bad")) return json([{ token: "tokDead", language: "en" }, { token: "tokBadPayload", language: "en" }]);
+    if (url === "https://oauth2.googleapis.com/token") return json({ access_token: "fcm-access" });
+    if (url === "https://fcm.googleapis.com/v1/projects/taxiya-proj/messages:send") {
+      const message = JSON.parse(init.body).message;
+      sentTo.push([message.token, message.notification.title]);
+      if (message.token === "tokB") return new Response(JSON.stringify({ error: { status: "UNAVAILABLE" } }), { status: 503 });
+      if (message.token === "tokDead") return new Response(JSON.stringify({ error: { status: "NOT_FOUND", details: [{ errorCode: "UNREGISTERED" }] } }), { status: 404 });
+      if (message.token === "tokBadPayload") return new Response(JSON.stringify({ error: { status: "INVALID_ARGUMENT" } }), { status: 400 });
+      return json({ name: "ok" });
+    }
+    if (url.includes("device_push_tokens?token=eq.") && init.method === "DELETE") { tokenDeletes.push(decodeURIComponent(url.split("eq.")[1])); return new Response("", { status: 200 }); }
+    throw new Error("Unexpected request: " + url);
+  };
+  const call = (secret) => dispatchPush(new Request("https://taxiya.test/api/push/dispatch", { method: "POST", headers: secret ? { authorization: "Bearer " + secret } : {} }));
+  try {
+    assert.equal((await call(null)).status, 401);
+    assert.equal((await call("wrong")).status, 401);
+    const response = await call("cron-secret-test");
+    assert.equal(response.status, 200);
+    assert.deepEqual(acks.o1, ["sent", ["tokOK"]]);
+    assert.ok(sentTo.some(([token, title]) => token === "tokOK" && title === "Новый заказ"), "offer text in the device language");
+    assert.equal(acks.o2[0], "retry", "failed token lookup must retry, never skip");
+    assert.deepEqual(acks.o3, ["retry", ["tokA"]], "already delivered device is remembered, other device retried");
+    assert.equal(sentTo.filter(([token]) => token === "tokA").length, 0, "no second notification to a device that already got it");
+    assert.deepEqual(acks.o4, ["skipped", []]);
+    assert.deepEqual(tokenDeletes, ["tokDead"], "only UNREGISTERED deletes a token; INVALID_ARGUMENT keeps it");
+    assert.equal(acks.o5[0], "skipped");
+    assert.equal(classifyFcmError(400, JSON.stringify({ error: { status: "INVALID_ARGUMENT" } })), "rejected");
+    assert.equal(classifyFcmError(429, "{}"), "transient");
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Native push lifecycle: A signs in, signs out, B signs in on the same phone", async () => {
+  const calls = [];
+  const state = emptyPushState();
+  let tokenCounter = 0;
+  const plugin = {
+    checkPermissions: async () => ({ receive: "granted" }),
+    requestPermissions: async () => ({ receive: "granted" }),
+    getToken: async () => ({ token: "device-token-" + "x".repeat(20) + tokenCounter }),
+    deleteToken: async () => { calls.push("deleteToken"); tokenCounter += 1; },
+    addListener: async () => ({ remove: async () => undefined }),
+  };
+  const fetchFn = async (url, init) => { calls.push("register:" + JSON.parse(init.body).action + ":" + init.headers.Authorization); return new Response("{}", { status: 200 }); };
+  const A = { access_token: "tokenA", user_id: "A" };
+  const B = { access_token: "tokenB", user_id: "B" };
+  await syncPushRegistration({ plugin, platform: "android", session: null, language: "es", state, fetchFn });
+  assert.deepEqual(calls, [], "nothing happens while signed out");
+  await syncPushRegistration({ plugin, platform: "android", session: A, language: "es", state, fetchFn });
+  await syncPushRegistration({ plugin, platform: "android", session: A, language: "es", state, fetchFn });
+  assert.equal(calls.filter((c) => c.startsWith("register")).length, 1, "same user, token and language registers once");
+  await syncPushRegistration({ plugin, platform: "android", session: A, language: "fr", state, fetchFn });
+  assert.equal(calls.filter((c) => c.startsWith("register")).length, 2, "language change registers again");
+  await unregisterPushOnSignOut(plugin, A.access_token, state, fetchFn);
+  assert.ok(calls.includes("register:unregister:Bearer tokenA"));
+  assert.equal(calls.at(-1), "deleteToken");
+  assert.deepEqual(state, emptyPushState());
+  await syncPushRegistration({ plugin, platform: "android", session: B, language: "es", state, fetchFn });
+  assert.equal(calls.at(-1), "register:undefined:Bearer tokenB");
+  assert.equal(state.userId, "B");
+  // session disappears (expired) without a clean sign-out: the token is dropped
+  await syncPushRegistration({ plugin, platform: "android", session: null, language: "es", state, fetchFn });
+  assert.equal(calls.at(-1), "deleteToken");
+  assert.equal(state.userId, null);
+  // user switch without sign-out drops the old token before registering the new one
+  await syncPushRegistration({ plugin, platform: "android", session: A, language: "es", state, fetchFn });
+  const before = calls.length;
+  await syncPushRegistration({ plugin, platform: "android", session: B, language: "es", state, fetchFn });
+  assert.equal(calls[before], "deleteToken");
+  assert.equal(state.userId, "B");
+});
+
+test("Driver document status text: reminders, expiry with 7-day period, suspension, 4 languages", async () => {
+  const { describeDocumentAlerts, hasActiveDocumentSuspension, SUSPENDED_TEXT } = await import("../lib/document-status.ts");
+  const today = "2026-12-18";
+  const alerts = [
+    { alert_type: "expires_30", expires_on: "2027-01-17", documents: { id: "d1", document_type: "itv" } },
+    { alert_type: "expires_1", expires_on: "2026-12-19", documents: { id: "d2", document_type: "insurance" } },
+    { alert_type: "expired", expires_on: "2026-12-15", documents: { id: "d3", document_type: "driving_license" } },
+    { alert_type: "expired", expires_on: "2026-12-05", documents: { id: "d4", document_type: "dgt_driver_record" } },
+    { alert_type: "expired", expires_on: "2026-12-01", documents: { id: "d5", document_type: "unknown_type" } },
+  ];
+  for (const language of ["es", "en", "ru", "fr"]) {
+    const lines = describeDocumentAlerts(alerts, today, language);
+    assert.equal(lines.length, 4, "unknown document types are ignored: " + language);
+    assert.match(lines[0], /DGT|dgt/i, "expired beyond 7 days is the most urgent");
+    assert.ok(lines.every((line) => line.trim().length > 10));
+    assert.ok(SUSPENDED_TEXT[language].length > 20);
+  }
+  const es = describeDocumentAlerts(alerts, today, "es");
+  assert.match(es[1], /Te quedan 5 días/, "expired on the 15th, today the 18th: day 3 of 7, 5 days left including today");
+  assert.ok(es.some((line) => line.includes("caduca mañana")));
+  assert.ok(es.some((line) => line.includes("caduca en 30 días")));
+  // Boundaries around the 7-day period (expires_on is the last valid day).
+  const boundary = (expiresOn) => describeDocumentAlerts([{ alert_type: expiresOn < today ? "expired" : "expires_1", expires_on: expiresOn, documents: { id: "b", document_type: "itv" } }], today, "es")[0];
+  assert.match(boundary("2026-12-18"), /caduca hoy/);
+  assert.match(boundary("2026-12-17"), /Te quedan 7 días/, "first day after expiry: 7 days");
+  assert.match(boundary("2026-12-11"), /Te quedan 1 día /, "7th day after expiry: last day");
+  assert.match(boundary("2026-12-10"), /plazo de 7 días ha terminado/, "8th day after expiry: period over, account paused");
+  const now = Date.parse("2026-12-18T12:00:00Z");
+  assert.equal(hasActiveDocumentSuspension([{ reason: "expired_documents", lifted_at: null, ends_at: null }], now), true);
+  assert.equal(hasActiveDocumentSuspension([{ reason: "expired_documents", lifted_at: "2026-12-17T00:00:00Z", ends_at: null }], now), false);
+  assert.equal(hasActiveDocumentSuspension([{ reason: "complaints", lifted_at: null, ends_at: null }], now), false, "other reasons show no document banner");
 });

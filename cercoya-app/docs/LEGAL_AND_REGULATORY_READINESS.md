@@ -1,12 +1,12 @@
 # TAXIYA — Legal and regulatory launch gate
 
-**Status: working checklist, not legal approval. Do not treat this file as a published legal notice or a lawyer's opinion.**
+**STATUS: LEGAL REVIEW REQUIRED — working checklist, not legal approval. Do not treat this file as a published legal notice or a lawyer's opinion.**
 
 ## 1. Launch scope and transport categories
 
-Initial technical coverage: Madrid; Barcelona, Girona, Lleida, Tarragona; Alicante, Castellón, Valencia; Almería, Cádiz, Córdoba, Granada, Huelva, Jaén, Málaga and Sevilla.
+Technical target: all 50 Spanish provinces plus Ceuta and Melilla (52 territories), as listed in `lib/spanish-coverage.ts`. See the separate territory-by-territory legal review matrix below.
 
-Taxi and VTC are separate regulated service types. A platform-wide 16-province list is not, by itself, proof that a particular driver, vehicle, licence or journey is authorised in every municipality.
+Taxi and VTC are separate regulated service types. A platform-wide 52-territory list is not, by itself, proof that a particular driver, vehicle, licence or journey is authorised in every municipality.
 
 Before activation, the reviewer must verify the vehicle's actual operating area and the current requirements applicable to that municipality/autonomous community. The application stores a manual local-compliance review and requires approved documents before dispatch.
 
@@ -62,12 +62,14 @@ A Spanish transport lawyer must review:
 - Who is the contracting transport provider and who issues invoices/receipts.
 - Fare display, fare source, taximeter use and regulated taxi tariffs.
 - VTC pre-contract, journey records, vehicle/driver disclosure and local operating restrictions.
-- Platform fee: 10% of the completed journey, driver payout: 90%, including treatment of VAT/taxes and refunds.
+- Platform fee: 5% of the completed journey, driver payout: 95%, including treatment of VAT/taxes and refunds.
 - Cancellation fee, refund policy, disputes, chargebacks and consumer rights.
 - Driver onboarding, self-employed/employment status and social-security requirements.
 - Insurance, liability, complaints, accessibility and safety obligations.
 
-The 10% split is a platform calculation, not a determination of tax treatment or the legal identity of the transport supplier.\n\nThe current cancellation code requests a EUR 5 fee when a passenger cancels after a driver has accepted or is on the way. This fee must be expressly approved by the business owner and Spanish counsel, disclosed before booking and configured in the terms. The production health gate remains blocked until `TAXIYA_CANCELLATION_FEE_APPROVED=true`.
+The 5% split is a platform calculation, not a determination of tax treatment or the legal identity of the transport supplier.
+
+The current cancellation code requests a EUR 5 fee when a passenger cancels after a driver has accepted or is on the way. This fee must be expressly approved by the business owner and Spanish counsel, disclosed before booking and configured in the terms. The production health gate remains blocked until `TAXIYA_CANCELLATION_FEE_APPROVED=true`.
 
 ## 6. Authoritative review sources
 
@@ -85,3 +87,72 @@ Useful official references:
 ## 7. Release gate
 
 **Do not enable public paid rides** until the legal identity and public notices are complete, the local regulatory matrix is approved, driver/vehicle checks are operational, processor agreements and data regions are verified, and the production payment/GPS tests have passed.
+
+
+## 8. Required legal review of language versions and 52 territories
+
+**No legal conclusion is asserted below.** Every row remains LEGAL REVIEW REQUIRED until the owner records written Spanish legal counsel approval for the particular territory and service type. Province coverage is not permission to operate in every municipality. Counsel must identify exact regional and municipal requirements, dates, source references, permitted operating areas, tariff/meter rules, VTC pre-contract and geolocation requirements and any local restrictions. A separate municipal review may be needed within a province.
+
+| Legal document / rule | Review status |
+|---|---|
+| Terms of use (es/en/fr/ru) | LEGAL REVIEW REQUIRED |
+| Privacy notice (es/en/fr/ru) | LEGAL REVIEW REQUIRED |
+| Cancellation charge EUR 5 and refund/consumer disclosures | LEGAL REVIEW REQUIRED — owner and lawyer approval before use |
+| Commission 5%, invoice, tax and settlement model | LEGAL REVIEW REQUIRED |
+
+Translations are working drafts of the Spanish text, not legal approval. Do not set `TAXIYA_LEGAL_REVIEW_APPROVED=true` unless counsel has reviewed the terms and privacy notice in **all four languages** and approved the contract and operator data. Do not set the cancellation-fee approval flag without the required separate approval.
+
+| Province or autonomous city | Taxi | VTC |
+|---|---|---|
+| A Coruña | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Álava | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Albacete | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Alicante | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Almería | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Asturias | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Ávila | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Badajoz | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Barcelona | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Bizkaia | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Burgos | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Cáceres | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Cádiz | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Cantabria | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Castellón | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Ciudad Real | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Córdoba | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Cuenca | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Girona | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Granada | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Guadalajara | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Gipuzkoa | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Huelva | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Huesca | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Illes Balears | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Jaén | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| La Rioja | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Las Palmas | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| León | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Lleida | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Lugo | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Madrid | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Málaga | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Murcia | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Navarra | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Ourense | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Palencia | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Pontevedra | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Salamanca | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Santa Cruz de Tenerife | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Segovia | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Sevilla | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Soria | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Tarragona | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Teruel | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Toledo | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Valencia | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Valladolid | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Zamora | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Zaragoza | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Ceuta | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |
+| Melilla | LEGAL REVIEW REQUIRED | LEGAL REVIEW REQUIRED |

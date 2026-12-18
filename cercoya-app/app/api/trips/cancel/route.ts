@@ -1,9 +1,12 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
 
 const stripeApi = "https://api.stripe.com/v1";
 const fail = (message: string, status: number) => NextResponse.json({ error: message }, { status });
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "trips-cancel", 20, 60000);
+  if (limited) return limited;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
