@@ -1744,3 +1744,36 @@ test("Native push lifecycle: A signs in, signs out, B signs in on the same phone
   assert.equal(calls[before], "deleteToken");
   assert.equal(state.userId, "B");
 });
+
+test("Driver document status text: reminders, expiry with 7-day period, suspension, 4 languages", async () => {
+  const { describeDocumentAlerts, hasActiveDocumentSuspension, SUSPENDED_TEXT } = await import("../lib/document-status.ts");
+  const today = "2026-12-18";
+  const alerts = [
+    { alert_type: "expires_30", expires_on: "2027-01-17", documents: { id: "d1", document_type: "itv" } },
+    { alert_type: "expires_1", expires_on: "2026-12-19", documents: { id: "d2", document_type: "insurance" } },
+    { alert_type: "expired", expires_on: "2026-12-15", documents: { id: "d3", document_type: "driving_license" } },
+    { alert_type: "expired", expires_on: "2026-12-05", documents: { id: "d4", document_type: "dgt_driver_record" } },
+    { alert_type: "expired", expires_on: "2026-12-01", documents: { id: "d5", document_type: "unknown_type" } },
+  ];
+  for (const language of ["es", "en", "ru", "fr"]) {
+    const lines = describeDocumentAlerts(alerts, today, language);
+    assert.equal(lines.length, 4, "unknown document types are ignored: " + language);
+    assert.match(lines[0], /DGT|dgt/i, "expired beyond 7 days is the most urgent");
+    assert.ok(lines.every((line) => line.trim().length > 10));
+    assert.ok(SUSPENDED_TEXT[language].length > 20);
+  }
+  const es = describeDocumentAlerts(alerts, today, "es");
+  assert.match(es[1], /Te quedan 5 días/, "expired on the 15th, today the 18th: day 3 of 7, 5 days left including today");
+  assert.ok(es.some((line) => line.includes("caduca mañana")));
+  assert.ok(es.some((line) => line.includes("caduca en 30 días")));
+  // Boundaries around the 7-day period (expires_on is the last valid day).
+  const boundary = (expiresOn) => describeDocumentAlerts([{ alert_type: expiresOn < today ? "expired" : "expires_1", expires_on: expiresOn, documents: { id: "b", document_type: "itv" } }], today, "es")[0];
+  assert.match(boundary("2026-12-18"), /caduca hoy/);
+  assert.match(boundary("2026-12-17"), /Te quedan 7 días/, "first day after expiry: 7 days");
+  assert.match(boundary("2026-12-11"), /Te quedan 1 día /, "7th day after expiry: last day");
+  assert.match(boundary("2026-12-10"), /plazo de 7 días ha terminado/, "8th day after expiry: period over, account paused");
+  const now = Date.parse("2026-12-18T12:00:00Z");
+  assert.equal(hasActiveDocumentSuspension([{ reason: "expired_documents", lifted_at: null, ends_at: null }], now), true);
+  assert.equal(hasActiveDocumentSuspension([{ reason: "expired_documents", lifted_at: "2026-12-17T00:00:00Z", ends_at: null }], now), false);
+  assert.equal(hasActiveDocumentSuspension([{ reason: "complaints", lifted_at: null, ends_at: null }], now), false, "other reasons show no document banner");
+});
