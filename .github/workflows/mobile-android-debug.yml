@@ -2,7 +2,14 @@ name: Android test build (APK)
 
 # Manual only. Builds an Android test file you can install on a phone. Needs no secrets.
 on:
+  push:
+    branches: [claude/demo-apk]
   workflow_dispatch:
+    inputs:
+      demo:
+        description: "Offline demo (guided simulation bundled in the app, no website)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,6 +30,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Bundle the offline demo
+        if: ${{ inputs.demo || github.event_name == 'push' }}
+        working-directory: .
+        run: |
+          cp -r cercoya-app/public/demo/. mobile/www/
+          echo "TAXIYA_DEMO=1" >> "$GITHUB_ENV"
       - run: npm install
       - run: npx cap add android
       - name: App icons and splash screen
@@ -33,6 +46,6 @@ jobs:
         run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: taxiya-debug-apk
+          name: ${{ (inputs.demo || github.event_name == 'push') && 'taxiya-demo-apk' || 'taxiya-debug-apk' }}
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
