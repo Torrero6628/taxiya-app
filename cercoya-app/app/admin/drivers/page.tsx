@@ -29,6 +29,7 @@ export default function AdminDriversPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [minDate, setMinDate] = useState("");
   const [liftNotes, setLiftNotes] = useState<Record<string, string>>({});
 
   const load = useCallback(async (accessToken: string) => {
@@ -42,6 +43,7 @@ export default function AdminDriversPage() {
     let active = true;
     void getTaxiyaSession().then(async (session) => {
       if (!active) return;
+      setMinDate(new Date().toISOString().slice(0, 10));
       if (!session) { setError("Inicia sesión como administrador."); setLoading(false); return; }
       setToken(session.access_token);
       try { await load(session.access_token); } catch (e) { if (active) setError(e instanceof Error ? e.message : "Error."); }
@@ -97,7 +99,7 @@ export default function AdminDriversPage() {
           <label className="text-sm font-bold">Motivo
             <select name="reason" required className={field + " mt-1"}>{Object.entries(reasons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
           </label>
-          <label className="text-sm font-bold">Hasta (opcional)<input name="ends_at" type="date" min={new Date().toISOString().slice(0, 10)} className={field + " mt-1"} /></label>
+          <label className="text-sm font-bold">Hasta (opcional)<input name="ends_at" type="date" min={minDate || undefined} className={field + " mt-1"} /></label>
           <label className="text-sm font-bold">Nota interna (opcional)<textarea name="note" maxLength={1000} rows={2} className={field + " mt-1"} /></label>
           <button disabled={busy || !token} className="rounded-full bg-[#AA151B] px-5 py-3 text-sm font-bold text-white disabled:opacity-60">Desactivar conductor</button>
         </form>
