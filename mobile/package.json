@@ -20,6 +20,7 @@
     "firebase": "^11.10.0"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^7.0.0",
     "typescript": "^5"
   }
