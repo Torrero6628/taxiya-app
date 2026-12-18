@@ -11,7 +11,8 @@ export async function POST(request: Request) {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const stripeKey = process.env.STRIPE_SECRET_KEY;
-  if (!supabaseUrl || !anonKey || !serviceKey || !stripeKey) return fail("Cancellation payments are not configured.", 503);
+  // Stripe is needed only when a cancellation fee has to be charged; a free cancellation never needs it.
+  if (!supabaseUrl || !anonKey || !serviceKey) return fail("Cancellation service is not configured.", 503);
   const authorization = request.headers.get("authorization") || "";
   const token = authorization.replace(/^Bearer\s+/i, "");
   if (!token || token === authorization) return fail("Authentication required.", 401);
@@ -42,6 +43,14 @@ export async function POST(request: Request) {
     const result = await cancelled.json() as { cancelled?: boolean; fee_required?: boolean; fee_status?: string };
     if (!result.cancelled) return fail("Trip could not be cancelled.", 409);
     if (!result.fee_required || result.fee_status === "paid") return NextResponse.json({ cancelled: true, fee_charged: result.fee_status === "paid", fee_cents: result.fee_required ? 500 : 0 });
+
+    if (!stripeKey) {
+      await fetch(supabaseUrl + "/rest/v1/trips?id=eq." + encodeURIComponent(body.trip_id) + "&cancellation_fee_status=eq.pending", {
+        method: "PATCH", headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ cancellation_fee_status: "failed" }), cache: "no-store",
+      });
+      return fail("Trip cancelled. Card payments are not active yet, so no cancellation fee was charged.", 402);
+    }
 
     const profilesResponse = await fetch(supabaseUrl + "/rest/v1/profiles?select=stripe_customer_id,stripe_default_payment_method_id&id=eq." + encodeURIComponent(user.id), {
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }, cache: "no-store",
