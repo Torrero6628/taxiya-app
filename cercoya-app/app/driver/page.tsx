@@ -5,6 +5,7 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import DocumentStatusBanner from "./DocumentStatusBanner";
 
 type Vehicle = {
   id: string;
@@ -337,7 +338,7 @@ export default function DriverPage() {
         </header>
         <section className="rounded-[2rem] border border-[#E5E5E5] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(135,15,22,0.16)] sm:p-9">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div><h1 className="text-3xl font-black tracking-tight">{t.title}</h1><p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p></div>
+            <div><h1 className="text-3xl font-black tracking-tight">{t.title}</h1><p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p><div className="mt-4"><DocumentStatusBanner /></div></div>
             <button type="button" onClick={() => void loadData()} disabled={loading} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-50">{t.refresh}</button>
           </div>
           <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">

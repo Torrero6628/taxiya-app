@@ -1356,3 +1356,30 @@ test("Admin suspends and lifts a driver with an audit trail; non-admins and bad 
     restoreEnv();
   }
 });
+
+test("Driver document status text: reminders, expiry with 7-day period, suspension, 4 languages", async () => {
+  const { describeDocumentAlerts, hasActiveDocumentSuspension, SUSPENDED_TEXT } = await import("../lib/document-status.ts");
+  const today = "2026-12-18";
+  const alerts = [
+    { alert_type: "expires_30", expires_on: "2027-01-17", documents: { id: "d1", document_type: "itv" } },
+    { alert_type: "expires_1", expires_on: "2026-12-19", documents: { id: "d2", document_type: "insurance" } },
+    { alert_type: "expired", expires_on: "2026-12-15", documents: { id: "d3", document_type: "driving_license" } },
+    { alert_type: "expired", expires_on: "2026-12-05", documents: { id: "d4", document_type: "dgt_driver_record" } },
+    { alert_type: "expired", expires_on: "2026-12-01", documents: { id: "d5", document_type: "unknown_type" } },
+  ];
+  for (const language of ["es", "en", "ru", "fr"]) {
+    const lines = describeDocumentAlerts(alerts, today, language);
+    assert.equal(lines.length, 4, "unknown document types are ignored: " + language);
+    assert.match(lines[0], /DGT|dgt/i, "expired beyond 7 days is the most urgent");
+    assert.ok(lines.every((line) => line.trim().length > 10));
+    assert.ok(SUSPENDED_TEXT[language].length > 20);
+  }
+  const es = describeDocumentAlerts(alerts, today, "es");
+  assert.match(es[1], /Te quedan 4 días/, "expired 3 days ago leaves 4 of 7 days");
+  assert.ok(es.some((line) => line.includes("caduca mañana")));
+  assert.ok(es.some((line) => line.includes("caduca en 30 días")));
+  const now = Date.parse("2026-12-18T12:00:00Z");
+  assert.equal(hasActiveDocumentSuspension([{ reason: "expired_documents", lifted_at: null, ends_at: null }], now), true);
+  assert.equal(hasActiveDocumentSuspension([{ reason: "expired_documents", lifted_at: "2026-12-17T00:00:00Z", ends_at: null }], now), false);
+  assert.equal(hasActiveDocumentSuspension([{ reason: "complaints", lifted_at: null, ends_at: null }], now), false, "other reasons show no document banner");
+});

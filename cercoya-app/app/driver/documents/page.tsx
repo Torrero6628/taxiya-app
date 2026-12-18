@@ -5,6 +5,7 @@ import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import DocumentStatusBanner from "../DocumentStatusBanner";
 
 type Vehicle = { id: string; service_type: "taxi" | "vtc"; make: string; model: string; plate_number: string; verification_status: string };
 type DriverDocument = { id: string; vehicle_id: string | null; document_type: string; review_status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string };
@@ -144,6 +145,7 @@ export default function DriverDocumentsPage() {
         </header>
         <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
         <p className="mt-2 text-sm leading-6 text-[#64766f]">{t.subtitle}</p>
+        <div className="mt-4"><DocumentStatusBanner /></div>
         <p className="mt-4 rounded-xl bg-[#FFF9E6] p-4 text-xs leading-5 text-[#6D5140]">{t.note}</p>
         {loading ? <p className="mt-7 text-sm">{t.loading}</p> : vehicles.length === 0 ? <p className="mt-7 text-sm">{t.empty}</p> : <>
           <form onSubmit={submit} className="mt-7 space-y-4">
