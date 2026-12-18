@@ -72,7 +72,7 @@ begin
       and conname = 'trip_payments_fee_split_check'
       and convalidated
   ) then
-    raise exception 'Validated payment split constraint (5% current, 10% legacy only) is missing';
+    raise exception 'Validated payment split constraint (5%% current, 10%% legacy only) is missing';
   end if;
 
   if not exists (
