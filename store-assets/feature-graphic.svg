@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500">
+  <rect width="1024" height="500" fill="#AA151B"/>
+  <rect y="125" width="1024" height="250" fill="#F1BF00"/>
+  <g transform="translate(250 250) scale(.5)">
+    <rect x="-70" y="-158" width="140" height="64" rx="14" fill="#171717"/>
+    <text x="0" y="-110" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="800" fill="#F1BF00">TAXI</text>
+    <path d="M-300 120h600l-48-168a78 78 0 0 0-75-56h-354a78 78 0 0 0-75 56l-48 168Z" fill="#fff"/>
+    <path d="M-250 -52a40 40 0 0 1 38-28h424a40 40 0 0 1 38 28l32 112h-564l32-112Z" fill="#AA151B"/>
+    <path d="M-340 120h680v110a44 44 0 0 1-44 44h-592a44 44 0 0 1-44-44v-110Z" fill="#fff"/>
+    <circle cx="-210" cy="250" r="58" fill="#171717"/><circle cx="210" cy="250" r="58" fill="#171717"/>
+    <circle cx="-210" cy="250" r="22" fill="#fff"/><circle cx="210" cy="250" r="22" fill="#fff"/>
+  </g>
+  <text x="470" y="236" font-family="Arial,Helvetica,sans-serif" font-size="92" font-weight="800" fill="#171717">TAXIYA</text>
+  <text x="474" y="296" font-family="Arial,Helvetica,sans-serif" font-size="34" font-weight="600" fill="#171717">Taxi y VTC en toda España</text>
+</svg>

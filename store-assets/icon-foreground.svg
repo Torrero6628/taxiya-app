@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <g transform="translate(512 540) scale(.62)">
+    <rect x="-70" y="-158" width="140" height="64" rx="14" fill="#171717"/>
+    <text x="0" y="-110" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="800" fill="#F1BF00">TAXI</text>
+    <path d="M-300 120h600l-48-168a78 78 0 0 0-75-56h-354a78 78 0 0 0-75 56l-48 168Z" fill="#fff"/>
+    <path d="M-250 -52a40 40 0 0 1 38-28h424a40 40 0 0 1 38 28l32 112h-564l32-112Z" fill="#AA151B"/>
+    <path d="M-340 120h680v110a44 44 0 0 1-44 44h-592a44 44 0 0 1-44-44v-110Z" fill="#fff"/>
+    <circle cx="-210" cy="250" r="58" fill="#171717"/><circle cx="210" cy="250" r="58" fill="#171717"/>
+    <circle cx="-210" cy="250" r="22" fill="#fff"/><circle cx="210" cy="250" r="22" fill="#fff"/>
+    <rect x="-90" y="160" width="180" height="26" rx="13" fill="#AA151B"/>
+  </g>
+</svg>
