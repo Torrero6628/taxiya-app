@@ -3,7 +3,7 @@ name: Android test build (APK)
 # Manual only. Builds an Android test file you can install on a phone. Needs no secrets.
 on:
   push:
-    branches: [claude/demo-apk]
+    branches: [chatgpt/demo-apk-install-fix]
   workflow_dispatch:
     inputs:
       demo:
@@ -44,9 +44,19 @@ jobs:
       - name: Build debug APK
         working-directory: mobile/android
         run: ./gradlew assembleDebug
+      - name: Verify the signed APK and package identity
+        working-directory: mobile/android
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | head -8
+          if [ "$TAXIYA_DEMO" = "1" ]; then
+            "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -q "package: name='es.taxiya.demo'"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ (inputs.demo || github.event_name == 'push') && 'taxiya-demo-apk' || 'taxiya-debug-apk' }}
+          name: ${{ (inputs.demo || github.event_name == 'push') && 'taxiya-demo-apk-v2' || 'taxiya-debug-apk' }}
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
       - name: Publish demo APK as a pre-release (direct download on the phone)
@@ -54,6 +64,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/TAXIYA-demo.apk"
-          gh release delete demo-android -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
-          gh release create demo-android "$RUNNER_TEMP/TAXIYA-demo.apk" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "TAXIYA demo (Android, simulation only)" --notes "Offline guided demo. Simulation only: no real trips, documents or payments. Not for the stores."
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/TAXIYA-demo-v2.apk"
+          gh release create demo-android-v2 "$RUNNER_TEMP/TAXIYA-demo-v2.apk" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "TAXIYA Demo v2 (Android, simulation only)" --notes "Offline guided demo. Simulation only: no real trips, documents or payments. Not for the stores."

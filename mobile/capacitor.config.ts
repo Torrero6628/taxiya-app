@@ -7,8 +7,8 @@ const appUrl = process.env.TAXIYA_APP_URL || "https://taxiya.es";
 const isDemo = process.env.TAXIYA_DEMO === "1";
 
 const config: CapacitorConfig = {
-  appId: "es.taxiya.app",
-  appName: "TAXIYA",
+  appId: isDemo ? "es.taxiya.demo" : "es.taxiya.app",
+  appName: isDemo ? "TAXIYA Demo" : "TAXIYA",
   webDir: "www",
   server: isDemo
     ? { androidScheme: "https" }
