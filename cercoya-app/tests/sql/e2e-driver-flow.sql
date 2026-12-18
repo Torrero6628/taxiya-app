@@ -177,6 +177,12 @@ begin
   if public.set_trip_payment_method(trip, 'in_car_cash') is distinct from false then raise exception 'E2E 8: passenger changed payment after the trip'; end if;
   perform set_config('request.jwt.claim.sub', driver::text, true);
   if public.set_trip_payment_method(trip, 'in_car_cash') is distinct from true then raise exception 'E2E 8: driver could not record cash'; end if;
+  -- Not enough cash: part cash, part card. Only the driver records it; the commission does not change.
+  perform set_config('request.jwt.claim.sub', passenger::text, true);
+  if public.set_trip_payment_method(trip, 'in_car_mixed') is distinct from false then raise exception 'E2E 8: passenger recorded a mixed payment'; end if;
+  perform set_config('request.jwt.claim.sub', driver::text, true);
+  if public.set_trip_payment_method(trip, 'in_car_mixed') is distinct from true then raise exception 'E2E 8: driver could not record a mixed payment'; end if;
+  if (select sum(amount_cents) from public.driver_commission_ledger where trip_id = trip) <> -100 then raise exception 'E2E 8: payment change altered the commission'; end if;
 
   -- 9. Rating gate: no new trip until the passenger rates; rating releases the payout.
   perform set_config('request.jwt.claim.role', 'service_role', true);
