@@ -1,12 +1,12 @@
 "use client";
 
 import { getTaxiyaSession } from "@/lib/taxiya-session";
-import { useTaxiyaLanguage, type TaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { TAXIYA_LANGUAGES, type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import { formatEuro, payoutTotals, summarizeEarnings, type EarningsDay, type PayoutRow } from "@/lib/driver-earnings";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-const locales: Record<TaxiyaLanguage, string> = { es: "es-ES", en: "en-GB", ru: "ru-RU", fr: "fr-FR" };
+const locales: Record<TaxiyaLanguage, string> = { es: "es-ES", en: "en-GB", ru: "ru-RU", fr: "fr-FR", de: "de-DE", it: "it-IT", zh: "zh-CN" };
 
 const labels = {
   es: { title: "Mis ganancias", back: "Volver al panel", login: "Inicia sesión como conductor para ver tus ganancias.", error: "No se pudieron cargar las ganancias.",
@@ -24,7 +24,7 @@ const labels = {
   fr: { title: "Mes gains", back: "Retour au tableau de bord", login: "Connectez-vous en tant que conducteur pour voir vos gains.", error: "Impossible de charger vos gains.",
     today: "Aujourd’hui", week: "7 jours", month: "30 jours", trips: "trajets", gross: "Total des courses", commission: "Commission TAXIYA (5 %)", net: "Pour vous",
     payouts: "Paiements", awaiting: "En attente de la note du passager", released: "Prêt à payer", paid: "Payé",
-    note: "Votre paiement est libéré lorsque le passager note le trajet (1 à 5 étoiles).", daily: "Par jour", empty: "Aucun trajet payé pour le moment.", loading: "Chargement…" },
+    note: "Votre paiement est libéré lorsque le passager note le trajet (1 à 5 étoiles).", daily: "Par jour", empty: "Aucun trajet payé pour le moment.", loading: "Chargement…" }, de: {"title":"Meine Einnahmen","back":"Zurück zum Dashboard","login":"Melde dich als Fahrer an, um deine Einnahmen zu sehen.","error":"Deine Einnahmen konnten nicht geladen werden.","today":"Heute","week":"7 Tage","month":"30 Tage","trips":"Fahrten","gross":"Fahrpreise gesamt","commission":"TAXIYA-Provision (5 %)","net":"Du erhältst","payouts":"Auszahlungen","awaiting":"Wartet auf die Bewertung des Fahrgasts","released":"Bereit zur Auszahlung","paid":"Bezahlt","note":"Deine Auszahlung wird freigegeben, sobald der Fahrgast die Fahrt bewertet (1 bis 5 Sterne).","daily":"Nach Tag","empty":"Noch keine bezahlten Fahrten.","loading":"Wird geladen…"}, it: {"title":"I miei guadagni","back":"Torna al pannello","login":"Accedi come autista per vedere i tuoi guadagni.","error":"Impossibile caricare i tuoi guadagni.","today":"Oggi","week":"7 giorni","month":"30 giorni","trips":"corse","gross":"Totale corse","commission":"Commissione TAXIYA (5 %)","net":"Ricevi","payouts":"Pagamenti","awaiting":"In attesa della valutazione del passeggero","released":"Pronto per il pagamento","paid":"Pagato","note":"Il pagamento viene sbloccato quando il passeggero valuta la corsa (da 1 a 5 stelle).","daily":"Per giorno","empty":"Ancora nessuna corsa pagata.","loading":"Caricamento…"}, zh: {"title":"我的收入","back":"返回面板","login":"请以司机身份登录查看收入。","error":"无法加载你的收入。","today":"今天","week":"7 天","month":"30 天","trips":"次行程","gross":"车费合计","commission":"TAXIYA 佣金（5%）","net":"你的收入","payouts":"结算","awaiting":"等待乘客评分","released":"可结算","paid":"已支付","note":"乘客为行程评分（1 至 5 星）后，你的款项即可结算。","daily":"按天","empty":"还没有已支付的行程。","loading":"加载中…"},
 } as const;
 
 function todayInSpain() {
@@ -76,7 +76,7 @@ export default function DriverEarningsPage() {
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA</Link>
           <div className="flex gap-1 rounded-full border border-[#E8D9D4] bg-white p-1">
-            {(["es", "en", "ru", "fr"] as const).map((code) => (
+            {TAXIYA_LANGUAGES.map((code) => (
               <button key={code} type="button" onClick={() => setLanguage(code)}
                 className={language === code ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold text-[#625B5B]"}>
                 {code.toUpperCase()}

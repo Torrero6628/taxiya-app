@@ -1,7 +1,7 @@
 "use client";
 
 import { getTaxiyaSession } from "@/lib/taxiya-session";
-import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { TAXIYA_LANGUAGES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -54,7 +54,7 @@ const labels = {
     back: "Retour au tableau de bord", note: "Les documents sont conservés dans un espace privé. Seuls vous et le personnel autorisé pouvez les consulter.",
     expires: "Date d’expiration du document",
     types: { driver_identity: "Pièce d’identité", driving_license: "Permis de conduire", taxi_license: "Licence de taxi", vtc_authorization: "Autorisation VTC", vehicle_registration: "Certificat d’immatriculation", insurance: "Assurance du véhicule", itv: "Contrôle technique ITV", dgt_driver_record: "Certificat DGT du conducteur (Tráfico)", holder_identity: "Pièce d’identité du titulaire de la licence", holder_authorization: "Autorisation du titulaire de la licence", other: "Autre document" },
-  },
+  }, de: {"title":"Fahrerdokumente","subtitle":"Lade die Dokumente für jedes Fahrzeug hoch, damit TAXIYA seine Lizenzen prüfen kann.","login":"Melde dich an, um deine Dokumente zu verwalten.","loading":"Wird geladen…","vehicle":"Fahrzeug","type":"Dokumentart","file":"Datei (PDF, JPG, PNG oder WebP; maximal 10 MB)","upload":"Zur Prüfung senden","uploading":"Wird hochgeladen…","empty":"Registriere zuerst ein Fahrzeug.","noDocs":"Du hast noch keine Dokumente gesendet.","pending":"Prüfung ausstehend","approved":"Genehmigt","rejected":"Abgelehnt","error":"Der Vorgang konnte nicht abgeschlossen werden.","success":"Dokument sicher gesendet. Das Fahrzeug bleibt ausstehend, bis TAXIYA die Dokumente geprüft hat.","back":"Zurück zum Dashboard","note":"Dokumente werden privat gespeichert. Nur du und befugtes Personal können sie einsehen.","expires":"Ablaufdatum des Dokuments","types":{"driver_identity":"Ausweisdokument","driving_license":"Führerschein","taxi_license":"Taxilizenz","vtc_authorization":"VTC-Genehmigung","vehicle_registration":"Fahrzeugschein","insurance":"Fahrzeugversicherung","itv":"ITV-Prüfung","dgt_driver_record":"DGT-Fahrerauszug (Tráfico)","holder_identity":"Ausweis des Lizenzinhabers","holder_authorization":"Vollmacht des Lizenzinhabers","other":"Sonstiges Dokument"}}, it: {"title":"Documenti dell'autista","subtitle":"Carica i documenti di ogni veicolo affinché TAXIYA possa verificarne le licenze.","login":"Accedi per gestire i tuoi documenti.","loading":"Caricamento…","vehicle":"Veicolo","type":"Tipo di documento","file":"File (PDF, JPG, PNG o WebP; massimo 10 MB)","upload":"Invia per la verifica","uploading":"Caricamento…","empty":"Registra prima un veicolo.","noDocs":"Non hai ancora inviato documenti.","pending":"In attesa di verifica","approved":"Approvato","rejected":"Respinto","error":"Impossibile completare l'operazione.","success":"Documento inviato in modo sicuro. Il veicolo resta in attesa finché TAXIYA non verifica i documenti.","back":"Torna al pannello","note":"I documenti sono conservati in modo privato. Solo tu e il personale autorizzato potete vederli.","expires":"Data di scadenza del documento","types":{"driver_identity":"Documento d'identità","driving_license":"Patente di guida","taxi_license":"Licenza taxi","vtc_authorization":"Autorizzazione VTC","vehicle_registration":"Libretto di circolazione","insurance":"Assicurazione del veicolo","itv":"Revisione ITV","dgt_driver_record":"Certificato conducente DGT (Tráfico)","holder_identity":"Documento d'identità del titolare della licenza","holder_authorization":"Autorizzazione del titolare della licenza","other":"Altro documento"}}, zh: {"title":"司机证件","subtitle":"为每辆车上传证件，以便 TAXIYA 核验其许可证。","login":"请登录管理你的证件。","loading":"加载中…","vehicle":"车辆","type":"证件类型","file":"文件（PDF、JPG、PNG 或 WebP；最大 10 MB）","upload":"提交审核","uploading":"正在上传…","empty":"请先登记车辆。","noDocs":"你还没有提交任何证件。","pending":"等待审核","approved":"已通过","rejected":"未通过","error":"操作未能完成。","success":"证件已安全提交。TAXIYA 审核证件前，车辆将保持待审核状态。","back":"返回面板","note":"证件私密保存，仅你本人和授权人员可查看。","expires":"证件到期日","types":{"driver_identity":"身份证件","driving_license":"驾驶证","taxi_license":"出租车执照","vtc_authorization":"VTC 许可","vehicle_registration":"车辆登记证","insurance":"车辆保险","itv":"ITV 车检","dgt_driver_record":"DGT 驾驶记录（Tráfico）","holder_identity":"执照持有人身份证件","holder_authorization":"执照持有人授权书","other":"其他证件"}},
 } as const;
 
 export default function DriverDocumentsPage() {
@@ -137,10 +137,7 @@ export default function DriverDocumentsPage() {
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA</Link>
           <div className="flex gap-1 rounded-full border border-[#E8D9D4] bg-white p-1">
-            <button type="button" onClick={() => setLanguage("es")} className={language === "es" ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold"}>ES</button>
-            <button type="button" onClick={() => setLanguage("ru")} className={language === "ru" ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold"}>RU</button>
-            <button type="button" onClick={() => setLanguage("en")} className={language === "en" ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold"}>EN</button>
-            <button type="button" onClick={() => setLanguage("fr")} className={language === "fr" ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold"}>FR</button>
+            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={language === code ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold uppercase text-white" : "rounded-full px-3 py-2 text-xs font-bold uppercase"}>{code}</button>)}
           </div>
         </header>
         <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
@@ -169,7 +166,7 @@ export default function DriverDocumentsPage() {
             {message && <p role="status" className="rounded-xl bg-[#FFF4C2] p-4 text-sm leading-6 text-[#870F16]">{message}</p>}
           </form>
           <div className="mt-9 border-t border-[#F2E7E3] pt-6">
-            <h2 className="text-lg font-extrabold">{language === "ru" ? "Отправленные документы" : language === "en" ? "Submitted documents" : language === "fr" ? "Documents envoyés" : "Documentos enviados"}</h2>
+            <h2 className="text-lg font-extrabold">{pick(language, { es: "Documentos enviados", en: "Submitted documents", ru: "Отправленные документы", fr: "Documents envoyés", de: "Gesendete Dokumente", it: "Documenti inviati", zh: "已提交的证件" })}</h2>
             {documents.length === 0 ? <p className="mt-3 text-sm text-[#64766f]">{t.noDocs}</p> : <ul className="mt-4 space-y-3">
               {documents.map((document) => <li key={document.id} className="rounded-xl border border-[#E8D9D4] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">

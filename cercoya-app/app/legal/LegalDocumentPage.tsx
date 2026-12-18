@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { legalCopy, type LegalKind, type LegalPublication } from "@/lib/legal-copy";
-import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 export default function LegalDocumentPage({ kind, publication }: { kind: LegalKind; publication: LegalPublication | null }) {
   const [language] = useTaxiyaLanguage();
