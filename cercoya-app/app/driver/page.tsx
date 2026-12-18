@@ -38,6 +38,9 @@ const DOCUMENTS_NOT_CURRENT: Record<TaxiyaLanguage, string> = {
   fr: "Vous ne pouvez pas vous connecter : un document valide manque (assurance, ITV ou relevé DGT). Téléversez-le renouvelé dans Documents.", de: "Du kannst nicht online gehen: Ein gültiges Dokument fehlt (Versicherung, ITV oder DGT-Auszug). Lade das erneuerte Dokument unter Dokumente hoch.", it: "Non puoi andare online: manca un documento valido (assicurazione, ITV o certificato DGT). Carica quello rinnovato in Documenti.", zh: "无法上线：缺少有效证件（保险、ITV 或 DGT 驾驶记录）。请在“证件”中上传更新后的文件。",
 };
 
+// Marker for "not signed in": the text is chosen at render time, so it follows the language switch.
+const SIGNED_OUT = "\u0000signed-out";
+
 const BALANCE_REQUIRED: Record<TaxiyaLanguage, string> = {
   es: "No puedes conectarte: tu saldo de comisiones está a 0. Recárgalo en Pagos y saldo.",
   en: "You cannot go online: your commission balance is 0. Top it up in Payments and balance.",
@@ -91,7 +94,7 @@ export default function DriverPage() {
     }
     try {
       const session = await getTaxiyaSession();
-      if (!session) { setMessage(t.login); setVehicles([]); setTrips([]); setOpenTrips([]); return; }
+      if (!session) { setMessage(SIGNED_OUT); setVehicles([]); setTrips([]); setOpenTrips([]); return; }
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
       const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       if (!url || !key) throw new Error(t.error);
@@ -238,7 +241,7 @@ export default function DriverPage() {
       void Notification.requestPermission();
     }
     const session = await getTaxiyaSession();
-    if (!session) { setMessage(t.login); return; }
+    if (!session) { setMessage(SIGNED_OUT); return; }
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
@@ -260,7 +263,7 @@ export default function DriverPage() {
 
   async function acceptTrip(trip: OpenTrip) {
     const session = await getTaxiyaSession();
-    if (!session) { setMessage(t.login); return; }
+    if (!session) { setMessage(SIGNED_OUT); return; }
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
@@ -280,7 +283,7 @@ export default function DriverPage() {
 
   async function declineTrip(trip: OpenTrip) {
     const session = await getTaxiyaSession();
-    if (!session) { setMessage(t.login); return; }
+    if (!session) { setMessage(SIGNED_OUT); return; }
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
@@ -302,7 +305,7 @@ export default function DriverPage() {
     const session = await getTaxiyaSession();
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!session?.access_token || !url || !key) { setMessage(t.login); return; }
+    if (!session?.access_token || !url || !key) { setMessage(SIGNED_OUT); return; }
     setSaving(trip.id); setMessage("");
     try {
       const response = await fetch(url + "/rest/v1/rpc/set_trip_payment_method", {
@@ -319,7 +322,7 @@ export default function DriverPage() {
   async function advanceTrip(trip: Trip) {
     const next = trip.status === "accepted" ? "driver_arriving" : trip.status === "driver_arriving" ? "in_progress" : "completed";
     const session = await getTaxiyaSession();
-    if (!session) { setMessage(t.login); return; }
+    if (!session) { setMessage(SIGNED_OUT); return; }
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
@@ -404,7 +407,7 @@ export default function DriverPage() {
             <div className="mt-1 flex items-baseline gap-2"><span className="text-3xl font-black text-[#AA151B]">{ratingSummary.average.toFixed(1)} / 5</span><span className="text-sm text-[#625B5B]">★ · {ratingSummary.count} {t.reviews}</span></div>
           </div>}
           {loading && <p className="mt-8 text-sm text-[#625B5B]">{t.loading}</p>}
-          {!loading && message && <p role="status" className="mt-7 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message}</p>}
+          {!loading && message && <p role="status" className="mt-7 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message === SIGNED_OUT ? <>{t.login} <Link href="/login" className="font-bold text-[#AA151B] underline">→</Link></> : message}</p>}
           {!loading && vehicles.length === 0 && !message && <div className="mt-7 rounded-xl bg-[#F1BF00] p-5"><p className="text-sm text-[#625B5B]">{t.empty}</p><Link href="/register" className="mt-4 inline-block text-sm font-bold text-[#AA151B] hover:underline">{t.register} →</Link></div>}
           {!loading && vehicles.length > 0 && <div className="mt-7 space-y-4">
             {vehicles.map((vehicle) => <article key={vehicle.id} className="rounded-2xl border border-[#E5E5E5] p-5">

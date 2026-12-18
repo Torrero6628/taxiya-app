@@ -359,7 +359,13 @@ const legalCopyBase = {
 
 // German, Italian and Chinese show the English legal text until a reviewed translation exists.
 // The Spanish version is the one that applies.
-export const legalCopy = { ...legalCopyBase, de: legalCopyBase.en, it: legalCopyBase.en, zh: legalCopyBase.en } as const satisfies Record<TaxiyaLanguage, LegalLocale>;
+const withFooter = (footer: LegalLocale["footer"]) => ({ ...legalCopyBase.en, footer });
+export const legalCopy = {
+  ...legalCopyBase,
+  de: withFooter({ label: "Rechtliche Informationen und Support", privacy: "Datenschutz", terms: "Nutzungsbedingungen", support: "Verwaltung kontaktieren" }),
+  it: withFooter({ label: "Informazioni legali e assistenza", privacy: "Privacy", terms: "Condizioni d'uso", support: "Contatta l'amministrazione" }),
+  zh: withFooter({ label: "法律信息与客服", privacy: "隐私政策", terms: "使用条款", support: "联系管理员" }),
+} as const satisfies Record<TaxiyaLanguage, LegalLocale>;
 
 export type LegalPublication = {
   entity: string;
