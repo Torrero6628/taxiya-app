@@ -108,6 +108,13 @@ async function verifyPickupProvince(latitude: number, longitude: number, expecte
   return { ok: true as const };
 }
 
+// TEST ONLY: lets a passenger book without a saved card while card payments are not active.
+// Needs TAXIYA_PAYMENTS_DISABLED_FOR_TEST=1 and never applies to the production database.
+const PRODUCTION_PROJECT_REF = "xwfqabjpwmlrxomspvdx";
+function cardOptionalForTest(supabaseUrl: string) {
+  return process.env.TAXIYA_PAYMENTS_DISABLED_FOR_TEST === "1" && !supabaseUrl.includes(PRODUCTION_PROJECT_REF);
+}
+
 type PassengerAccess =
   | { error: string; status: number }
   | { userId: string; supabaseUrl: string; serviceKey: string };
@@ -141,7 +148,7 @@ async function getPassenger(request: Request): Promise<PassengerAccess> {
   }>;
   const profile = profiles[0];
   if (!profile || profile.role !== "passenger") return { error: "Only passenger accounts can request a ride.", status: 403 as const };
-  if (!profile.stripe_customer_id || !profile.stripe_default_payment_method_id) {
+  if ((!profile.stripe_customer_id || !profile.stripe_default_payment_method_id) && !cardOptionalForTest(supabaseUrl)) {
     return { error: "Add and save a bank card before requesting a ride.", status: 402 as const };
   }
   return { userId: user.id, supabaseUrl, serviceKey };
