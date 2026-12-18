@@ -27,7 +27,7 @@ export default function DocumentStatusBanner() {
       const headers = { apikey: key, Authorization: "Bearer " + session.access_token };
       try {
         const [alertsResponse, suspensionsResponse] = await Promise.all([
-          fetch(url + "/rest/v1/driver_document_alerts?select=alert_type,expires_on,document_id,documents(id,document_type)&order=created_at.desc&limit=50", { headers, cache: "no-store" }),
+          fetch(url + "/rest/v1/driver_document_alerts?select=alert_type,expires_on,document_id,documents(id,document_type)&resolved_at=is.null&order=created_at.desc&limit=50", { headers, cache: "no-store" }),
           fetch(url + "/rest/v1/driver_suspensions?select=reason,lifted_at,ends_at&lifted_at=is.null&limit=20", { headers, cache: "no-store" }),
         ]);
         const alerts = alertsResponse.ok ? await alertsResponse.json() as AlertRow[] : [];
