@@ -3,7 +3,7 @@ name: Android test build (APK)
 # Manual only. Builds an Android test file you can install on a phone. Needs no secrets.
 on:
   push:
-    branches: [chatgpt/demo-apk-install-fix]
+    branches: [claude/demo-map]
   workflow_dispatch:
     inputs:
       demo:
@@ -56,7 +56,7 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ (inputs.demo || github.event_name == 'push') && 'taxiya-demo-apk-v2' || 'taxiya-debug-apk' }}
+          name: ${{ (inputs.demo || github.event_name == 'push') && 'taxiya-demo-apk-v3' || 'taxiya-debug-apk' }}
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
       - name: Publish demo APK as a pre-release (direct download on the phone)
@@ -64,5 +64,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/TAXIYA-demo-v2.apk"
-          gh release create demo-android-v2 "$RUNNER_TEMP/TAXIYA-demo-v2.apk" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "TAXIYA Demo v2 (Android, simulation only)" --notes "Offline guided demo. Simulation only: no real trips, documents or payments. Not for the stores."
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/TAXIYA-demo-v3.apk"
+          gh release create demo-android-v3 "$RUNNER_TEMP/TAXIYA-demo-v3.apk" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "TAXIYA Demo v3 with map (Android, simulation only)" --notes "Offline guided demo. Simulation only: no real trips, documents or payments. Not for the stores."
