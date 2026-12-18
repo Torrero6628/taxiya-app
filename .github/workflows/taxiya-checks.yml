@@ -91,7 +91,12 @@ jobs:
         run: supabase db reset --local
       - name: Verify database schema, commission, GPS and security invariants
         working-directory: cercoya-app
-        run: supabase db query --local -f tests/sql/verify-invariants.sql
+        run: |
+          set -euo pipefail
+          # The invariants file holds several transactions (begin/rollback, set role),
+          # which `supabase db query` rejects as one prepared statement. psql runs them in order.
+          sudo apt-get install -y -qq postgresql-client >/dev/null 2>&1 || true
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f tests/sql/verify-invariants.sql
       - name: Stop local Supabase stack
         if: always()
         working-directory: cercoya-app
