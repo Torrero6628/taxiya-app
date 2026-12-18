@@ -26,7 +26,7 @@ type Trip = {
   destination_address: string;
   status: "accepted" | "driver_arriving" | "in_progress";
   requested_at: string;
-  payment_method?: "in_car_card" | "in_car_cash" | null;
+  payment_method?: "in_car_card" | "in_car_cash" | "in_car_mixed" | null;
 };
 type OpenTrip = { offer_id: string; trip_id: string; vehicle_id: string; expires_at: string; service_type: "taxi" | "vtc"; pickup_address: string; destination_address: string; pickup_province: string | null; requested_at: string; };
 
@@ -43,11 +43,11 @@ const BALANCE_REQUIRED: Record<"es" | "en" | "ru" | "fr", string> = {
   ru: "Нельзя выйти на линию: баланс комиссий 0. Пополните его в разделе «Оплата и баланс».",
   fr: "Vous ne pouvez pas vous connecter : votre solde de commissions est à 0. Rechargez-le dans Paiements et solde.",
 };
-const PAY_LABEL: Record<"es" | "en" | "ru" | "fr", { title: string; text: string; open: string; card: string; cash: string; pays: string; switchTo: string }> = {
-  es: { title: "Pagos y saldo", text: "El pasajero te paga en el coche (tarjeta en tu terminal o efectivo). El 5 % de TAXIYA se descuenta de tu saldo.", open: "Ver saldo y recargar", card: "Tarjeta (tu terminal)", cash: "Efectivo", pays: "Paga con", switchTo: "Cambiar a" },
-  en: { title: "Payments and balance", text: "Passengers pay you in the car (card on your terminal or cash). TAXIYA's 5% comes off your balance.", open: "View balance and top up", card: "Card (your terminal)", cash: "Cash", pays: "Pays by", switchTo: "Change to" },
-  ru: { title: "Оплата и баланс", text: "Пассажир платит вам в машине (картой через ваш терминал или наличными). 5 % TAXIYA списываются с вашего баланса.", open: "Баланс и пополнение", card: "Карта (ваш терминал)", cash: "Наличные", pays: "Оплата", switchTo: "Сменить на" },
-  fr: { title: "Paiements et solde", text: "Le passager vous paie dans la voiture (carte sur votre terminal ou espèces). Les 5 % de TAXIYA sont prélevés sur votre solde.", open: "Voir le solde et recharger", card: "Carte (votre terminal)", cash: "Espèces", pays: "Paie par", switchTo: "Passer à" },
+const PAY_LABEL: Record<"es" | "en" | "ru" | "fr", { title: string; text: string; open: string; card: string; cash: string; mixed: string; pays: string; switchTo: string }> = {
+  es: { title: "Pagos y saldo", text: "El pasajero te paga en el coche (tarjeta en tu terminal o efectivo). El 5 % de TAXIYA se descuenta de tu saldo.", open: "Ver saldo y recargar", card: "Tarjeta (tu terminal)", cash: "Efectivo", mixed: "Parte efectivo, parte tarjeta", pays: "Paga con", switchTo: "Cobrado con" },
+  en: { title: "Payments and balance", text: "Passengers pay you in the car (card on your terminal or cash). TAXIYA's 5% comes off your balance.", open: "View balance and top up", card: "Card (your terminal)", cash: "Cash", mixed: "Part cash, part card", pays: "Pays by", switchTo: "Collected by" },
+  ru: { title: "Оплата и баланс", text: "Пассажир платит вам в машине (картой через ваш терминал или наличными). 5 % TAXIYA списываются с вашего баланса.", open: "Баланс и пополнение", card: "Карта (ваш терминал)", cash: "Наличные", mixed: "Часть наличными, часть картой", pays: "Оплата", switchTo: "Фактически оплачено" },
+  fr: { title: "Paiements et solde", text: "Le passager vous paie dans la voiture (carte sur votre terminal ou espèces). Les 5 % de TAXIYA sont prélevés sur votre solde.", open: "Voir le solde et recharger", card: "Carte (votre terminal)", cash: "Espèces", mixed: "En partie espèces, en partie carte", pays: "Paie par", switchTo: "Encaissé par" },
 };
 const STRIPE_PAYOUTS = process.env.NEXT_PUBLIC_TAXIYA_PAYMENT_MODE === "stripe";
 
@@ -297,7 +297,7 @@ export default function DriverPage() {
     finally { setSaving(null); }
   }
 
-  async function switchPayment(trip: Trip) {
+  async function switchPayment(trip: Trip, method: "in_car_card" | "in_car_cash" | "in_car_mixed") {
     const session = await getTaxiyaSession();
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -307,7 +307,7 @@ export default function DriverPage() {
       const response = await fetch(url + "/rest/v1/rpc/set_trip_payment_method", {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
-        body: JSON.stringify({ p_trip_id: trip.id, p_method: trip.payment_method === "in_car_cash" ? "in_car_card" : "in_car_cash" }),
+        body: JSON.stringify({ p_trip_id: trip.id, p_method: method }),
       });
       if (!response.ok || (await response.json().catch(() => false)) !== true) throw new Error(t.tripError);
       await loadData();
@@ -458,8 +458,13 @@ export default function DriverPage() {
                   <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.to}</p><p className="mt-1 text-sm font-semibold">{trip.destination_address}</p></div>
                 </div>
                 {!STRIPE_PAYOUTS && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#FFF9E5] p-3 text-sm">
-                  <span>{PAY_LABEL[language].pays}: <strong>{trip.payment_method === "in_car_cash" ? PAY_LABEL[language].cash : PAY_LABEL[language].card}</strong></span>
-                  <button type="button" disabled={saving === trip.id} onClick={() => void switchPayment(trip)} className="text-xs font-bold text-[#AA151B] underline disabled:opacity-50">{PAY_LABEL[language].switchTo} {trip.payment_method === "in_car_cash" ? PAY_LABEL[language].card : PAY_LABEL[language].cash}</button>
+                  <label className="flex flex-wrap items-center gap-2">{PAY_LABEL[language].switchTo}:
+                    <select value={trip.payment_method || "in_car_card"} disabled={saving === trip.id} onChange={(e) => void switchPayment(trip, e.target.value as "in_car_card" | "in_car_cash" | "in_car_mixed")} className="rounded-lg border border-[#E8D9D4] bg-white px-2 py-1 font-bold">
+                      <option value="in_car_card">{PAY_LABEL[language].card}</option>
+                      <option value="in_car_cash">{PAY_LABEL[language].cash}</option>
+                      <option value="in_car_mixed">{PAY_LABEL[language].mixed}</option>
+                    </select>
+                  </label>
                 </div>}
                 <button type="button" disabled={saving === trip.id} onClick={() => void advanceTrip(trip)} className="mt-5 rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.id ? t.saving : trip.status === "accepted" ? t.go : trip.status === "driver_arriving" ? t.start : t.complete}</button>
               </article>)}

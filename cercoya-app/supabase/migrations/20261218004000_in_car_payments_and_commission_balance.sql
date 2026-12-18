@@ -30,10 +30,11 @@ $$;
 revoke all on function private.in_car_payments() from public, anon, authenticated;
 
 -- 2. How the passenger pays (chosen at booking, can be corrected by the driver) ---
+--    The commission is 5% of the fare whatever the method, so a change never alters it.
 alter table public.trips add column if not exists payment_method text;
 alter table public.trips drop constraint if exists trips_payment_method_check;
 alter table public.trips add constraint trips_payment_method_check
-  check (payment_method is null or payment_method in ('in_car_card', 'in_car_cash'));
+  check (payment_method is null or payment_method in ('in_car_card', 'in_car_cash', 'in_car_mixed'));
 
 -- 3. What each driver accepts, and the card terminal they use ---------------------
 create table if not exists public.driver_payment_settings (
@@ -310,7 +311,11 @@ as $$
 declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'Authentication required'; end if;
-  if p_method not in ('in_car_card', 'in_car_cash') then raise exception 'INVALID_PAYMENT_METHOD'; end if;
+  -- in_car_mixed: part cash, part card (e.g. not enough cash). Only the driver records it.
+  if p_method not in ('in_car_card', 'in_car_cash', 'in_car_mixed') then raise exception 'INVALID_PAYMENT_METHOD'; end if;
+  if p_method = 'in_car_mixed' and not exists (select 1 from public.trips t where t.id = p_trip_id and t.assigned_driver_id = me) then
+    return false;
+  end if;
   update public.trips t set payment_method = p_method, updated_at = now()
    where t.id = p_trip_id
      and ((t.passenger_id = me and t.status in ('requested', 'accepted', 'driver_arriving'))
