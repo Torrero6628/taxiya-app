@@ -102,12 +102,15 @@ create table if not exists public.driver_suspensions (
   starts_at timestamptz not null default now(),
   ends_at timestamptz,
   lifted_at timestamptz,
+  lifted_by uuid references public.profiles(id) on delete set null,
+  lift_note text check (lift_note is null or length(lift_note) <= 1000),
   created_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
   check (ends_at is null or ends_at > starts_at)
 );
 create index if not exists driver_suspensions_driver_idx on public.driver_suspensions (driver_id, starts_at desc);
 create index if not exists driver_suspensions_created_by_idx on public.driver_suspensions (created_by);
+create index if not exists driver_suspensions_lifted_by_idx on public.driver_suspensions (lifted_by);
 
 alter table public.driver_suspensions enable row level security;
 drop policy if exists "Drivers read own suspensions" on public.driver_suspensions;

@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
@@ -8,6 +9,8 @@ function betaCookieValue(secret: string) {
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "beta-access", 8, 600000);
+  if (limited) return limited;
   const secret = process.env.TAXIYA_BETA_ACCESS_KEY?.trim() || "";
   if (secret.length < 32) {
     return NextResponse.json({ error: "Closed beta access is not configured." }, { status: 503 });
