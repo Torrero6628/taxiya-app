@@ -8,6 +8,16 @@ function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+function hasSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 async function adminConfig(request: Request) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -15,8 +25,9 @@ async function adminConfig(request: Request) {
   const admins = (process.env.TAXIYA_ADMIN_EMAILS || "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean);
   if (!supabaseUrl || !anonKey || !serviceKey) return { error: "Admin service is not configured.", status: 503 as const };
   if (admins.length === 0) return { error: "Set TAXIYA_ADMIN_EMAILS in the server environment.", status: 503 as const };
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+  const token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
   if (!token) return { error: "Authentication required.", status: 401 as const };
   const response = await fetch(supabaseUrl + "/auth/v1/user", {
     headers: { apikey: anonKey, Authorization: "Bearer " + token },
@@ -52,6 +63,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) return fail("Cross-origin admin changes are not allowed.", 403);
   const cfg = await adminConfig(request);
   if ("error" in cfg && typeof cfg.error === "string") return fail(cfg.error, cfg.status ?? 500);
   try {

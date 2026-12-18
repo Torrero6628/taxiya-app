@@ -14,6 +14,7 @@ import { POST as createConnectAccount } from "../app/api/stripe/connect/route.ts
 import { POST as betaAccess } from "../app/api/beta-access/route.ts";
 import { proxy as closedBetaProxy } from "../proxy.ts";
 import { GET as getConnectStatus } from "../app/api/stripe/connect/status/route.ts";
+import { GET as supabaseProxyGet, POST as supabaseProxyPost, PATCH as supabaseProxyPatch } from "../app/api/supabase/[...path]/route.ts";
 import { launchCities, launchProvinces, provinceMapPoints } from "../lib/spanish-coverage.ts";
 import { DRIVER_REQUIRED_DOCUMENTS, PLATFORM_COMMISSION_BPS, PUBLIC_MAP_SERVICE_TYPES } from "../lib/service-policy.ts";
 
@@ -99,7 +100,7 @@ test("TAXI booking creates a passenger-owned request with a stable request ID", 
       pickup_province: "Madrid",
       pickup_latitude: 40.4168,
       pickup_longitude: -3.7038,
-    }, { authorization: "Bearer passenger-token" }));
+    }, { cookie: "taxiya_access=passenger-token" }));
     assert.equal(response.status, 200, await response.clone().text());
     assert.deepEqual(await response.json(), { trip_id: tripId, created: true });
     assert.equal(inserted.passenger_id, passengerId);
@@ -140,7 +141,7 @@ test("VTC quote is server-priced and can be converted into a trip", async () => 
       pickup_province: "Madrid",
       pickup_latitude: 40.4168,
       pickup_longitude: -3.7038,
-    }, { authorization: "Bearer passenger-token" }));
+    }, { cookie: "taxiya_access=passenger-token" }));
     assert.equal(quoteResponse.status, 200, await quoteResponse.clone().text());
     const quote = await quoteResponse.json();
     assert.equal(quote.currency, "EUR");
@@ -150,7 +151,7 @@ test("VTC quote is server-priced and can be converted into a trip", async () => 
     const createResponse = await createTrip(request("https://taxiya.test/api/trips/book", {
       action: "create",
       quote_token: quote.quote_token,
-    }, { authorization: "Bearer passenger-token" }));
+    }, { cookie: "taxiya_access=passenger-token" }));
     assert.equal(createResponse.status, 200);
     assert.equal(inserted.service_type, "vtc");
     assert.equal(inserted.quoted_fare_cents, 1900);
@@ -201,7 +202,7 @@ test("Stripe Checkout sends the 10% platform fee and 90% driver transfer", async
   try {
     const response = await createCheckout(request("https://taxiya.test/api/stripe/checkout", {
       trip_id: tripId,
-    }, { authorization: "Bearer passenger-token" }));
+    }, { cookie: "taxiya_access=passenger-token" }));
     assert.equal(response.status, 200);
     assert.equal((await response.json()).url, "https://checkout.stripe.test/session");
     assert.equal(paymentCreated, true);
@@ -250,7 +251,7 @@ test("Stripe Checkout reuses an open session instead of creating a second charge
   try {
     const response = await createCheckout(request("https://taxiya.test/api/stripe/checkout", {
       trip_id: tripId,
-    }, { authorization: "Bearer passenger-token" }));
+    }, { cookie: "taxiya_access=passenger-token" }));
     assert.equal(response.status, 200);
     assert.equal((await response.json()).url, "https://checkout.stripe.test/existing");
     assert.equal(createSessionCalls, 0);
@@ -354,7 +355,7 @@ test("Nearby map only returns verified Taxi vehicles and never exposes pre-booki
   try {
     const response = await nearbyVehicles(new Request(
       "https://taxiya.test/api/vehicles/nearby?lat=37.3891&lng=-5.9845&province=Sevilla&service=all",
-      { headers: { authorization: "Bearer passenger-token" } },
+      { headers: { cookie: "taxiya_access=passenger-token" } },
     ));
     assert.equal(response.status, 200);
     const result = await response.json();
@@ -375,7 +376,7 @@ test("Nearby map rejects unsupported provinces before querying live locations", 
   try {
     const response = await nearbyVehicles(new Request(
       "https://taxiya.test/api/vehicles/nearby?lat=37.3891&lng=-5.9845&province=Lisboa",
-      { headers: { authorization: "Bearer passenger-token" } },
+      { headers: { cookie: "taxiya_access=passenger-token" } },
     ));
     assert.equal(response.status, 400);
     assert.equal(called, false);
@@ -404,7 +405,7 @@ test("Driver document upload rejects a spoofed PDF before storage", async () => 
     form.set("document_type", "taxi_license");
     form.set("file", new File([new Uint8Array([0x00, 0x01, 0x02])], "permit.pdf", { type: "application/pdf" }));
     const response = await uploadDriverDocument(new Request("https://taxiya.test/api/driver/documents", {
-      method: "POST", headers: { authorization: "Bearer driver-token" }, body: form,
+      method: "POST", headers: { cookie: "taxiya_access=driver-token" }, body: form,
     }));
     assert.equal(response.status, 400);
     assert.equal(storageCalled, false);
@@ -452,7 +453,7 @@ test("Driver document upload disables the vehicle before writing its review reco
     form.set("document_type", "taxi_license");
     form.set("file", new File(["%PDF-1.4 TAXIYA"], "permit.pdf", { type: "application/pdf" }));
     const response = await uploadDriverDocument(new Request("https://taxiya.test/api/driver/documents", {
-      method: "POST", headers: { authorization: "Bearer driver-token" }, body: form,
+      method: "POST", headers: { cookie: "taxiya_access=driver-token" }, body: form,
     }));
     assert.equal(response.status, 201);
     assert.deepEqual(calls, ["storage-upload", "vehicle-deactivated", "document-record"]);
@@ -469,8 +470,10 @@ test("Vehicle verification approval is blocked without province compliance confi
     if (url.endsWith("/auth/v1/user")) {
       return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
     }
-    if (url.includes("/rest/v1/vehicles?select=id,service_type,verification_status")) {
-      return json([{ id: vehicleId, service_type: "taxi", verification_status: "pending" }]);
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type,verification_status,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province&id=eq.")) {
+      return json([{ id: vehicleId, driver_id: driverId, service_type: "taxi", verification_status: "pending",
+        permit_reference: null, permit_holder_name: null, permit_issuing_authority: null,
+        permit_valid_until: null, service_province: null }]);
     }
     if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") vehicleUpdated = true;
     throw new Error("Unexpected request: " + url);
@@ -478,7 +481,7 @@ test("Vehicle verification approval is blocked without province compliance confi
   try {
     const response = await reviewDriverVerification(request("https://taxiya.test/api/admin/driver-verification", {
       action: "review_vehicle", vehicle_id: vehicleId, decision: "approved",
-    }, { authorization: "Bearer admin-token" }));
+    }, { cookie: "taxiya_access=admin-token" }));
     assert.equal(response.status, 409);
     assert.equal(vehicleUpdated, false);
   } finally {
@@ -497,7 +500,7 @@ test("Unconfirmed or non-allowlisted users cannot approve driver vehicles", asyn
   try {
     const response = await reviewDriverVerification(request("https://taxiya.test/api/admin/driver-verification", {
       action: "review_vehicle", vehicle_id: vehicleId, decision: "approved",
-    }, { authorization: "Bearer user-token" }));
+    }, { cookie: "taxiya_access=user-token" }));
     assert.equal(response.status, 403);
   } finally {
     restoreEnv();
@@ -518,7 +521,7 @@ test("Selecting VTC does not query or expose pre-contract live vehicle positions
   try {
     const response = await nearbyVehicles(new Request(
       "https://taxiya.test/api/vehicles/nearby?lat=37.3891&lng=-5.9845&province=Sevilla&service=vtc",
-      { headers: { authorization: "Bearer passenger-token" } },
+      { headers: { cookie: "taxiya_access=passenger-token" } },
     ));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { vehicles: [], count: 0 });
@@ -544,7 +547,7 @@ test("Tampered or cross-passenger VTC quotes cannot create a trip", async () => 
   try {
     const response = await createTrip(request("https://taxiya.test/api/trips/book", {
       action: "create", quote_token: "eyJmb28iOiJiYXIifQ.invalid-signature",
-    }, { authorization: "Bearer passenger-token" }));
+    }, { cookie: "taxiya_access=passenger-token" }));
     assert.equal(response.status, 409);
     assert.equal(tripCreated, false);
   } finally {
@@ -567,7 +570,7 @@ test("Taxi booking rejects coordinates outside the permitted geographic range", 
       action: "taxi_create", request_id: tripId, service_type: "taxi",
       pickup_address: "Sevilla", destination_address: "Madrid",
       pickup_province: "Sevilla", pickup_latitude: 95, pickup_longitude: -5,
-    }, { authorization: "Bearer passenger-token" }));
+    }, { cookie: "taxiya_access=passenger-token" }));
     assert.equal(response.status, 400);
   } finally {
     restoreEnv();
@@ -598,7 +601,7 @@ test("GPS province verification blocks a booking when the selected province is f
       action: "taxi_create", request_id: tripId, service_type: "taxi",
       pickup_address: "Sevilla", destination_address: "Madrid",
       pickup_province: "Sevilla", pickup_latitude: 40.4168, pickup_longitude: -3.7038,
-    }, { authorization: "Bearer passenger-token" }));
+    }, { cookie: "taxiya_access=passenger-token" }));
     assert.equal(response.status, 422);
     assert.equal(tripCreated, false);
   } finally {
@@ -829,14 +832,14 @@ test("Cancellation fee uses a new Stripe idempotency key only when the saved car
     throw new Error("Unexpected request: " + url);
   };
   try {
-    const first = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId }, {
-      authorization: "Bearer passenger-token",
+    const first = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId, confirm_fee: true }, {
+      cookie: "taxiya_access=passenger-token",
     }));
     assert.equal(first.status, 200);
     cancellationStatus = "failed";
     paymentMethod = "pm_test_new";
-    const retry = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId }, {
-      authorization: "Bearer passenger-token",
+    const retry = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId, confirm_fee: true }, {
+      cookie: "taxiya_access=passenger-token",
     }));
     assert.equal(retry.status, 200);
     assert.equal(keys.length, 2);
@@ -864,7 +867,7 @@ test("Cancellation remains available but does not charge the EUR 5 fee before ex
   };
   try {
     const response = await cancelTrip(request("https://taxiya.test/api/trips/cancel", { trip_id: tripId }, {
-      authorization: "Bearer passenger-token",
+      cookie: "taxiya_access=passenger-token",
     }));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { cancelled: true, fee_charged: false, fee_cents: 0 });
@@ -900,7 +903,7 @@ test("Vehicle map independently rejects stale GPS and vehicles outside the 15 km
     try {
       const response = await nearbyVehicles(new Request(
         "https://taxiya.test/api/vehicles/nearby?lat=37.3891&lng=-5.9845&province=Sevilla&service=all",
-        { headers: { authorization: "Bearer passenger-token" } },
+        { headers: { cookie: "taxiya_access=passenger-token" } },
       ));
       assert.equal(response.status, 200);
       assert.equal((await response.json()).count, 0, mode);
@@ -919,16 +922,12 @@ test("Vehicle approval remains blocked when any required Taxi document is missin
     if (url.endsWith("/auth/v1/user")) {
       return json({ id: "77777777-7777-4777-8777-777777777777", email: "admin@taxiya.test", email_confirmed_at: new Date().toISOString() });
     }
-    if (url.includes("/rest/v1/vehicles?select=id,service_type,verification_status")) {
-      return json([{ id: vehicleId, service_type: "taxi", verification_status: "pending" }]);
+    if (url.includes("/rest/v1/vehicles?select=id,driver_id,service_type,verification_status,permit_reference,permit_holder_name,permit_issuing_authority,permit_valid_until,service_province&id=eq.")) {
+      return json([{ id: vehicleId, driver_id: driverId, service_type: "taxi", verification_status: "pending",
+        permit_reference: "LIC-TEST-001", permit_holder_name: "Test Driver", permit_issuing_authority: "Comunidad Autónoma",
+        permit_valid_until: "2099-12-31", service_province: "Madrid" }]);
     }
-    if (url.includes("/rest/v1/documents?select=document_type")) return json([
-      { document_type: "driver_identity" },
-      { document_type: "driving_license" },
-      { document_type: "taxi_license" },
-      { document_type: "vehicle_registration" },
-      { document_type: "insurance" },
-    ]);
+    if (url.includes("/rest/v1/documents?select=document_type,owner_id,storage_path&vehicle_id=eq.")) return json([]);
     if (url.includes("/rest/v1/vehicles?id=eq.") && init.method === "PATCH") vehicleUpdated = true;
     throw new Error("Unexpected request: " + url);
   };
@@ -936,7 +935,7 @@ test("Vehicle approval remains blocked when any required Taxi document is missin
     const response = await reviewDriverVerification(request("https://taxiya.test/api/admin/driver-verification", {
       action: "review_vehicle", vehicle_id: vehicleId, decision: "approved",
       checklist: { local_compliance_verified: true },
-    }, { authorization: "Bearer admin-token" }));
+    }, { cookie: "taxiya_access=admin-token" }));
     assert.equal(response.status, 409);
     assert.equal(vehicleUpdated, false);
   } finally {
@@ -962,7 +961,7 @@ test("Taxi booking fails closed when Google reverse-geocoding is not configured"
       action: "taxi_create", request_id: tripId, service_type: "taxi",
       pickup_address: "Puerta del Sol, Madrid", destination_address: "Atocha, Madrid",
       pickup_province: "Madrid", pickup_latitude: 40.4168, pickup_longitude: -3.7038,
-    }, { authorization: "Bearer passenger-token" }));
+    }, { cookie: "taxiya_access=passenger-token" }));
     assert.equal(response.status, 503);
     assert.equal(tripCreated, false);
   } finally {
@@ -989,7 +988,7 @@ test("VTC quotes are rejected when the pickup province has no approved tariff", 
       action: "quote", service_type: "vtc",
       pickup_address: "Alicante", destination_address: "Valencia",
       pickup_province: "Alicante", pickup_latitude: 38.3452, pickup_longitude: -0.481,
-    }, { authorization: "Bearer passenger-token" }));
+    }, { cookie: "taxiya_access=passenger-token" }));
     assert.equal(response.status, 503);
     assert.equal(externalMapsCalled, false);
   } finally {
@@ -1033,7 +1032,7 @@ test("Stripe Connect creates one Spanish Express payout account with transfer ca
   };
   try {
     const response = await createConnectAccount(new Request("https://taxiya.test/api/stripe/connect", {
-      method: "POST", headers: { authorization: "Bearer driver-token" },
+      method: "POST", headers: { cookie: "taxiya_access=driver-token" },
     }));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { url: "https://connect.stripe.test/onboarding" });
@@ -1061,7 +1060,7 @@ test("Stripe Connect status requires a driver and confirms both payouts and tran
   };
   try {
     const response = await getConnectStatus(new Request("https://taxiya.test/api/stripe/connect/status", {
-      headers: { authorization: "Bearer driver-token" },
+      headers: { cookie: "taxiya_access=driver-token" },
     }));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
@@ -1072,6 +1071,55 @@ test("Stripe Connect status requires a driver and confirms both payouts and tran
   }
 });
 
+
+
+test("Supabase proxy enforces the explicit table and driver-RPC operation allowlist", async () => {
+  configureEnv();
+  const forwarded = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return json({ id: passengerId });
+    forwarded.push({ url, method: init.method || "GET" });
+    return json([{ ok: true }]);
+  };
+  const context = (...path) => ({ params: Promise.resolve({ path }) });
+  const sessionHeaders = { cookie: "taxiya_access=passenger-token" };
+  try {
+    const allowedRpc = await supabaseProxyPost(new Request("https://taxiya.test/api/supabase/rest/v1/rpc/get_my_trip_offers", {
+      method: "POST", headers: { ...sessionHeaders, origin: "https://taxiya.test", "content-type": "application/json" }, body: "{}",
+    }), context("rest", "v1", "rpc", "get_my_trip_offers"));
+    assert.equal(allowedRpc.status, 200);
+    assert.equal(forwarded.length, 1);
+    assert.equal(forwarded[0].url, "https://supabase.test/rest/v1/rpc/get_my_trip_offers");
+
+    forwarded.length = 0;
+    const arbitraryRpc = await supabaseProxyPost(new Request("https://taxiya.test/api/supabase/rest/v1/rpc/delete_everything", {
+      method: "POST", headers: { ...sessionHeaders, origin: "https://taxiya.test", "content-type": "application/json" }, body: "{}",
+    }), context("rest", "v1", "rpc", "delete_everything"));
+    assert.equal(arbitraryRpc.status, 404);
+    assert.equal(forwarded.length, 0);
+
+    const arbitraryWrite = await supabaseProxyPost(new Request("https://taxiya.test/api/supabase/rest/v1/profiles", {
+      method: "POST", headers: { ...sessionHeaders, origin: "https://taxiya.test", "content-type": "application/json" }, body: "{}",
+    }), context("rest", "v1", "profiles"));
+    assert.equal(arbitraryWrite.status, 404);
+    assert.equal(forwarded.length, 0);
+
+    const allowedProfileUpdate = await supabaseProxyPatch(new Request("https://taxiya.test/api/supabase/rest/v1/profiles?id=eq." + passengerId, {
+      method: "PATCH", headers: { ...sessionHeaders, origin: "https://taxiya.test", "content-type": "application/json" }, body: JSON.stringify({ city: "Madrid" }),
+    }), context("rest", "v1", "profiles"));
+    assert.equal(allowedProfileUpdate.status, 200);
+    assert.equal(forwarded.length, 1);
+    assert.equal(forwarded[0].method, "PATCH");
+
+    const unsupportedStorage = await supabaseProxyGet(new Request("https://taxiya.test/api/supabase/storage/v1/object/private/file", {
+      headers: sessionHeaders,
+    }), context("storage", "v1", "object", "private", "file"));
+    assert.equal(unsupportedStorage.status, 404);
+  } finally {
+    restoreEnv();
+  }
+});
 
 test("Closed beta gate rejects wrong access keys without setting a session cookie", async () => {
   configureEnv({ TAXIYA_BETA_ACCESS_KEY: "test-beta-access-key-with-at-least-32-characters" });

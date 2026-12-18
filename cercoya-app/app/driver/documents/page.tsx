@@ -66,10 +66,9 @@ export default function DriverDocumentsPage() {
 
   const loadDocuments = useCallback(async () => {
     const session = await getTaxiyaSession();
-    const token = session?.access_token || "";
-    if (!token) { setMessage(t.login); setLoading(false); return; }
+    if (!session) { setMessage(t.login); setLoading(false); return; }
     try {
-      const response = await fetch("/api/driver/documents", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+      const response = await fetch("/api/driver/documents", { credentials: "same-origin", cache: "no-store" });
       const result = await response.json() as { vehicles?: Vehicle[]; documents?: DriverDocument[]; error?: string };
       if (!response.ok) throw new Error(result.error || t.error);
       const nextVehicles = result.vehicles || [];
@@ -100,8 +99,7 @@ export default function DriverDocumentsPage() {
     event.preventDefault();
     if (!vehicleId || !file || busy) { setMessage(t.error); return; }
     const session = await getTaxiyaSession();
-    const token = session?.access_token || "";
-    if (!token) { setMessage(t.login); return; }
+    if (!session) { setMessage(t.login); return; }
     setBusy(true);
     setMessage("");
     try {
@@ -109,7 +107,7 @@ export default function DriverDocumentsPage() {
       form.set("vehicle_id", vehicleId);
       form.set("document_type", documentType);
       form.set("file", file);
-      const response = await fetch("/api/driver/documents", { method: "POST", headers: { Authorization: "Bearer " + token }, body: form });
+      const response = await fetch("/api/driver/documents", { method: "POST", credentials: "same-origin", body: form });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || t.error);
       setFile(null);

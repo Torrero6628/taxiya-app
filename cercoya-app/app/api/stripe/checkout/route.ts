@@ -7,6 +7,16 @@ function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
 }
 
+function hasSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 async function supabaseRequest(url: string, serviceKey: string, path: string, init: RequestInit = {}) {
   return fetch(url + path, {
     ...init,
@@ -21,6 +31,7 @@ async function supabaseRequest(url: string, serviceKey: string, path: string, in
 }
 
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) return jsonError("Cross-origin payment requests are not allowed.", 403);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -31,8 +42,14 @@ export async function POST(request: Request) {
     return jsonError("Passenger payments are not configured on the server.", 503);
   }
 
-  const authorization = request.headers.get("authorization") || "";
-  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+  let accessToken = "";
+  try {
+    accessToken = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  } catch {
+    return jsonError("Authentication required.", 401);
+  }
   if (!accessToken) return jsonError("Authentication required.", 401);
 
   try {
@@ -82,9 +99,18 @@ export async function POST(request: Request) {
       cache: "no-store",
     });
     const account = await accountResponse.json() as {
-      payouts_enabled?: boolean; capabilities?: { transfers?: string }; error?: { message?: string };
+      payouts_enabled?: boolean;
+      capabilities?: { transfers?: string };
+      metadata?: { taxiya_user_id?: string };
+      error?: { message?: string };
     };
-    if (!accountResponse.ok || !account.payouts_enabled || account.capabilities?.transfers !== "active") {
+    if (!accountResponse.ok) {
+      return jsonError("Could not verify the driver's Stripe payout account.", 502);
+    }
+    if (account.metadata?.taxiya_user_id !== trip.assigned_driver_id) {
+      return jsonError("The Stripe payout account does not belong to the assigned driver. Contact TAXIYA support.", 409);
+    }
+    if (!account.payouts_enabled || account.capabilities?.transfers !== "active") {
       return jsonError("The driver's Stripe payout account is not ready to receive this payment.", 409);
     }
 
@@ -98,21 +124,33 @@ export async function POST(request: Request) {
       return jsonError("The stored driver payout does not match the fare. Contact support.", 409);
     }
 
-    const paymentQuery = "/rest/v1/trip_payments?select=id,payment_status,stripe_checkout_session_id,provider_payment_id,amount_cents&trip_id=eq." + encodeURIComponent(tripId);
+    const paymentQuery = "/rest/v1/trip_payments?select=id,passenger_id,driver_id,payment_status,stripe_checkout_session_id,provider_payment_id,amount_cents,platform_fee_cents,driver_payout_cents,commission_bps,commission_percent&trip_id=eq." + encodeURIComponent(tripId);
     const existingResponse = await supabaseRequest(supabaseUrl, serviceKey, paymentQuery);
     if (!existingResponse.ok) return jsonError("Could not check the payment record.", 502);
     const existingRows = await existingResponse.json() as Array<{
-      id: string; payment_status: string; stripe_checkout_session_id: string | null;
-      provider_payment_id: string | null; amount_cents: number;
+      id: string; passenger_id: string; driver_id: string | null; payment_status: string;
+      stripe_checkout_session_id: string | null; provider_payment_id: string | null;
+      amount_cents: number; platform_fee_cents: number; driver_payout_cents: number;
+      commission_bps: number; commission_percent: number;
     }>;
     let payment = existingRows[0];
     if (payment?.payment_status === "paid") return jsonError("This trip has already been paid.", 409);
-    if (payment && payment.amount_cents !== amount) return jsonError("The payment amount has changed. Contact support.", 409);
+    if (payment && (
+      payment.passenger_id !== authUser.id ||
+      payment.driver_id !== trip.assigned_driver_id ||
+      payment.amount_cents !== amount ||
+      payment.platform_fee_cents !== fee ||
+      payment.driver_payout_cents !== payout ||
+      payment.commission_bps !== PLATFORM_COMMISSION_BPS ||
+      Number(payment.commission_percent) !== 5
+    )) {
+      return jsonError("The saved payment details no longer match this trip, driver, or 5% commission. Contact TAXIYA support.", 409);
+    }
 
     if (trip.platform_fee_cents === null || trip.driver_payout_cents === null) {
       const fareUpdate = await supabaseRequest(
         supabaseUrl, serviceKey, "/rest/v1/trips?id=eq." + encodeURIComponent(tripId),
-        { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ platform_fee_cents: fee, driver_payout_cents: payout }) },
+        { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ platform_fee_cents: fee, driver_payout_cents: payout, platform_commission_percent: 5 }) },
       );
       if (!fareUpdate.ok) return jsonError("Could not record the fare breakdown.", 502);
       const updatedFareRows = await fareUpdate.json() as Array<{ id: string; platform_fee_cents: number; driver_payout_cents: number }>;
@@ -134,38 +172,40 @@ export async function POST(request: Request) {
         currency?: string; payment_intent?: string | { id?: string } | null;
         metadata?: Record<string, string>;
       };
-      if (oldSession.status === "open" && oldSession.url) {
-        return NextResponse.json({ url: oldSession.url });
+      if (oldSession.status === "open") {
+        if (
+          oldSession.amount_total !== amount ||
+          oldSession.currency?.toLowerCase() !== "eur" ||
+          oldSession.metadata?.trip_id !== tripId ||
+          oldSession.metadata?.passenger_id !== authUser.id ||
+          oldSession.metadata?.driver_id !== trip.assigned_driver_id
+        ) {
+          return jsonError("The previous Stripe checkout no longer matches this trip. Contact TAXIYA support.", 409);
+        }
+        // Never reuse an open checkout created under an earlier fare,
+        // commission, or connected-account configuration. Expire it first;
+        // only then may a fresh session be created with today's verified split.
+        const expireResponse = await fetch(
+          stripeApi + "/checkout/sessions/" + encodeURIComponent(payment.stripe_checkout_session_id!) + "/expire",
+          { method: "POST", headers: { Authorization: "Bearer " + stripeKey }, cache: "no-store" },
+        );
+        if (!expireResponse.ok) {
+          return jsonError("Could not safely close the previous Stripe checkout. Do not start another payment yet.", 502);
+        }
+        const expiredSession = await expireResponse.json() as { id?: string; status?: string };
+        if (expiredSession.id !== payment.stripe_checkout_session_id || expiredSession.status !== "expired") {
+          return jsonError("Stripe did not confirm that the previous checkout was closed. Do not start another payment yet.", 409);
+        }
+        oldSession.status = "expired";
       }
       // Only a confirmed expired session may be replaced. A complete or unknown
       // state must never create a second payable checkout.
       if (oldSession.status === "complete") {
         if (oldSession.payment_status === "paid") {
-          const intentId = typeof oldSession.payment_intent === "string"
-            ? oldSession.payment_intent
-            : oldSession.payment_intent?.id;
-          if (
-            oldSession.amount_total !== amount ||
-            oldSession.currency?.toLowerCase() !== "eur" ||
-            !intentId ||
-            oldSession.metadata?.trip_id !== tripId ||
-            oldSession.metadata?.passenger_id !== authUser.id ||
-            oldSession.metadata?.driver_id !== trip.assigned_driver_id
-          ) {
-            return jsonError("Stripe's completed payment does not match this trip. Contact TAXIYA support.", 409);
-          }
-          const reconcileResponse = await supabaseRequest(
-            supabaseUrl, serviceKey,
-            "/rest/v1/trip_payments?trip_id=eq." + encodeURIComponent(tripId) + "&stripe_checkout_session_id=eq." + encodeURIComponent(payment.stripe_checkout_session_id),
-            { method: "PATCH", body: JSON.stringify({
-              payment_status: "paid", provider_payment_id: intentId,
-              paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-            }) },
-          );
-          if (!reconcileResponse.ok) {
-            return jsonError("Stripe confirms payment, but TAXIYA could not update its payment record. Contact support; do not pay again.", 502);
-          }
-          return jsonError("Payment is already completed. Refresh your trips.", 409);
+          // A completed session must be reconciled by the webhook, which
+          // independently verifies the PaymentIntent fee and destination.
+          // Do not mark the ledger paid from Checkout Session fields alone.
+          return jsonError("Stripe reports a completed payment. TAXIYA is verifying the payment details; do not pay again. Refresh your trips shortly.", 409);
         }
         return jsonError("Your payment is still being processed. Refresh your trips in a moment.", 409);
       }
@@ -183,7 +223,7 @@ export async function POST(request: Request) {
           body: JSON.stringify({
             trip_id: tripId, passenger_id: authUser.id, driver_id: trip.assigned_driver_id,
             currency: "EUR", amount_cents: amount, platform_fee_cents: fee,
-            driver_payout_cents: payout, commission_bps: PLATFORM_COMMISSION_BPS, payment_status: "pending",
+            driver_payout_cents: payout, commission_bps: PLATFORM_COMMISSION_BPS, commission_percent: 5, payment_status: "pending",
             payment_provider: "stripe",
           }),
         },
@@ -195,7 +235,19 @@ export async function POST(request: Request) {
       if (!Array.isArray(created) || !created[0]?.id) {
         return jsonError("The payment record was not confirmed. Refresh and try again.", 502);
       }
-      payment = { id: created[0].id, payment_status: "pending", stripe_checkout_session_id: null, provider_payment_id: null, amount_cents: amount };
+      payment = {
+        id: created[0].id,
+        passenger_id: authUser.id,
+        driver_id: trip.assigned_driver_id,
+        payment_status: "pending",
+        stripe_checkout_session_id: null,
+        provider_payment_id: null,
+        amount_cents: amount,
+        platform_fee_cents: fee,
+        driver_payout_cents: payout,
+        commission_bps: PLATFORM_COMMISSION_BPS,
+        commission_percent: 5,
+      };
     } else {
       // Detach an expired/unknown previous session atomically before creating
       // another one. This prevents its delayed webhook from marking a newer
@@ -249,7 +301,11 @@ export async function POST(request: Request) {
       headers: {
         Authorization: "Bearer " + stripeKey,
         "Content-Type": "application/x-www-form-urlencoded",
-        "Idempotency-Key": "taxiya-trip-checkout-" + tripId + "-" + (payment.stripe_checkout_session_id || "first") + "-" + checkoutAttemptWindow,
+        // All concurrent attempts for the same trip, fare, driver, and
+        // 15-minute window share one Stripe idempotency key. This prevents
+        // two requests racing after the ledger session reference is cleared
+        // from creating two independently payable Checkout Sessions.
+        "Idempotency-Key": "taxiya-trip-checkout-" + tripId + "-" + amount + "-" + trip.assigned_driver_id + "-" + checkoutAttemptWindow,
       },
       body: form,
       cache: "no-store",

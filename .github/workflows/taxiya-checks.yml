@@ -13,10 +13,10 @@ on:
 permissions:
   contents: read
 
-# Only one clean Supabase stack may run for this branch at a time.
+# Serialize QA runs across push and pull-request refs to prevent local Supabase port collisions.
 concurrency:
-  group: taxiya-qa-${{ github.ref }}
-  cancel-in-progress: true
+  group: taxiya-qa-supabase
+  cancel-in-progress: false
 
 jobs:
   build:

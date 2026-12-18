@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { useState, type FormEvent } from "react";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 type Role = "passenger" | "driver";
 type Service = "taxi" | "vtc";
@@ -19,8 +19,9 @@ const words = {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [language, setLanguage] = useTaxiyaLanguage();
-  const [role, setRole] = useState<Role>("passenger");
+  const [role, setRole] = useState<Role>(searchParams.get("role") === "driver" ? "driver" : "passenger");
   const [service, setService] = useState<Service>("taxi");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,57 +50,35 @@ export default function RegisterPage() {
       setMessage(t.missing);
       return;
     }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) {
-      setMessage(t.config);
-      return;
-    }
-
     setBusy(true);
     try {
-      const response = await fetch(url + "/auth/v1/signup", {
+      const response = await fetch("/api/auth/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key },
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
         body: JSON.stringify({
-          email, password,
-          data: { role, full_name: fullName, phone, city, service_type: role === "driver" ? service : null, vehicle_make: role === "driver" ? make : null, vehicle_model: role === "driver" ? model : null, plate_number: role === "driver" ? plate : null, permit_reference: role === "driver" ? permit : null, permit_holder_name: role === "driver" ? permitHolder : null, permit_issuing_authority: role === "driver" ? permitAuthority : null, permit_valid_until: role === "driver" ? permitValidUntil : null, service_province: role === "driver" ? serviceProvince : null },
+          email,
+          password,
+          data: {
+            role, full_name: fullName, phone, city,
+            service_type: role === "driver" ? service : null,
+            vehicle_make: role === "driver" ? make : null,
+            vehicle_model: role === "driver" ? model : null,
+            plate_number: role === "driver" ? plate : null,
+            permit_reference: role === "driver" ? permit : null,
+            permit_holder_name: role === "driver" ? permitHolder : null,
+            permit_issuing_authority: role === "driver" ? permitAuthority : null,
+            permit_valid_until: role === "driver" ? permitValidUntil : null,
+            service_province: role === "driver" ? serviceProvince : null,
+          },
         }),
       });
-      const result = await response.json().catch(() => ({})) as {
-        msg?: string;
-        message?: string;
-        error_description?: string;
-        error?: string;
-        code?: string;
-        details?: string;
-        hint?: string;
-        access_token?: string;
-        refresh_token?: string;
-        user?: { id?: string; [key: string]: unknown };
-        expires_at?: number;
-        expires_in?: number;
-      };
-      if (!response.ok) {
-        const diagnostic = [
-          result.msg,
-          result.message,
-          result.error_description,
-          result.error,
-          result.code,
-          result.details,
-          result.hint,
-        ].filter((value): value is string => typeof value === "string" && value.trim().length > 0);
-        const uniqueDiagnostic = [...new Set(diagnostic)];
-        const reason = uniqueDiagnostic.length > 0 ? uniqueDiagnostic.join(" · ") : t.error;
-        throw new Error(`${reason} (HTTP ${response.status})`);
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error || t.error);
       }
-
-      if (result.access_token && result.user?.id) {
-        const expiresAt = typeof result.expires_at === "number"
-          ? result.expires_at
-          : Math.floor(Date.now() / 1000) + (result.expires_in || 3600);
-        localStorage.setItem("taxiya_session", JSON.stringify({ access_token: result.access_token, refresh_token: result.refresh_token, user_id: result.user.id, expires_at: expiresAt }));
+      if (!result.confirmationRequired) {
         router.push(role === "passenger" ? "/account" : "/");
         return;
       }

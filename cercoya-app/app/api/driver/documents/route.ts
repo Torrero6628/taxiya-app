@@ -17,6 +17,16 @@ const DOCUMENT_TYPES = new Set([
 
 type AuthenticatedUser = { id: string; email?: string };
 
+function hasSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -30,8 +40,14 @@ function config() {
 }
 
 async function authenticate(request: Request, cfg: NonNullable<ReturnType<typeof config>>) {
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+  let token = "";
+  try {
+    token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  } catch {
+    return null;
+  }
   if (!token) return null;
   const response = await fetch(cfg.supabaseUrl + "/auth/v1/user", {
     headers: { apikey: cfg.anonKey, Authorization: "Bearer " + token },
@@ -92,6 +108,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) return fail("Cross-origin document submissions are not allowed.", 403);
+
   const cfg = config();
   if (!cfg) return fail("Document service is not configured.", 503);
 

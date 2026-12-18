@@ -115,10 +115,13 @@ async function getPassenger(request: Request): Promise<PassengerAccess> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.replace(/^Bearer\s+/i, "");
-  if (!supabaseUrl || !anonKey || !serviceKey) return { error: "Booking service is not configured.", status: 503 as const };
-  if (!token || token === authorization) return { error: "Authentication required.", status: 401 as const };
+  if (!supabaseUrl || !anonKey || !serviceKey) {
+    return { error: "Server authentication is not configured.", status: 503 as const };
+  }
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+  const token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  if (!token) return { error: "Authentication required.", status: 401 as const };
 
   const auth = await fetch(supabaseUrl + "/auth/v1/user", {
     headers: { apikey: anonKey, Authorization: "Bearer " + token },
@@ -181,6 +184,17 @@ async function insertTrip(
 }
 
 export async function POST(request: Request) {
+  const requestOrigin = request.headers.get("origin");
+  let expectedOrigin: string;
+  try {
+    expectedOrigin = new URL(request.url).origin;
+  } catch {
+    return fail("Request origin could not be verified.", 403);
+  }
+  if (!requestOrigin || requestOrigin !== expectedOrigin) {
+    return fail("Cross-origin request rejected.", 403);
+  }
+
   try {
     const passenger = await getPassenger(request);
     if ("error" in passenger) return fail(passenger.error, passenger.status);

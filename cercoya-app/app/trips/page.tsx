@@ -51,17 +51,15 @@ export default function TripsPage() {
     try {
       const session = await getTaxiyaSession();
       if (!session) { setMessage(t.login); setTrips([]); return; }
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url || !key) throw new Error(t.error);
+      const url = "/api/supabase";
+          if (!url) throw new Error(t.error);
       const query = new URLSearchParams({
         select: "id,service_type,pickup_address,destination_address,status,requested_at,driver_latitude,driver_longitude,driver_location_updated_at,final_fare_cents",
         passenger_id: "eq." + session.user_id,
         order: "requested_at.desc",
         limit: "50",
       });
-      const response = await fetch(url + "/rest/v1/trips?" + query.toString(), {
-        headers: { apikey: key, Authorization: "Bearer " + session.access_token },
+      const response = await fetch("/api/supabase/rest/v1/trips?" + query.toString(), {
         cache: "no-store",
       });
       if (!response.ok) throw new Error(t.error);
@@ -69,12 +67,12 @@ export default function TripsPage() {
       if (loadedTrips.length > 0) {
         const tripIds = "in.(" + loadedTrips.map((trip) => trip.id).join(",") + ")";
         const [paymentResponse, ratingResponse] = await Promise.all([
-          fetch(url + "/rest/v1/trip_payments?" + new URLSearchParams({
+          fetch("/api/supabase/rest/v1/trip_payments?" + new URLSearchParams({
             select: "trip_id,payment_status", passenger_id: "eq." + session.user_id, trip_id: tripIds,
-          }).toString(), { headers: { apikey: key, Authorization: "Bearer " + session.access_token }, cache: "no-store" }),
-          fetch(url + "/rest/v1/trip_ratings?" + new URLSearchParams({
+          }).toString(), { cache: "no-store" }),
+          fetch("/api/supabase/rest/v1/trip_ratings?" + new URLSearchParams({
             select: "trip_id,stars", passenger_id: "eq." + session.user_id, trip_id: tripIds,
-          }).toString(), { headers: { apikey: key, Authorization: "Bearer " + session.access_token }, cache: "no-store" }),
+          }).toString(), { cache: "no-store" }),
         ]);
         if (!paymentResponse.ok || !ratingResponse.ok) throw new Error(t.error);
         const payments = await paymentResponse.json() as Array<{ trip_id: string; payment_status: string }>;
@@ -110,18 +108,16 @@ export default function TripsPage() {
 
   async function cancelTrip(trip: Trip) {
     const session = await getTaxiyaSession();
-    const accessToken = session?.access_token || "";
-    if (!accessToken) { setMessage(t.login); return; }
+    if (!session) { setMessage(t.login); return; }
     if (!window.confirm(t.cancelConfirm)) return;
     setCancelBusy(trip.id);
     setMessage("");
     try {
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url || !key) throw new Error(t.cancelError);
+      const url = "/api/supabase";
+          if (!url) throw new Error(t.cancelError);
       const response = await fetch("/api/trips/cancel", {
         method: "POST",
-        headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ trip_id: trip.id, confirm_fee: true }),
       });
       const result = await response.json() as { cancelled?: boolean; fee_charged?: boolean; error?: string };
@@ -141,22 +137,21 @@ export default function TripsPage() {
     const form = event.currentTarget;
     const data = new FormData(form);
     const session = await getTaxiyaSession();
-    if (!session?.access_token) { setMessage(t.login); return; }
+    if (!session) { setMessage(t.login); return; }
     const stars = Number(data.get("stars"));
     const comment = String(data.get("comment") || "").trim();
     if (!Number.isInteger(stars) || stars < 1 || stars > 5 || comment.length > 1000) {
       setRatingNotice((current) => ({ ...current, [trip.id]: t.ratingError }));
       return;
     }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) { setRatingNotice((current) => ({ ...current, [trip.id]: t.ratingError })); return; }
+    const url = "/api/supabase";
+      if (!url) { setRatingNotice((current) => ({ ...current, [trip.id]: t.ratingError })); return; }
     setRatingBusy(trip.id);
     setRatingNotice((current) => ({ ...current, [trip.id]: "" }));
     try {
-      const response = await fetch(url + "/rest/v1/trip_ratings", {
+      const response = await fetch("/api/supabase/rest/v1/trip_ratings", {
         method: "POST",
-        headers: { apikey: key, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json", Prefer: "return=minimal" },
+        headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
         body: JSON.stringify({ trip_id: trip.id, stars, comment: comment || null }),
         cache: "no-store",
       });
@@ -171,14 +166,13 @@ export default function TripsPage() {
 
   async function payTrip(trip: Trip) {
     const session = await getTaxiyaSession();
-    const accessToken = session?.access_token || "";
-    if (!accessToken) { setMessage(t.login); return; }
+    if (!session) { setMessage(t.login); return; }
     setPaymentBusy(trip.id);
     setMessage("");
     try {
       const response = await fetch("/api/stripe/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + accessToken },
+        headers: { "Content-Type": "application/json", },
         body: JSON.stringify({ trip_id: trip.id }),
       });
       const result = await response.json() as { url?: string; error?: string };

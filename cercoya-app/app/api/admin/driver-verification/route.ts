@@ -4,6 +4,16 @@ import { DRIVER_REQUIRED_DOCUMENTS, REQUIRE_LOCAL_COMPLIANCE_REVIEW } from "@/li
 const BUCKET = "taxiya-driver-documents";
 type User = { id: string; email?: string; email_confirmed_at?: string | null; confirmed_at?: string | null };
 
+function hasSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -21,8 +31,14 @@ async function authorize(request: Request) {
   const cfg = config();
   if (!cfg) return { error: "Admin verification is not configured.", status: 503 as const };
   if (cfg.admins.length === 0) return { error: "Set TAXIYA_ADMIN_EMAILS in the server environment before using the review panel.", status: 503 as const };
-  const authorization = request.headers.get("authorization") || "";
-  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+  let token = "";
+  try {
+    token = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  } catch {
+    return { error: "Authentication required.", status: 401 as const };
+  }
   if (!token) return { error: "Authentication required.", status: 401 as const };
   const response = await fetch(cfg.supabaseUrl + "/auth/v1/user", {
     headers: { apikey: cfg.anonKey, Authorization: "Bearer " + token },
@@ -87,6 +103,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) return fail("Cross-origin verification changes are not allowed.", 403);
   const access = await authorize(request);
   if ("error" in access && typeof access.error === "string") return fail(access.error, access.status ?? 500);
   const { cfg, user } = access;

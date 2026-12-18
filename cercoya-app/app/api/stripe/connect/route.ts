@@ -2,11 +2,23 @@ import { NextResponse } from "next/server";
 
 const stripeApi = "https://api.stripe.com/v1";
 
+function hasSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
 }
 
 export async function POST(request: Request) {
+  if (!hasSameOrigin(request)) return jsonError("Cross-origin payout setup is not allowed.", 403);
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -17,10 +29,14 @@ export async function POST(request: Request) {
     return jsonError("Payment onboarding is not configured on the server.", 503);
   }
 
-  const authorization = request.headers.get("authorization") || "";
-  const accessToken = authorization.startsWith("Bearer ")
-    ? authorization.slice(7)
-    : "";
+  const cookieHeader = request.headers.get("cookie") || "";
+  const accessCookie = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith("taxiya_access="));
+  let accessToken = "";
+  try {
+    accessToken = accessCookie ? decodeURIComponent(accessCookie.slice("taxiya_access=".length)) : "";
+  } catch {
+    return jsonError("Authentication required.", 401);
+  }
   if (!accessToken) return jsonError("Authentication required.", 401);
 
   try {

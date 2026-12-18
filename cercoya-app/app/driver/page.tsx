@@ -68,15 +68,14 @@ export default function DriverPage() {
     try {
       const session = await getTaxiyaSession();
       if (!session) { setMessage(t.login); setVehicles([]); setTrips([]); setOpenTrips([]); return; }
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!url || !key) throw new Error(t.error);
-      const headers = { apikey: key, Authorization: "Bearer " + session.access_token };
+      const url = "/api/supabase";
+          if (!url) throw new Error(t.error);
+      const headers: Record<string, string> = {};
       const [vehicleResponse, tripResponse, openTripResponse, ratingResponse] = await Promise.all([
-        fetch(url + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province&order=created_at.desc", { headers, cache: "no-store" }),
-        fetch(url + "/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
-        fetch(url + "/rest/v1/rpc/get_my_trip_offers", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}", cache: "no-store" }),
-        fetch(url + "/rest/v1/trip_ratings?select=stars&driver_id=eq." + encodeURIComponent(session.user_id), { headers, cache: "no-store" }),
+        fetch("/api/supabase/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province&order=created_at.desc", { headers, cache: "no-store" }),
+        fetch("/api/supabase/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
+        fetch("/api/supabase/rest/v1/rpc/get_my_trip_offers", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}", cache: "no-store" }),
+        fetch("/api/supabase/rest/v1/trip_ratings?select=stars&driver_id=eq." + encodeURIComponent(session.user_id), { headers, cache: "no-store" }),
       ]);
       if (!vehicleResponse.ok || !tripResponse.ok || !openTripResponse.ok || !ratingResponse.ok) throw new Error(t.error);
       setVehicles(await vehicleResponse.json() as Vehicle[]);
@@ -100,10 +99,9 @@ export default function DriverPage() {
     let active = true;
     async function checkPayoutStatus() {
       const session = await getTaxiyaSession();
-      const accessToken = session?.access_token || "";
-      if (!accessToken) { if (active) setPayoutStatusChecked(true); return; }
+      if (!session) { if (active) setPayoutStatusChecked(true); return; }
       try {
-        const response = await fetch("/api/stripe/connect/status", { headers: { Authorization: "Bearer " + accessToken }, cache: "no-store" });
+        const response = await fetch("/api/stripe/connect/status", { headers: {}, cache: "no-store" });
         const result = response.ok ? await response.json() as { payouts_enabled?: boolean; transfers_active?: boolean } : null;
         if (active) setPayoutReady(result?.payouts_enabled === true && result?.transfers_active === true);
       } catch { if (active) setPayoutReady(false); }
@@ -126,16 +124,14 @@ export default function DriverPage() {
       if (now - lastVehicleGpsSentAt.current < 15000) return;
       const session = await getTaxiyaSession();
       if (!session) return;
-      const accessToken = session.access_token;
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!accessToken || !url || !key) return;
+            const url = "/api/supabase";
+          if (!url) return;
       lastVehicleGpsSentAt.current = now;
       const locationResults = await Promise.all(vehicleIds.map(async (vehicleId) => {
         try {
-          const response = await fetch(url + "/rest/v1/rpc/update_my_vehicle_location", {
+          const response = await fetch("/api/supabase/rest/v1/rpc/update_my_vehicle_location", {
             method: "POST",
-            headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + accessToken },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ p_vehicle_id: vehicleId, p_latitude: position.coords.latitude, p_longitude: position.coords.longitude }),
           });
           if (!response.ok) return false;
@@ -162,15 +158,13 @@ export default function DriverPage() {
         if (now - lastGpsSentAt.current < 15000) return;
         const session = await getTaxiyaSession();
         if (!session) return;
-        const accessToken = session.access_token;
-        const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-        const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-        if (!accessToken || !url || !key) return;
+                const url = "/api/supabase";
+              if (!url) return;
         lastGpsSentAt.current = now;
         try {
-          const response = await fetch(url + "/rest/v1/rpc/update_driver_trip_location", {
+          const response = await fetch("/api/supabase/rest/v1/rpc/update_driver_trip_location", {
             method: "POST",
-            headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + accessToken },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               p_trip_id: activeTripId,
               p_latitude: position.coords.latitude,
@@ -215,14 +209,13 @@ export default function DriverPage() {
     }
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!session.access_token || !url || !key) { setMessage(t.error); return; }
+    const url = "/api/supabase";
+      if (!url) { setMessage(t.error); return; }
     setSaving(vehicle.id); setMessage("");
     try {
-      const response = await fetch(url + "/rest/v1/rpc/set_vehicle_availability", {
+      const response = await fetch("/api/supabase/rest/v1/rpc/set_vehicle_availability", {
         method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ p_vehicle_id: vehicle.id, p_is_available: !vehicle.is_online }),
       });
       const result = await response.json().catch(() => null);
@@ -235,14 +228,13 @@ export default function DriverPage() {
   async function acceptTrip(trip: OpenTrip) {
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!session.access_token || !url || !key) { setMessage(t.error); return; }
+    const url = "/api/supabase";
+      if (!url) { setMessage(t.error); return; }
     setSaving(trip.trip_id); setMessage("");
     try {
-      const response = await fetch(url + "/rest/v1/rpc/accept_trip_request", {
+      const response = await fetch("/api/supabase/rest/v1/rpc/accept_trip_request", {
         method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ p_trip_id: trip.trip_id, p_vehicle_id: trip.vehicle_id }),
       });
       const result = await response.json().catch(() => null);
@@ -255,14 +247,13 @@ export default function DriverPage() {
   async function declineTrip(trip: OpenTrip) {
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!session.access_token || !url || !key) { setMessage(t.error); return; }
+    const url = "/api/supabase";
+      if (!url) { setMessage(t.error); return; }
     setSaving(trip.trip_id); setMessage("");
     try {
-      const response = await fetch(url + "/rest/v1/rpc/decline_trip_offer", {
+      const response = await fetch("/api/supabase/rest/v1/rpc/decline_trip_offer", {
         method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ p_offer_id: trip.offer_id }),
       });
       const result = response.ok ? await response.json().catch(() => false) : false;
@@ -276,18 +267,17 @@ export default function DriverPage() {
     const next = trip.status === "accepted" ? "driver_arriving" : trip.status === "driver_arriving" ? "in_progress" : "completed";
     const session = await getTaxiyaSession();
     if (!session) { setMessage(t.login); return; }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!session.access_token || !url || !key) { setMessage(t.error); return; }
+    const url = "/api/supabase";
+      if (!url) { setMessage(t.error); return; }
     setSaving(trip.id); setMessage("");
     try {
       const rpcName = next === "completed" ? "complete_driver_trip" : "update_driver_trip_status";
       const rpcBody = next === "completed"
         ? { p_trip_id: trip.id }
         : { p_trip_id: trip.id, p_new_status: next };
-      const response = await fetch(url + "/rest/v1/rpc/" + rpcName, {
+      const response = await fetch("/api/supabase/rest/v1/rpc/" + rpcName, {
         method: "POST",
-        headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(rpcBody),
       });
       const result = response.ok ? await response.json().catch(() => null) : null;
@@ -303,14 +293,13 @@ export default function DriverPage() {
 
   async function setupPayouts() {
     const session = await getTaxiyaSession();
-    const accessToken = session?.access_token || "";
-    if (!accessToken) { setPayoutMessage(t.login); return; }
+    if (!session) { setPayoutMessage(t.login); return; }
     setPayoutBusy(true);
     setPayoutMessage("");
     try {
       const response = await fetch("/api/stripe/connect", {
         method: "POST",
-        headers: { Authorization: "Bearer " + accessToken },
+        headers: {},
       });
       const result = await response.json() as { url?: string; error?: string };
       if (!response.ok || !result.url) throw new Error(result.error || t.payoutsError);
@@ -354,7 +343,7 @@ export default function DriverPage() {
           </div>}
           {loading && <p className="mt-8 text-sm text-[#625B5B]">{t.loading}</p>}
           {!loading && message && <p role="status" className="mt-7 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message}</p>}
-          {!loading && vehicles.length === 0 && !message && <div className="mt-7 rounded-xl bg-[#F1BF00] p-5"><p className="text-sm text-[#625B5B]">{t.empty}</p><Link href="/register" className="mt-4 inline-block text-sm font-bold text-[#AA151B] hover:underline">{t.register} →</Link></div>}
+          {!loading && vehicles.length === 0 && !message && <div className="mt-7 rounded-xl bg-[#F1BF00] p-5"><p className="text-sm text-[#625B5B]">{t.empty}</p><Link href="/register?role=driver" className="mt-4 inline-block text-sm font-bold text-[#AA151B] hover:underline">{t.register} →</Link></div>}
           {!loading && vehicles.length > 0 && <div className="mt-7 space-y-4">
             {vehicles.map((vehicle) => <article key={vehicle.id} className="rounded-2xl border border-[#E5E5E5] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
