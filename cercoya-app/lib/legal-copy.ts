@@ -1,4 +1,4 @@
-import type { TaxiyaLanguage } from "./use-taxiya-language";
+import { type TaxiyaLanguage } from "./languages";
 
 export type LegalKind = "terms" | "privacy";
 type LegalDocument = {
@@ -22,7 +22,7 @@ type LegalLocale = {
 };
 
 // Translations of the existing legal drafts, not legal approval.
-export const legalCopy = {
+const legalCopyBase = {
   "es": {
     "version": "Versión",
     "termsOperator": "Operador de la plataforma",
@@ -355,7 +355,11 @@ export const legalCopy = {
       "outro": "Публикация этой версии должна соответствовать юридической проверке, срокам хранения, договорам с обработчиками и фактическим местам хранения данных, настроенным в TAXIYA."
     }
   }
-} as const satisfies Record<TaxiyaLanguage, LegalLocale>;
+} as const satisfies Record<"es" | "en" | "ru" | "fr", LegalLocale>;
+
+// German, Italian and Chinese show the English legal text until a reviewed translation exists.
+// The Spanish version is the one that applies.
+export const legalCopy = { ...legalCopyBase, de: legalCopyBase.en, it: legalCopyBase.en, zh: legalCopyBase.en } as const satisfies Record<TaxiyaLanguage, LegalLocale>;
 
 export type LegalPublication = {
   entity: string;

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
-import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import { SUSPENDED_TEXT, describeDocumentAlerts, hasActiveDocumentSuspension, type AlertRow, type SuspensionRow } from "@/lib/document-status";
 
 function todayInSpain() {

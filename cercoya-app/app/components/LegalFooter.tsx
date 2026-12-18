@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { legalCopy } from "@/lib/legal-copy";
-import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 export default function LegalFooter() {
   const [language] = useTaxiyaLanguage();

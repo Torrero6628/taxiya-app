@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { canUseInstallPrompt, detectInstallPlatform, isInstalledWebApp, type InstallPlatform } from "@/lib/pwa-install";
+import { type TaxiyaLanguage } from "@/lib/use-taxiya-language";
 
-type Language = "es" | "en" | "ru" | "fr";
+type Language = TaxiyaLanguage;
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
@@ -80,7 +81,7 @@ const copy = {
     comingSoon: "Essayer l’installation",
     storeNote: "Installez TAXIYA depuis Safari ou Chrome ; App Store et Google Play ne sont pas nécessaires.",
     close: "Fermer",
-  },
+  }, de: {"install":"TAXIYA installieren","installed":"TAXIYA installiert","iosTitle":"Auf dem iPhone installieren","ios":"Öffne diese Seite in Safari, tippe auf Teilen und wähle „Zum Home-Bildschirm“. Wenn „Als Web-App öffnen“ angeboten wird, aktiviere es und tippe auf Hinzufügen.","androidTitle":"Auf Android installieren","android":"Öffne diese Seite in Chrome und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.","desktopTitle":"Auf diesem Gerät installieren","desktop":"Nutze das Installationssymbol in der Adressleiste oder im Browsermenü.","appStore":"iPhone","googlePlay":"Android","comingSoon":"Installation versuchen","storeNote":"Installiere TAXIYA über Safari oder Chrome; ein App-Store- oder Google-Play-Konto ist nicht nötig.","close":"Schließen"}, it: {"install":"Installa TAXIYA","installed":"TAXIYA installata","iosTitle":"Installa su iPhone","ios":"Apri questa pagina in Safari, tocca Condividi e scegli «Aggiungi alla schermata Home». Se viene proposto «Apri come app web», attivalo e tocca Aggiungi.","androidTitle":"Installa su Android","android":"Apri questa pagina in Chrome e scegli «Installa app» o «Aggiungi a schermata Home».","desktopTitle":"Installa su questo dispositivo","desktop":"Usa l'icona di installazione nella barra degli indirizzi o nel menu del browser.","appStore":"iPhone","googlePlay":"Android","comingSoon":"Prova a installare","storeNote":"Installa TAXIYA da Safari o Chrome; non serve un account App Store o Google Play.","close":"Chiudi"}, zh: {"install":"安装 TAXIYA","installed":"TAXIYA 已安装","iosTitle":"在 iPhone 上安装","ios":"用 Safari 打开此页面，点击“分享”，选择“添加到主屏幕”。如果出现“作为网页 App 打开”，请打开它并点击“添加”。","androidTitle":"在 Android 上安装","android":"用 Chrome 打开此页面，选择“安装应用”或“添加到主屏幕”。","desktopTitle":"在此设备上安装","desktop":"使用地址栏或浏览器菜单中的安装图标。","appStore":"iPhone","googlePlay":"Android","comingSoon":"尝试安装","storeNote":"通过 Safari 或 Chrome 安装 TAXIYA，无需 App Store 或 Google Play 账户。","close":"关闭"},
 } as const;
 
 export default function InstallAppButton({ language }: { language: Language }) {

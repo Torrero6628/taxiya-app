@@ -20,5 +20,11 @@ export async function resolve(specifier, context, nextResolve) {
   if (specifier === "@/lib/driver-earnings") {
     return nextResolve(new URL("../lib/driver-earnings.ts", import.meta.url).href, context);
   }
+  if (specifier === "@/lib/languages") {
+    return nextResolve(new URL("../lib/languages.ts", import.meta.url).href, context);
+  }
+  if ((specifier.startsWith("./") || specifier.startsWith("../")) && context.parentURL?.endsWith(".ts") && !/\.[a-z]+$/.test(specifier)) {
+    return nextResolve(new URL(specifier + ".ts", context.parentURL).href, context);
+  }
   return nextResolve(specifier, context);
 }

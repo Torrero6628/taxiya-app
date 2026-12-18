@@ -2,14 +2,16 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-export type TaxiyaLanguage = "es" | "en" | "ru" | "fr";
+import { isTaxiyaLanguage, type TaxiyaLanguage } from "./languages";
+
+export { TAXIYA_LANGUAGES, TAXIYA_LOCALES, isTaxiyaLanguage, pick, type TaxiyaLanguage } from "./languages";
 
 const STORAGE_KEY = "taxiya_language";
 const EVENT_NAME = "taxiya-language-change";
 
 function readLanguage(): TaxiyaLanguage {
   const saved = window.localStorage.getItem(STORAGE_KEY);
-  return saved === "es" || saved === "en" || saved === "ru" || saved === "fr" ? saved : "es";
+  return isTaxiyaLanguage(saved) ? saved : "es";
 }
 
 function subscribe(onStoreChange: () => void) {
