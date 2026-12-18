@@ -13,6 +13,11 @@ import { POST as cancelTrip } from "../app/api/trips/cancel/route.ts";
 import { POST as createConnectAccount } from "../app/api/stripe/connect/route.ts";
 import { POST as betaAccess } from "../app/api/beta-access/route.ts";
 import { formatEuro, payoutTotals, summarizeEarnings } from "../lib/driver-earnings.ts";
+import { POST as registerPush } from "../app/api/push/register/route.ts";
+import { POST as dispatchPush } from "../app/api/push/dispatch/route.ts";
+import { generateKeyPairSync } from "node:crypto";
+import { emptyPushState, syncPushRegistration, unregisterPushOnSignOut } from "../lib/native-push.ts";
+import { classifyFcmError } from "../lib/push.ts";
 import { POST as processDeletion } from "../app/api/admin/account-deletions/route.ts";
 import { GET as listSuspensions, POST as changeSuspension } from "../app/api/admin/driver-suspensions/route.ts";
 import { POST as requestAccountDeletion } from "../app/api/account/delete-request/route.ts";
@@ -1456,4 +1461,136 @@ test("Admin completes an account deletion: database anonymised, files, Stripe cu
   } finally {
     restoreEnv();
   }
+});
+
+test("Push token registration: login required, deleting accounts refused, language saved, unregister only own token", async () => {
+  configureEnv();
+  resetRateLimitsForTests();
+  const me = "66666666-6666-4666-8666-666666666666";
+  const longToken = "t".repeat(40);
+  let deleting = false;
+  const deletes = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return (init.headers?.Authorization || "") === "Bearer good" ? json({ id: me }) : new Response("{}", { status: 401 });
+    if (url.includes("/rest/v1/account_deletion_requests?select=id&user_id=eq." + me)) return json(deleting ? [{ id: "r" }] : []);
+    if (url.includes("/rest/v1/device_push_tokens?on_conflict=token")) {
+      const row = JSON.parse(init.body);
+      assert.equal(row.user_id, me);
+      assert.equal(row.language, "ru");
+      return new Response("", { status: 201 });
+    }
+    if (url.includes("/rest/v1/device_push_tokens?token=eq.") && init.method === "DELETE") { deletes.push(url); return new Response("", { status: 200 }); }
+    throw new Error("Unexpected request: " + url);
+  };
+  const reg = (token, body) => registerPush(request("https://taxiya.test/api/push/register", body, token ? { authorization: "Bearer " + token } : {}));
+  try {
+    assert.equal((await reg(null, { token: longToken, platform: "android" })).status, 401);
+    assert.equal((await reg("bad", { token: longToken, platform: "android" })).status, 401);
+    assert.equal((await reg("good", { token: "short", platform: "android" })).status, 400);
+    assert.equal((await reg("good", { token: longToken, platform: "windows" })).status, 400);
+    assert.equal((await reg("good", { token: longToken, platform: "android", language: "ru" })).status, 200);
+    deleting = true;
+    assert.equal((await reg("good", { token: longToken, platform: "android", language: "ru" })).status, 409);
+    assert.equal((await reg("good", { token: longToken, action: "unregister" })).status, 200);
+    assert.ok(deletes[0].includes("user_id=eq." + me), "unregister only removes the caller's own token");
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Push dispatcher: secret required, claims once, per-device results, retry on lookup failure, correct Firebase error handling", async () => {
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+  configureEnv({ CRON_SECRET: "cron-secret-test", FCM_SERVICE_ACCOUNT_JSON: JSON.stringify({ client_email: "fcm@proj.iam.gserviceaccount.com", private_key: privateKey, project_id: "taxiya-proj" }) });
+  const future = new Date(Date.now() + 120_000).toISOString();
+  const claims = [
+    { id: "o1", user_id: "u-ok", trip_id: "t1", kind: "new_offer", attempts: 1, claim_id: "c1", expires_at: future, delivered_tokens: [] },
+    { id: "o2", user_id: "u-lookup-fails", trip_id: "t2", kind: "driver_arriving", attempts: 1, claim_id: "c2", expires_at: future, delivered_tokens: [] },
+    { id: "o3", user_id: "u-two", trip_id: "t3", kind: "trip_completed", attempts: 1, claim_id: "c3", expires_at: future, delivered_tokens: ["tokA"] },
+    { id: "o4", user_id: "u-none", trip_id: "t4", kind: "trip_cancelled", attempts: 1, claim_id: "c4", expires_at: future, delivered_tokens: [] },
+    { id: "o5", user_id: "u-bad", trip_id: "t5", kind: "driver_assigned", attempts: 1, claim_id: "c5", expires_at: future, delivered_tokens: [] },
+  ];
+  const acks = {};
+  const sentTo = [];
+  const tokenDeletes = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/claim_push_messages")) return json(claims);
+    if (url.endsWith("/rest/v1/rpc/ack_push_message")) { const b = JSON.parse(init.body); acks[b.p_id] = [b.p_outcome, b.p_delivered]; return json(true); }
+    if (url.includes("device_push_tokens?select=token,language&user_id=eq.u-ok")) return json([{ token: "tokOK", language: "ru" }]);
+    if (url.includes("user_id=eq.u-lookup-fails")) return new Response("{}", { status: 500 });
+    if (url.includes("user_id=eq.u-two")) return json([{ token: "tokA", language: "es" }, { token: "tokB", language: "fr" }]);
+    if (url.includes("user_id=eq.u-none")) return json([]);
+    if (url.includes("user_id=eq.u-bad")) return json([{ token: "tokDead", language: "en" }, { token: "tokBadPayload", language: "en" }]);
+    if (url === "https://oauth2.googleapis.com/token") return json({ access_token: "fcm-access" });
+    if (url === "https://fcm.googleapis.com/v1/projects/taxiya-proj/messages:send") {
+      const message = JSON.parse(init.body).message;
+      sentTo.push([message.token, message.notification.title]);
+      if (message.token === "tokB") return new Response(JSON.stringify({ error: { status: "UNAVAILABLE" } }), { status: 503 });
+      if (message.token === "tokDead") return new Response(JSON.stringify({ error: { status: "NOT_FOUND", details: [{ errorCode: "UNREGISTERED" }] } }), { status: 404 });
+      if (message.token === "tokBadPayload") return new Response(JSON.stringify({ error: { status: "INVALID_ARGUMENT" } }), { status: 400 });
+      return json({ name: "ok" });
+    }
+    if (url.includes("device_push_tokens?token=eq.") && init.method === "DELETE") { tokenDeletes.push(decodeURIComponent(url.split("eq.")[1])); return new Response("", { status: 200 }); }
+    throw new Error("Unexpected request: " + url);
+  };
+  const call = (secret) => dispatchPush(new Request("https://taxiya.test/api/push/dispatch", { method: "POST", headers: secret ? { authorization: "Bearer " + secret } : {} }));
+  try {
+    assert.equal((await call(null)).status, 401);
+    assert.equal((await call("wrong")).status, 401);
+    const response = await call("cron-secret-test");
+    assert.equal(response.status, 200);
+    assert.deepEqual(acks.o1, ["sent", ["tokOK"]]);
+    assert.ok(sentTo.some(([token, title]) => token === "tokOK" && title === "Новый заказ"), "offer text in the device language");
+    assert.equal(acks.o2[0], "retry", "failed token lookup must retry, never skip");
+    assert.deepEqual(acks.o3, ["retry", ["tokA"]], "already delivered device is remembered, other device retried");
+    assert.equal(sentTo.filter(([token]) => token === "tokA").length, 0, "no second notification to a device that already got it");
+    assert.deepEqual(acks.o4, ["skipped", []]);
+    assert.deepEqual(tokenDeletes, ["tokDead"], "only UNREGISTERED deletes a token; INVALID_ARGUMENT keeps it");
+    assert.equal(acks.o5[0], "skipped");
+    assert.equal(classifyFcmError(400, JSON.stringify({ error: { status: "INVALID_ARGUMENT" } })), "rejected");
+    assert.equal(classifyFcmError(429, "{}"), "transient");
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Native push lifecycle: A signs in, signs out, B signs in on the same phone", async () => {
+  const calls = [];
+  const state = emptyPushState();
+  let tokenCounter = 0;
+  const plugin = {
+    checkPermissions: async () => ({ receive: "granted" }),
+    requestPermissions: async () => ({ receive: "granted" }),
+    getToken: async () => ({ token: "device-token-" + "x".repeat(20) + tokenCounter }),
+    deleteToken: async () => { calls.push("deleteToken"); tokenCounter += 1; },
+    addListener: async () => ({ remove: async () => undefined }),
+  };
+  const fetchFn = async (url, init) => { calls.push("register:" + JSON.parse(init.body).action + ":" + init.headers.Authorization); return new Response("{}", { status: 200 }); };
+  const A = { access_token: "tokenA", user_id: "A" };
+  const B = { access_token: "tokenB", user_id: "B" };
+  await syncPushRegistration({ plugin, platform: "android", session: null, language: "es", state, fetchFn });
+  assert.deepEqual(calls, [], "nothing happens while signed out");
+  await syncPushRegistration({ plugin, platform: "android", session: A, language: "es", state, fetchFn });
+  await syncPushRegistration({ plugin, platform: "android", session: A, language: "es", state, fetchFn });
+  assert.equal(calls.filter((c) => c.startsWith("register")).length, 1, "same user, token and language registers once");
+  await syncPushRegistration({ plugin, platform: "android", session: A, language: "fr", state, fetchFn });
+  assert.equal(calls.filter((c) => c.startsWith("register")).length, 2, "language change registers again");
+  await unregisterPushOnSignOut(plugin, A.access_token, state, fetchFn);
+  assert.ok(calls.includes("register:unregister:Bearer tokenA"));
+  assert.equal(calls.at(-1), "deleteToken");
+  assert.deepEqual(state, emptyPushState());
+  await syncPushRegistration({ plugin, platform: "android", session: B, language: "es", state, fetchFn });
+  assert.equal(calls.at(-1), "register:undefined:Bearer tokenB");
+  assert.equal(state.userId, "B");
+  // session disappears (expired) without a clean sign-out: the token is dropped
+  await syncPushRegistration({ plugin, platform: "android", session: null, language: "es", state, fetchFn });
+  assert.equal(calls.at(-1), "deleteToken");
+  assert.equal(state.userId, null);
+  // user switch without sign-out drops the old token before registering the new one
+  await syncPushRegistration({ plugin, platform: "android", session: A, language: "es", state, fetchFn });
+  const before = calls.length;
+  await syncPushRegistration({ plugin, platform: "android", session: B, language: "es", state, fetchFn });
+  assert.equal(calls[before], "deleteToken");
+  assert.equal(state.userId, "B");
 });

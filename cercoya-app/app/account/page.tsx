@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
+import { getNativeMessaging, sharedPushState, unregisterPushOnSignOut } from "@/lib/native-push";
 import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type Profile = {
@@ -188,6 +189,9 @@ export default function AccountPage() {
   async function signOut() {
     if (signingOut) return;
     setSigningOut(true);
+    // In the native app, first stop this phone from receiving this account's notifications (needs the live session).
+    const native = getNativeMessaging();
+    if (native && session) await unregisterPushOnSignOut(native.plugin, session.access_token, sharedPushState).catch(() => undefined);
     try {
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
       const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
