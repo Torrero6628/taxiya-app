@@ -24,7 +24,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm install
-      - run: npx cap add android
+      - name: Android project (generated fresh; stray generated files in the repo are ignored)
+        run: rm -rf android && npx cap add android
       - name: App icons and splash screen
         run: npx capacitor-assets generate --android --iconBackgroundColor '#AA151B' --splashBackgroundColor '#AA151B'
       - run: npx cap sync android
