@@ -4,6 +4,7 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { TAXIYA_LANGUAGES, type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import { formatEuro } from "@/lib/driver-earnings";
 import Link from "next/link";
+import ReferralCard from "./ReferralCard";
 import { useCallback, useEffect, useState } from "react";
 
 const locales: Record<TaxiyaLanguage, string> = { es: "es-ES", en: "en-GB", ru: "ru-RU", fr: "fr-FR", de: "de-DE", it: "it-IT", zh: "zh-CN" };
@@ -55,8 +56,10 @@ const labels = {
   }, de: {"title":"Zahlungen und Guthaben","back":"Zurück zum Dashboard","login":"Melde dich als Fahrer an.","error":"Deine Daten konnten nicht geladen werden.","loading":"Wird geladen…","how":"So funktioniert es","howText":"Fahrgäste bezahlen dich im Auto, per Karte an deinem Terminal oder bar. TAXIYA zieht 5 % jeder Fahrt (Karte oder bar) von deinem Provisionsguthaben ab. Bei null Guthaben erhältst du keine Fahrten, bis du aufgeladen hast.","balance":"Provisionsguthaben","low":"Guthaben aufgebraucht: Lade auf, um online zu gehen.","methods":"Zahlungsarten, die du akzeptierst","card":"Karte an meinem Terminal","cash":"Bar","provider":"Terminal-Anbieter (Bank, SumUp, myPOS…)","reference":"Terminal- oder Händlernummer (optional)","save":"Speichern","saved":"Gespeichert.","topup":"Aufladen","topupText":"Mache eine Überweisung und melde sie hier. Ein Administrator bestätigt sie und der Betrag wird gutgeschrieben.","iban":"IBAN","holder":"Kontoinhaber","concept":"Verwendungszweck","noIban":"Die Bankdaten von TAXIYA sind noch nicht eingerichtet. Frag den Administrator.","amount":"Betrag (€)","transferRef":"Überweisungsreferenz","send":"Ich habe überwiesen","sent":"Meldung gesendet. Wir sagen dir Bescheid, wenn sie bestätigt ist.","history":"Bewegungen","requests":"Gemeldete Aufladungen","pending":"ausstehend","confirmed":"bestätigt","rejected":"abgelehnt","kinds":{"topup":"Aufladung","commission":"5 % Provision","adjustment":"Korrektur"},"empty":"Keine Bewegungen.","vat":"Auf die Provision fällt Mehrwertsteuer an; du erhältst eine monatliche Rechnung."}, it: {"title":"Pagamenti e saldo","back":"Torna al pannello","login":"Accedi come autista.","error":"Impossibile caricare i tuoi dati.","loading":"Caricamento…","how":"Come funziona","howText":"I passeggeri ti pagano in auto, con carta sul tuo terminale o in contanti. TAXIYA trattiene il 5 % di ogni corsa (carta o contanti) dal tuo saldo commissioni. Con saldo a zero non ricevi corse finché non ricarichi.","balance":"Saldo commissioni","low":"Saldo esaurito: ricarica per andare online.","methods":"Metodi di pagamento che accetti","card":"Carta sul mio terminale","cash":"Contanti","provider":"Fornitore del terminale (banca, SumUp, myPOS…)","reference":"N. terminale o esercente (facoltativo)","save":"Salva","saved":"Salvato.","topup":"Ricarica","topupText":"Fai un bonifico e comunicalo qui. Un amministratore lo conferma e l'importo viene accreditato.","iban":"IBAN","holder":"Intestatario","concept":"Causale","noIban":"I dati bancari di TAXIYA non sono ancora configurati. Chiedi all'amministratore.","amount":"Importo (€)","transferRef":"Riferimento del bonifico","send":"Ho fatto il bonifico","sent":"Avviso inviato. Ti informeremo quando sarà confermato.","history":"Movimenti","requests":"Ricariche segnalate","pending":"in attesa","confirmed":"confermata","rejected":"respinta","kinds":{"topup":"Ricarica","commission":"Commissione 5 %","adjustment":"Rettifica"},"empty":"Nessun movimento.","vat":"Sulla commissione si applica l'IVA; riceverai una fattura mensile."}, zh: {"title":"付款与余额","back":"返回面板","login":"请以司机身份登录。","error":"无法加载你的数据。","loading":"加载中…","how":"运作方式","howText":"乘客在车上付款给你：在你的终端刷卡或付现金。TAXIYA 从你的佣金余额中扣除每次行程（刷卡或现金）的 5%。余额为零时，充值前将无法接单。","balance":"佣金余额","low":"余额已用完：充值后才能上线。","methods":"你接受的付款方式","card":"在我的终端刷卡","cash":"现金","provider":"终端服务商（银行、SumUp、myPOS…）","reference":"终端号或商户号（可选）","save":"保存","saved":"已保存。","topup":"充值","topupText":"请银行转账并在此告知我们。管理员确认后金额将入账。","iban":"IBAN","holder":"账户持有人","concept":"转账备注","noIban":"TAXIYA 的银行信息尚未设置，请联系管理员。","amount":"金额（€）","transferRef":"转账参考号","send":"我已转账","sent":"通知已发送，确认后我们会告诉你。","history":"账户明细","requests":"已申报的充值","pending":"待处理","confirmed":"已确认","rejected":"已拒绝","kinds":{"topup":"充值","commission":"5% 佣金","adjustment":"调整"},"empty":"暂无明细。","vat":"佣金需缴纳增值税（IVA），你将每月收到发票。"},
 } as const;
 
-type Ledger = { id: string; kind: "topup" | "commission" | "adjustment"; amount_cents: number; created_at: string; trip_id: string | null };
+type Ledger = { id: string; kind: "topup" | "commission" | "adjustment" | "bonus"; amount_cents: number; created_at: string; trip_id: string | null };
 type TopupRequest = { id: string; amount_cents: number; transfer_reference: string; status: "pending" | "confirmed" | "rejected"; created_at: string };
+const BONUS_LABEL: Record<TaxiyaLanguage, string> = { es: "Bonus TAXIYA", en: "TAXIYA bonus", ru: "Бонус TAXIYA", fr: "Bonus TAXIYA", de: "TAXIYA-Bonus", it: "Bonus TAXIYA", zh: "TAXIYA 奖励" };
+
 type Settings = { accepts_card: boolean; accepts_cash: boolean; terminal_provider: string | null; terminal_reference: string | null };
 
 export default function DriverPaymentsPage() {
@@ -210,11 +213,13 @@ export default function DriverPaymentsPage() {
               ))}</ul>
             </>}
 
+            <ReferralCard language={language} />
+
             <h2 className="mt-8 text-lg font-black">{t.history}</h2>
             {ledger.length === 0 ? <p className="mt-3 text-sm text-[#625B5B]">{t.empty}</p> : (
               <ul className="mt-3 grid gap-2 text-sm">{ledger.map((row) => (
                 <li key={row.id} className="flex justify-between gap-2 border-b border-[#F2E7E3] py-2 tabular-nums">
-                  <span>{new Date(row.created_at).toLocaleString(locales[language])} · {t.kinds[row.kind]}</span>
+                  <span>{new Date(row.created_at).toLocaleString(locales[language])} · {row.kind === "bonus" ? BONUS_LABEL[language] : t.kinds[row.kind]}</span>
                   <span className={row.amount_cents < 0 ? "font-bold text-red-700" : "font-bold text-green-800"}>{row.amount_cents > 0 ? "+" : ""}{money(row.amount_cents)}</span>
                 </li>
               ))}</ul>

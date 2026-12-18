@@ -4,7 +4,8 @@ import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 
 import Link from "next/link";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { REFERRAL_STORAGE_KEY } from "@/app/driver/ReferralClaim";
 import { TAXIYA_LANGUAGES, type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import { useRouter } from "next/navigation";
 
@@ -25,6 +26,19 @@ export default function RegisterPage() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const t = words[language];
+
+  // Invitation link from a colleague: /register?role=driver&ref=CODE
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = (params.get("ref") || "").trim().toUpperCase();
+    const frame = window.requestAnimationFrame(() => {
+      if (params.get("role") === "driver" || ref) setRole("driver");
+    });
+    if (/^[A-Z0-9]{8}$/.test(ref)) {
+      try { window.localStorage.setItem(REFERRAL_STORAGE_KEY, ref); } catch { /* ignore */ }
+    }
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
