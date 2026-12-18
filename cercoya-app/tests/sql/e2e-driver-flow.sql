@@ -1,0 +1,162 @@
+-- TAXIYA end-to-end driver flow (docs/E2E_TEST_PLAN.md, sections 2-9), at database level.
+-- Runs ONLY against a test database (CI local Supabase or TAXIYA-TEST). Every fixture,
+-- including auth users, is created inside one transaction and rolled back at the end.
+-- Covers: one vehicle online per driver, offers, double acceptance, GPS arrival,
+-- passenger boarding, completion with the 5% commission, rating gate and payout release.
+begin;
+do $$
+declare
+  passenger uuid := gen_random_uuid();
+  driver uuid := gen_random_uuid();
+  rival uuid := gen_random_uuid();
+  car_a uuid := gen_random_uuid();
+  car_b uuid := gen_random_uuid();
+  car_r uuid := gen_random_uuid();
+  trip uuid := gen_random_uuid();
+  next_trip uuid := gen_random_uuid();
+  owner_id uuid;
+  car uuid;
+  permit uuid;
+  ok boolean;
+  online_count integer;
+  pay record;
+  failed boolean;
+begin
+  if current_database() is null then raise exception 'no database'; end if;
+
+  insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data)
+  select id, id::text || '@e2e.invalid',
+    '{"role":"passenger","full_name":"E2E","city":"Madrid"}'::jsonb,
+    '{"provider":"email","providers":["email"]}'::jsonb
+  from unnest(array[passenger, driver, rival]) as u(id);
+  update public.profiles set role = 'driver' where id in (driver, rival);
+
+  -- DGT driver record (per driver) is required before any vehicle can be approved.
+  insert into public.documents (id, owner_id, vehicle_id, document_type, review_status, issued_on, expires_on, validity_type)
+  select gen_random_uuid(), o, null, 'dgt_driver_record', 'approved', current_date - 30, current_date + 365, 'fixed'
+    from unnest(array[driver, rival]) as o;
+  -- Driver has two approved VTC vehicles (A, B); the rival has one (R).
+  for owner_id, car in select * from (values (driver, car_a), (driver, car_b), (rival, car_r)) as x(o, c) loop
+    insert into public.vehicles
+      (id, driver_id, service_type, make, model, plate_number, permit_reference, service_province,
+       verification_status, vehicle_category, passenger_capacity, suitcase_capacity,
+       hand_luggage_capacity, extra_luggage_capacity)
+    values (car, owner_id, 'vtc', 'E2E', 'E2E', 'E2E-' || left(car::text, 8), 'E2E-' || left(car::text, 8),
+       'Madrid', 'pending', 'standard', 4, 4, 4, 4);
+    permit := gen_random_uuid();
+    insert into public.documents (id, owner_id, vehicle_id, document_type, review_status, issued_on, expires_on, validity_type)
+    values
+      (permit, owner_id, car, 'vtc_authorization', 'approved', current_date - 30, current_date + 365, 'fixed'),
+      (gen_random_uuid(), owner_id, car, 'driving_license', 'approved', current_date - 30, current_date + 365, 'fixed'),
+      (gen_random_uuid(), owner_id, car, 'insurance', 'approved', current_date - 30, current_date + 365, 'fixed'),
+      (gen_random_uuid(), owner_id, car, 'itv', 'approved', current_date - 30, current_date + 365, 'fixed');
+    insert into public.vehicle_authorizations
+      (vehicle_id, owner_id, document_id, service_type, numero_autorizacion, organismo_emisor,
+       municipio, provincia, comunidad_autonoma, fecha_expedicion, fecha_caducidad, validity_type, review_status)
+    values (car, owner_id, permit, 'vtc', 'E2E-' || left(car::text, 8), 'E2E', 'Madrid', 'Madrid', 'Madrid',
+       current_date - 30, current_date + 365, 'fixed', 'approved');
+    update public.vehicles
+       set verification_status = 'approved',
+           verification_checklist = '{"local_compliance_verified":true,"official_authorization_verified":true}'::jsonb
+     where id = car;
+  end loop;
+
+  -- 4. Going online: one vehicle per driver.
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', driver::text, true);
+  if public.set_vehicle_availability(car_a, true) is distinct from true then raise exception 'E2E 4: car A could not go online'; end if;
+  if public.set_vehicle_availability(car_b, true) is distinct from true then raise exception 'E2E 4: car B could not go online'; end if;
+  select count(*) into online_count from public.vehicles where driver_id = driver and is_online;
+  if online_count <> 1 or not exists (select 1 from public.vehicles where id = car_b and is_online) then
+    raise exception 'E2E 4: expected only car B online, found %', online_count;
+  end if;
+  perform set_config('request.jwt.claim.sub', rival::text, true);
+  if public.set_vehicle_availability(car_r, true) is distinct from true then raise exception 'E2E 4: rival could not go online'; end if;
+
+  failed := false;
+  begin
+    update public.vehicles set is_online = true, is_available = true where id = car_a;
+  exception when unique_violation then failed := true;
+  end;
+  if not failed then raise exception 'E2E 4: database allowed two online vehicles for one driver'; end if;
+
+  -- Fresh GPS: driver B right at the pickup, rival 2 km away.
+  insert into public.vehicle_locations(vehicle_id, driver_id, latitude, longitude, updated_at)
+  values (car_b, driver, 40.41680, -3.70380, now()), (car_r, rival, 40.43480, -3.70380, now());
+
+  -- 5. Passenger trip (created by the trusted server, as /api/trips/book does). No real card or charge.
+  perform set_config('request.jwt.claim.role', 'service_role', true);
+  perform set_config('request.jwt.claim.sub', passenger::text, true);
+  insert into public.trips(id, passenger_id, pickup_address, destination_address, service_type, status,
+     pickup_province, pickup_latitude, pickup_longitude, fare_calculation_mode, vehicle_category,
+     fare_source, quoted_fare_cents)
+  values (trip, passenger, 'E2E pickup', 'E2E destination', 'vtc', 'requested', 'Madrid',
+     40.41680, -3.70380, 'fixed_quote', 'standard', 'server_vtc_quote', 2000);
+  if not exists (select 1 from public.trip_driver_offers where trip_id = trip and driver_id = driver and vehicle_id = car_b and status = 'pending') then
+    raise exception 'E2E 5: nearest driver (car B) did not get the offer';
+  end if;
+
+  -- 6. Acceptance: the rival cannot take it, the driver can, and only once.
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', rival::text, true);
+  if public.accept_trip_request(trip, car_r) is distinct from false then raise exception 'E2E 6: rival accepted without an offer'; end if;
+  perform set_config('request.jwt.claim.sub', driver::text, true);
+  if public.accept_trip_request(trip, car_b) is distinct from true then raise exception 'E2E 6: driver could not accept'; end if;
+  failed := false;
+  begin
+    perform public.accept_trip_request(trip, car_b);
+  exception when others then failed := true;
+  end;
+  if not failed then raise exception 'E2E 6: the same trip was accepted twice'; end if;
+  if not exists (select 1 from public.trips where id = trip and status = 'accepted' and assigned_driver_id = driver and assigned_vehicle_id = car_b) then
+    raise exception 'E2E 6: trip not assigned to driver B';
+  end if;
+  -- An active trip blocks switching to the other vehicle.
+  if public.set_vehicle_availability(car_a, true) is distinct from false then raise exception 'E2E 6: vehicle switch allowed during a trip'; end if;
+
+  -- 7. Trip: on the way, GPS arrival within 150 m, passenger boarding, start.
+  if public.update_driver_trip_status(trip, 'driver_arriving') is distinct from 'driver_arriving' then raise exception 'E2E 7: driver_arriving'; end if;
+  if public.update_driver_trip_location(trip, 40.41685, -3.70385) is distinct from true then raise exception 'E2E 7: driver GPS update'; end if;
+  perform public.mark_driver_arrived(trip, 10);
+  perform set_config('request.jwt.claim.sub', passenger::text, true);
+  perform public.confirm_passenger_boarding(trip);
+  perform set_config('request.jwt.claim.sub', driver::text, true);
+  if public.update_driver_trip_status(trip, 'in_progress') is distinct from 'in_progress' then raise exception 'E2E 7: start'; end if;
+
+  -- 8. Completion with the 5% commission: 20.00 EUR -> 1.00 fee, 19.00 to the driver.
+  if public.complete_driver_trip(trip) is distinct from 'completed' then raise exception 'E2E 8: completion'; end if;
+  select amount_cents, platform_fee_cents, driver_payout_cents, commission_bps into pay from public.trip_payments where trip_id = trip;
+  if pay.amount_cents <> 2000 or pay.platform_fee_cents <> 100 or pay.driver_payout_cents <> 1900 or pay.commission_bps <> 500 then
+    raise exception 'E2E 8: wrong split % / % / % / %', pay.amount_cents, pay.platform_fee_cents, pay.driver_payout_cents, pay.commission_bps;
+  end if;
+  if not exists (select 1 from public.trips where id = trip and status = 'completed' and platform_commission_percent = 5 and final_fare_cents = 2000) then
+    raise exception 'E2E 8: trip totals';
+  end if;
+  if not exists (select 1 from public.trip_completion_acts where trip_id = trip) then raise exception 'E2E 8: completion act missing'; end if;
+  if not exists (select 1 from public.driver_payouts where trip_id = trip and status = 'awaiting_rating' and amount_cents = 1900) then
+    raise exception 'E2E 8: payout should wait for the rating';
+  end if;
+  if not exists (select 1 from public.vehicles where id = car_b and is_available) then raise exception 'E2E 8: vehicle not released'; end if;
+
+  -- 9. Rating gate: no new trip until the passenger rates; rating releases the payout.
+  perform set_config('request.jwt.claim.role', 'service_role', true);
+  perform set_config('request.jwt.claim.sub', passenger::text, true);
+  failed := false;
+  begin
+    insert into public.trips(id, passenger_id, pickup_address, destination_address, service_type, status,
+       pickup_province, pickup_latitude, pickup_longitude, fare_calculation_mode, vehicle_category, fare_source, quoted_fare_cents)
+    values (next_trip, passenger, 'E2E 2', 'E2E 2', 'vtc', 'requested', 'Madrid', 40.41680, -3.70380, 'fixed_quote', 'standard', 'server_vtc_quote', 1500);
+  exception when others then
+    failed := sqlerrm like 'RATING_REQUIRED%';
+  end;
+  if not failed then raise exception 'E2E 9: new trip allowed before rating'; end if;
+  insert into public.trip_ratings(trip_id, passenger_id, driver_id, stars, comment) values (trip, passenger, driver, 5, 'E2E');
+  if not exists (select 1 from public.driver_payouts where trip_id = trip and status = 'released') then raise exception 'E2E 9: payout not released'; end if;
+  insert into public.trips(id, passenger_id, pickup_address, destination_address, service_type, status,
+     pickup_province, pickup_latitude, pickup_longitude, fare_calculation_mode, vehicle_category, fare_source, quoted_fare_cents)
+  values (next_trip, passenger, 'E2E 2', 'E2E 2', 'vtc', 'requested', 'Madrid', 40.41680, -3.70380, 'fixed_quote', 'standard', 'server_vtc_quote', 1500);
+
+  raise notice 'TAXIYA E2E driver flow: all checks passed';
+end;
+$$;
+rollback;
