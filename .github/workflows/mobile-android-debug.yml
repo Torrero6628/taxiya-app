@@ -3,9 +3,18 @@ name: Android test build (APK)
 # Manual only. Builds an Android test file you can install on a phone. Needs no secrets.
 on:
   workflow_dispatch:
+    inputs:
+      demo:
+        description: "Offline demo (guided simulation bundled in the app, no website)"
+        type: boolean
+        default: false
+      release_tag:
+        description: "Optional: publish the demo APK as a pre-release with this new tag (e.g. demo-android-v4)"
+        type: string
+        default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -23,16 +32,40 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Bundle the offline demo
+        if: ${{ inputs.demo }}
+        working-directory: .
+        run: |
+          cp -r cercoya-app/public/demo/. mobile/www/
+          echo "TAXIYA_DEMO=1" >> "$GITHUB_ENV"
       - run: npm install
-      - run: npx cap add android
+      - run: rm -rf android && npx cap add android
       - name: App icons and splash screen
         run: npx capacitor-assets generate --android --iconBackgroundColor '#AA151B' --splashBackgroundColor '#AA151B'
       - run: npx cap sync android
       - name: Build debug APK
         working-directory: mobile/android
         run: ./gradlew assembleDebug
+      - name: Verify the signed APK and package identity
+        working-directory: mobile/android
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | head -8
+          if [ "$TAXIYA_DEMO" = "1" ]; then
+            "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -q "package: name='es.taxiya.demo'"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: taxiya-debug-apk
+          name: ${{ (inputs.demo) && 'taxiya-demo-apk' || 'taxiya-debug-apk' }}
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
+      - name: Publish demo APK as a pre-release (direct download on the phone)
+        if: ${{ inputs.demo && inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/TAXIYA-$TAG.apk"
+          gh release create "$TAG" "$RUNNER_TEMP/TAXIYA-$TAG.apk" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "TAXIYA Demo $TAG (Android, simulation only)" --notes "Offline guided demo. Simulation only: no real trips, GPS, taximeter, documents or payments. Not for the stores."
