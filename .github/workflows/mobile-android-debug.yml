@@ -2,10 +2,17 @@ name: Android test build (APK)
 
 # Manual only. Builds an Android test file you can install on a phone. Needs no secrets.
 on:
+  push:
+    branches: [claude/demo-apk]
   workflow_dispatch:
+    inputs:
+      demo:
+        description: "Offline demo (guided simulation bundled in the app, no website)"
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -23,8 +30,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Bundle the offline demo
+        if: ${{ inputs.demo || github.event_name == 'push' }}
+        working-directory: .
+        run: |
+          cp -r cercoya-app/public/demo/. mobile/www/
+          echo "TAXIYA_DEMO=1" >> "$GITHUB_ENV"
       - run: npm install
-      - run: npx cap add android
+      - run: rm -rf android && npx cap add android
       - name: App icons and splash screen
         run: npx capacitor-assets generate --android --iconBackgroundColor '#AA151B' --splashBackgroundColor '#AA151B'
       - run: npx cap sync android
@@ -33,6 +46,14 @@ jobs:
         run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: taxiya-debug-apk
+          name: ${{ (inputs.demo || github.event_name == 'push') && 'taxiya-demo-apk' || 'taxiya-debug-apk' }}
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
+      - name: Publish demo APK as a pre-release (direct download on the phone)
+        if: ${{ inputs.demo || github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/TAXIYA-demo.apk"
+          gh release delete demo-android -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          gh release create demo-android "$RUNNER_TEMP/TAXIYA-demo.apk" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "TAXIYA demo (Android, simulation only)" --notes "Offline guided demo. Simulation only: no real trips, documents or payments. Not for the stores."
