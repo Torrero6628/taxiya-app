@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
-import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import { adminSupportCopy, type AdminSupportError } from "@/lib/admin-support-copy";
 
 type RequestRow = {

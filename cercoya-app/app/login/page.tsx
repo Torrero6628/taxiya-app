@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useRef, useState, type FormEvent } from "react";
-import { useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { TAXIYA_LANGUAGES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 const messages = {
   es: { title: "Inicia sesión", email: "Correo electrónico", password: "Contraseña", submit: "Entrar", back: "Volver a TAXIYA", missing: "Introduce tu correo y contraseña.", error: "No se pudo iniciar sesión.", success: "Sesión iniciada. Ya puedes solicitar un viaje.", cardLater: "Has iniciado sesión, pero ahora no se pudo abrir la configuración de la tarjeta. Puedes añadirla más tarde.", forgot:"¿Olvidaste tu contraseña?", connectionError: "No se pudo conectar con TAXIYA. Comprueba tu conexión e inténtalo de nuevo." },
   en: { title: "Sign in", email: "Email address", password: "Password", submit: "Sign in", back: "Back to TAXIYA", missing: "Enter your email and password.", error: "Could not sign in.", success: "Signed in. You can now request a ride.", cardLater: "You are signed in, but card setup could not be opened now. You can add your card later.", forgot:"Forgot your password?", connectionError: "Could not connect to TAXIYA. Check your connection and try again." },
   ru: { title: "Вход в аккаунт", email: "Электронная почта", password: "Пароль", submit: "Войти", back: "На главную TAXIYA", missing: "Введи почту и пароль.", error: "Не удалось войти.", success: "Вход выполнен. Теперь можно заказать поездку.", cardLater: "Вход выполнен, но сейчас не удалось открыть настройку карты. Её можно добавить позже.", forgot:"Забыли пароль?", connectionError: "Не удалось подключиться к TAXIYA. Проверь интернет и попробуй ещё раз." },
-  fr: { title: "Connexion", email: "Adresse e-mail", password: "Mot de passe", submit: "Se connecter", back: "Retour à TAXIYA", missing: "Saisissez votre e-mail et votre mot de passe.", error: "Connexion impossible.", success: "Connexion réussie. Vous pouvez demander un trajet.", cardLater: "Vous êtes connecté, mais la configuration de la carte est indisponible pour le moment. Vous pourrez l’ajouter plus tard.", forgot:"Mot de passe oublié ?", connectionError: "Impossible de se connecter à TAXIYA. Vérifiez votre connexion et réessayez." },
+  fr: { title: "Connexion", email: "Adresse e-mail", password: "Mot de passe", submit: "Se connecter", back: "Retour à TAXIYA", missing: "Saisissez votre e-mail et votre mot de passe.", error: "Connexion impossible.", success: "Connexion réussie. Vous pouvez demander un trajet.", cardLater: "Vous êtes connecté, mais la configuration de la carte est indisponible pour le moment. Vous pourrez l’ajouter plus tard.", forgot:"Mot de passe oublié ?", connectionError: "Impossible de se connecter à TAXIYA. Vérifiez votre connexion et réessayez." }, de: {"title":"Anmelden","email":"E-Mail-Adresse","password":"Passwort","submit":"Anmelden","back":"Zurück zu TAXIYA","missing":"Gib deine E-Mail und dein Passwort ein.","error":"Anmeldung fehlgeschlagen.","success":"Angemeldet. Du kannst jetzt eine Fahrt anfordern.","cardLater":"Du bist angemeldet, aber die Karteneinrichtung konnte gerade nicht geöffnet werden. Du kannst deine Karte später hinzufügen.","forgot":"Passwort vergessen?","connectionError":"Keine Verbindung zu TAXIYA. Prüfe deine Verbindung und versuche es erneut."}, it: {"title":"Accedi","email":"Indirizzo e-mail","password":"Password","submit":"Accedi","back":"Torna a TAXIYA","missing":"Inserisci e-mail e password.","error":"Accesso non riuscito.","success":"Accesso effettuato. Ora puoi richiedere una corsa.","cardLater":"Hai effettuato l'accesso, ma ora non è stato possibile aprire la configurazione della carta. Potrai aggiungerla più tardi.","forgot":"Password dimenticata?","connectionError":"Impossibile connettersi a TAXIYA. Controlla la connessione e riprova."}, zh: {"title":"登录","email":"电子邮箱","password":"密码","submit":"登录","back":"返回 TAXIYA","missing":"请输入邮箱和密码。","error":"登录失败。","success":"已登录，现在可以叫车了。","cardLater":"你已登录，但暂时无法打开银行卡设置，可稍后添加。","forgot":"忘记密码？","connectionError":"无法连接 TAXIYA，请检查网络后重试。"},
 } as const;
 
 export default function LoginPage() {
@@ -31,7 +31,7 @@ export default function LoginPage() {
     if (!email || !password) { setMessage(t.missing); return; }
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) { setMessage(language === "ru" ? "Supabase не настроен." : language === "fr" ? "Supabase n’est pas configuré." : language === "en" ? "Supabase is not configured." : "Supabase no está configurado."); return; }
+    if (!url || !key) { setMessage(pick(language, { es: "Supabase no está configurado.", en: "Supabase is not configured.", ru: "Supabase не настроен.", fr: "Supabase n’est pas configuré.", de: "Supabase ist nicht konfiguriert.", it: "Supabase non è configurato.", zh: "Supabase 未配置。" })); return; }
 
     submitting.current = true;
     setBusy(true);
@@ -71,7 +71,7 @@ export default function LoginPage() {
         <div className="mb-7 flex items-center justify-between">
           <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA</Link>
           <div className="flex gap-1 rounded-full border border-[#E5E5E5] bg-white p-1">
-            {(["es", "en", "ru", "fr"] as const).map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={`rounded-full px-3 py-2 text-xs font-extrabold uppercase ${language === code ? "bg-[#AA151B] text-white" : "text-[#625B5B]"}`}>{code}</button>)}
+            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={`rounded-full px-3 py-2 text-xs font-extrabold uppercase ${language === code ? "bg-[#AA151B] text-white" : "text-[#625B5B]"}`}>{code}</button>)}
           </div>
         </div>
         <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#AA151B]">TAXIYA · España</p>
