@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { DOCUMENTS_MAY_BE_INDEFINITE, DOCUMENTS_REQUIRING_EXPIRY } from "@/lib/service-policy";
 
 const BUCKET = "taxiya-driver-documents";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -12,6 +13,9 @@ const DOCUMENT_TYPES = new Set([
   "vehicle_registration",
   "insurance",
   "itv",
+  "dgt_driver_record",
+  "holder_identity",
+  "holder_authorization",
   "other",
 ]);
 
@@ -107,6 +111,24 @@ export async function POST(request: Request) {
         !DOCUMENT_TYPES.has(documentType)) {
       return fail("Choose a vehicle, document type and file.", 400);
     }
+    const expiresOnRaw = String(form.get("expires_on") || "").trim();
+    const needsExpiry = (DOCUMENTS_REQUIRING_EXPIRY as readonly string[]).includes(documentType);
+    let expiresOn: string | null = null;
+    if (expiresOnRaw) {
+      const parsed = new Date(expiresOnRaw + "T23:59:59.999Z");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(expiresOnRaw) || !Number.isFinite(parsed.getTime())) return fail("Enter a valid expiry date.", 400);
+      if (parsed.getTime() < Date.now()) return fail("This document has expired. Upload a valid, current copy.", 422);
+      if (parsed.getTime() > Date.now() + 20 * 365 * 24 * 3600 * 1000) return fail("Check the expiry date.", 400);
+      expiresOn = expiresOnRaw;
+    } else if (needsExpiry) {
+      return fail("Enter the expiry date of this document.", 400);
+    }
+    // Taxi licences and VTC authorisations may have no end date; the database accepts that only as "indefinite".
+    const mayBeIndefinite = (DOCUMENTS_MAY_BE_INDEFINITE as readonly string[]).includes(documentType);
+    const validityType = !expiresOn && mayBeIndefinite && String(form.get("validity_type") || "") === "indefinite" ? "indefinite" : "fixed";
+    if (!expiresOn && mayBeIndefinite && validityType !== "indefinite") {
+      return fail("Enter the expiry date, or mark this permit as having no expiry date.", 400);
+    }
     if (file.size < 1 || file.size > MAX_FILE_SIZE || !MIME_TYPES.has(file.type)) {
       return fail("Use a PDF, JPG, PNG or WebP file up to 10 MB.", 400);
     }
@@ -185,6 +207,8 @@ export async function POST(request: Request) {
         owner_id: user.id,
         vehicle_id: vehicleId,
         document_type: documentType,
+        expires_on: expiresOn,
+        validity_type: validityType,
         storage_path: storagePath,
         review_status: "pending",
       }),

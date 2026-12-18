@@ -146,6 +146,19 @@ async function getPassenger(request: Request): Promise<PassengerAccess> {
   return { userId: user.id, supabaseUrl, serviceKey };
 }
 
+async function hasUnratedTrip(supabaseUrl: string, serviceKey: string, passengerId: string) {
+  const response = await fetch(supabaseUrl + "/rest/v1/rpc/has_unrated_trip", {
+    method: "POST",
+    headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_passenger_id: passengerId }),
+    cache: "no-store",
+  });
+  if (!response.ok) return null;
+  return (await response.json()) === true;
+}
+
+const RATING_REQUIRED_MESSAGE = "Please rate your previous trip (1-5 stars) before requesting a new one.";
+
 async function insertTrip(
   supabaseUrl: string,
   serviceKey: string,
@@ -198,6 +211,9 @@ export async function POST(request: Request) {
       }
       const provinceCheck = await verifyPickupProvince(body.pickup_latitude!, body.pickup_longitude!, body.pickup_province);
       if (!provinceCheck.ok) return fail(provinceCheck.error, provinceCheck.status);
+      const unrated = await hasUnratedTrip(passenger.supabaseUrl, passenger.serviceKey, passenger.userId);
+      if (unrated === null) return fail("Could not verify your previous trip rating. Try again.", 503);
+      if (unrated) return fail(RATING_REQUIRED_MESSAGE, 409);
       const trip = await insertTrip(passenger.supabaseUrl, passenger.serviceKey, {
         id: body.request_id,
         passenger_id: passenger.userId,
@@ -320,6 +336,9 @@ export async function POST(request: Request) {
       if (typeof body.quote_token !== "string") return fail("A valid VTC quote is required.", 400);
       const quote = readToken(body.quote_token, signingSecret);
       if (!quote || quote.passenger_id !== passenger.userId) return fail("The VTC quote is invalid or expired. Request a new quote.", 409);
+      const unrated = await hasUnratedTrip(passenger.supabaseUrl, passenger.serviceKey, passenger.userId);
+      if (unrated === null) return fail("Could not verify your previous trip rating. Try again.", 503);
+      if (unrated) return fail(RATING_REQUIRED_MESSAGE, 409);
       const trip = await insertTrip(passenger.supabaseUrl, passenger.serviceKey, {
         id: quote.quote_id,
         passenger_id: quote.passenger_id,

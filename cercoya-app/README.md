@@ -15,7 +15,7 @@ Los servicios Taxi y VTC se gestionan por separado y el registro de conductores 
 
 ## Modelo de plataforma
 
-- Comisión de plataforma configurada: **10 %** por viaje completado.
+- Comisión de plataforma configurada: **5 %** por viaje completado.
 - Reparto previsto: 90 % para el conductor.
 - Los conductores pueden registrar vehículos y gestionar su disponibilidad.
 - La asignación automática debe utilizar criterios de compatibilidad y ubicación; no se debe dar por validada sin pruebas reales de GPS y despacho.
