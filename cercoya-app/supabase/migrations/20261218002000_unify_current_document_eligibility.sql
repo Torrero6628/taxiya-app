@@ -83,6 +83,15 @@ declare current_driver uuid:=auth.uid(); selected_vehicle public.vehicles%rowtyp
  selected_offer public.trip_driver_offers%rowtype; vehicle_latitude double precision; vehicle_longitude double precision; distance_meters double precision;
 begin
  if current_driver is null then raise exception 'Authentication required'; end if;
+ -- Guards from 20261217200000 (#28), kept when this function was redefined.
+ if not exists (select 1 from public.profiles p where p.id=current_driver and p.role='driver') then
+   raise exception 'Driver profile required' using errcode='42501';
+ end if;
+ -- An unrelated caller must not lock or dispatch another passenger's trip.
+ if not exists (select 1 from public.trip_driver_offers o
+   where o.trip_id=p_trip_id and o.driver_id=current_driver and o.vehicle_id=p_vehicle_id) then
+   return false;
+ end if;
  select t.* into selected_trip from public.trips t where t.id=p_trip_id and t.status='requested'
  and t.assigned_driver_id is null and t.assigned_vehicle_id is null for update;
  if not found then raise exception 'Trip request is no longer available'; end if;
