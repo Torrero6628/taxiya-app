@@ -71,14 +71,21 @@ export async function unregisterPushOnSignOut(plugin: MessagingPlugin, accessTok
   Object.assign(state, emptyPushState());
 }
 
-type CapacitorGlobal = { isNativePlatform?: () => boolean; getPlatform?: () => string; Plugins?: { FirebaseMessaging?: MessagingPlugin } };
+type CapacitorGlobal = { isNativePlatform?: () => boolean; getPlatform?: () => string; isPluginAvailable?: (name: string) => boolean; Plugins?: { FirebaseMessaging?: MessagingPlugin } };
 
 export function getNativeMessaging(): { plugin: MessagingPlugin; platform: "android" | "ios" } | null {
   if (typeof window === "undefined") return null;
-  const capacitor = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
-  const plugin = capacitor?.Plugins?.FirebaseMessaging;
-  if (!capacitor?.isNativePlatform?.() || !plugin) return null;
-  return { plugin, platform: capacitor.getPlatform?.() === "ios" ? "ios" : "android" };
+  // Never throw: a push problem must not break the page inside the app.
+  try {
+    const capacitor = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
+    if (!capacitor?.isNativePlatform?.()) return null;
+    if (capacitor.isPluginAvailable && !capacitor.isPluginAvailable("FirebaseMessaging")) return null;
+    const plugin = capacitor.Plugins?.FirebaseMessaging;
+    if (!plugin) return null;
+    return { plugin, platform: capacitor.getPlatform?.() === "ios" ? "ios" : "android" };
+  } catch {
+    return null;
+  }
 }
 
 // One state per app run, shared by the registration component and the sign-out button.

@@ -39,9 +39,12 @@ export default function NativePushRegistration() {
     document.addEventListener("visibilitychange", onTrigger);
     const timer = window.setInterval(onTrigger, 60_000);
     let tokenListener: { remove: () => Promise<void> } | null = null;
-    void native.plugin.addListener("tokenReceived", onTrigger).then((handle) => {
-      if (cancelled) void handle.remove(); else tokenListener = handle;
-    }).catch(() => undefined);
+    try {
+      // Some phones or builds have no push service: addListener can then throw at once instead of rejecting.
+      void Promise.resolve(native.plugin.addListener("tokenReceived", onTrigger)).then((handle) => {
+        if (cancelled) void handle?.remove?.(); else tokenListener = handle;
+      }).catch(() => undefined);
+    } catch { /* no push on this phone: the page keeps working */ }
 
     return () => {
       cancelled = true;
@@ -50,7 +53,7 @@ export default function NativePushRegistration() {
       window.removeEventListener("taxiya-language-change", onTrigger);
       document.removeEventListener("visibilitychange", onTrigger);
       window.clearInterval(timer);
-      if (tokenListener) void tokenListener.remove();
+      if (tokenListener) void Promise.resolve(tokenListener.remove?.()).catch(() => undefined);
     };
   }, []);
   return null;
