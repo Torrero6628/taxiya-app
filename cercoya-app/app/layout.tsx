@@ -6,6 +6,7 @@ import SessionRefresh from "./components/SessionRefresh";
 import LegalFooter from "./components/LegalFooter";
 import NativePushRegistration from "./components/NativePushRegistration";
 import RecoveryRedirect from "./components/RecoveryRedirect";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { SITE_URL } from "@/lib/site";
 
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SessionRefresh />
         <NativePushRegistration />
         <RecoveryRedirect />
+        <Analytics />
         {children}
         <LegalFooter />
       </body>

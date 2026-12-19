@@ -421,7 +421,21 @@ export default function DriverPage() {
               {vehicle.verification_status === "approved" ? <>
                 <p className={`mt-4 text-sm font-bold ${vehicle.is_online ? "text-[#AA151B]" : "text-[#625B5B]"}`}>{vehicle.is_online ? t.available : t.unavailable}</p>
                 <button type="button" disabled={saving === vehicle.id} onClick={() => void toggleAvailability(vehicle)} className="mt-3 rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#870F16] disabled:opacity-60">{saving === vehicle.id ? t.saving : vehicle.is_online ? t.disable : t.enable}</button>
-              </> : <p className="mt-4 text-sm text-[#80551b]">{statusLabel(vehicle.verification_status)}</p>}
+              </> : <div className="mt-4 rounded-xl bg-[#fff4e5] p-4">
+                <p className="text-sm font-bold text-[#80551b]">{statusLabel(vehicle.verification_status)}</p>
+                {vehicle.verification_status !== "suspended" && <>
+                  <p className="mt-2 text-sm leading-6 text-[#5c4a2e]">{pick(language, {
+                    es: "Siguiente paso: sube tus documentos (licencia o autorización, permiso de conducir, ficha técnica y seguro). TAXIYA los revisará y activará tu vehículo.",
+                    en: "Next step: upload your documents (licence or permit, driving licence, vehicle registration and insurance). TAXIYA will check them and activate your vehicle.",
+                    ru: "Следующий шаг: загрузи документы (лицензия или разрешение, водительские права, техпаспорт и страховка). TAXIYA проверит их и активирует машину.",
+                    fr: "Étape suivante : déposez vos documents (licence ou autorisation, permis de conduire, carte grise et assurance). TAXIYA les vérifiera et activera votre véhicule.",
+                    de: "Nächster Schritt: Lade deine Dokumente hoch (Lizenz oder Genehmigung, Führerschein, Fahrzeugschein und Versicherung). TAXIYA prüft sie und schaltet dein Fahrzeug frei.",
+                    it: "Prossimo passo: carica i documenti (licenza o autorizzazione, patente, libretto e assicurazione). TAXIYA li verificherà e attiverà il veicolo.",
+                    zh: "下一步：上传证件（营运执照或许可、驾照、车辆行驶证和保险）。TAXIYA 审核后将启用你的车辆。",
+                  })}</p>
+                  <Link href="/driver/documents" className="mt-3 inline-block rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white hover:bg-[#870F16]">{pick(language, { es: "Subir documentos", en: "Upload documents", ru: "Загрузить документы", fr: "Déposer les documents", de: "Dokumente hochladen", it: "Carica documenti", zh: "上传证件" })}</Link>
+                </>}
+              </div>}
             </article>)}
           </div>}
           <div className="mt-10 border-t border-[#E5E5E5] pt-7">
