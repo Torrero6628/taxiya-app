@@ -30,7 +30,7 @@ export default function DownloadQr({ language }: { language: Language }) {
           <a href={TAXIYA_URL} className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#AA151B] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#870F16]">taxiya.es →</a>
         </div>
         <div className="mx-auto w-fit rounded-3xl border-4 border-[#F1BF00] bg-white p-3 text-center">
-          <Image src="/taxiya-install-qr.png" width={396} height={396} alt={t.alt} className="block h-56 w-56 [image-rendering:pixelated]" unoptimized loading="lazy" />
+          <Image src="/taxiya-install-qr.png" width={420} height={420} alt={t.alt} className="block h-60 w-60" unoptimized loading="lazy" />
           <p className="mt-2 text-xs font-black tracking-[0.16em] text-[#AA151B]">TAXIYA.ES</p>
         </div>
       </div>
