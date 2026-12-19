@@ -1,6 +1,7 @@
 import { rateLimit } from "@/lib/rate-limit";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { notifyAdmins } from "../../../../lib/admin-notify";
 import { DOCUMENTS_MAY_BE_INDEFINITE, DOCUMENTS_REQUIRING_EXPIRY } from "@/lib/service-policy";
 
 const BUCKET = "taxiya-driver-documents";
@@ -228,6 +229,30 @@ export async function POST(request: Request) {
     }
 
     const rows = await record.json() as Array<{ id: string; review_status: string }>;
+
+    // Tell the owner there is something to review. Best effort: the upload is already saved.
+    try {
+      const headers = { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey };
+      const [profileRes, vehicleRes] = await Promise.all([
+        fetch(cfg.supabaseUrl + "/rest/v1/profiles?select=full_name,phone,city&id=eq." + encodeURIComponent(user.id), { headers, cache: "no-store" }),
+        fetch(cfg.supabaseUrl + "/rest/v1/vehicles?select=make,model,plate_number,service_type&id=eq." + encodeURIComponent(vehicleId), { headers, cache: "no-store" }),
+      ]);
+      const profile = (profileRes.ok ? (await profileRes.json() as Array<{ full_name?: string; phone?: string; city?: string }>)[0] : undefined) || {};
+      const vehicle = (vehicleRes.ok ? (await vehicleRes.json() as Array<{ make?: string; model?: string; plate_number?: string; service_type?: string }>)[0] : undefined) || {};
+      const origin = new URL(request.url).origin;
+      await notifyAdmins(
+        "TAXIYA · Nuevo documento para revisar: " + (profile.full_name || user.email || "conductor"),
+        [
+          "Un conductor ha subido un documento y espera tu revisión.",
+          "Conductor: " + (profile.full_name || "—") + " · " + (profile.phone || "—") + " · " + (user.email || "—"),
+          "Ciudad: " + (profile.city || "—"),
+          "Vehículo: " + [vehicle.service_type === "vtc" ? "VTC" : "Taxi", vehicle.make, vehicle.model, vehicle.plate_number].filter(Boolean).join(" · "),
+          "Documento: " + documentType,
+        ],
+        { href: origin + "/admin/verification", label: "Revisar ahora" },
+      );
+    } catch { /* e-mail is optional */ }
+
     return NextResponse.json({ uploaded: true, document: rows[0] || null }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch {
     return fail("Could not process the document upload.", 500);
