@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
 import InstallAppButton from "./components/InstallAppButton";
 import DownloadQr from "./components/DownloadQr";
+import HeroTaxi from "./components/HeroTaxi";
 import { CardIcon, CashIcon, TaxiIcon, TaxiyaPin, TaxiyaWordmark, VtcIcon } from "./components/TaxiyaLogo";
 import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
@@ -307,17 +308,27 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-9 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:pb-28 lg:pt-16">
-        <div>
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#F1BF00] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#AA151B]">
-            <span className="h-2 w-2 rounded-full bg-[#F1BF00]" /> {t.eyebrow}
-          </div>
-          <h1 className="max-w-2xl text-4xl font-black leading-[1.04] tracking-[-0.05em] sm:text-6xl lg:text-7xl">
-            {t.heroA}<br /><span className="text-[#AA151B] underline decoration-[#F1BF00] decoration-[7px] underline-offset-[8px]">{t.heroB}</span>
+      <section aria-label="TAXIYA" className="relative overflow-hidden bg-[#AA151B]">
+        <div aria-hidden="true" className="absolute inset-0 bg-[url('/hero-benidorm.jpg')] bg-cover bg-center opacity-45" />
+        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(170,21,27,0.55)_0%,rgba(170,21,27,0.25)_45%,rgba(170,21,27,0.85)_100%)]" />
+        <div className="relative mx-auto max-w-7xl px-5 pb-28 pt-10 sm:px-8 sm:pt-14 lg:pb-36">
+          <p className="inline-flex items-center gap-2 rounded-full bg-[#F1BF00] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#AA151B]"><span className="h-2 w-2 rounded-full bg-[#AA151B]" />{t.eyebrow}</p>
+          <h1 className="mt-5 max-w-3xl text-5xl font-black italic leading-[0.95] tracking-tight text-white drop-shadow-[0_4px_10px_rgba(0,0,0,0.35)] sm:text-7xl">
+            TAXI<span className="text-[#F1BF00]">YA</span>
           </h1>
-          <p className="mt-4 max-w-xl text-base leading-7 text-[#625B5B] sm:mt-6 sm:text-lg sm:leading-8">{t.intro}</p>
+          <p className="mt-3 max-w-xl text-2xl font-extrabold text-white drop-shadow sm:text-3xl">{pick(language, { es: "Tu taxi en España", en: "Your taxi in Spain", ru: "Твоё такси в Испании", fr: "Votre taxi en Espagne", de: "Dein Taxi in Spanien", it: "Il tuo taxi in Spagna", zh: "你在西班牙的出租车" })}</p>
+          <p className="mt-3 max-w-xl text-base leading-7 text-white/90 sm:text-lg">{t.intro}</p>
+          <HeroTaxi className="mt-6 w-full max-w-[520px] drop-shadow-[0_18px_25px_rgba(0,0,0,0.35)] lg:absolute lg:bottom-16 lg:right-8 lg:mt-0 lg:max-w-[560px]" />
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 1440 120" preserveAspectRatio="none" className="absolute bottom-0 left-0 h-20 w-full sm:h-28">
+          <path d="M0 40 C240 0 480 90 720 50 S1200 0 1440 40 V120 H0 Z" fill="#F1BF00" />
+          <path d="M0 80 C260 50 520 120 760 90 S1220 60 1440 85 V120 H0 Z" fill="#ffffff" />
+        </svg>
+      </section>
 
-          <div className="mt-6 max-w-xl rounded-[2rem] border border-[#F2E7E3] bg-white p-5 shadow-[0_30px_80px_-30px_rgba(170,21,27,0.35)] sm:mt-9 sm:p-7">
+      <section className="relative mx-auto -mt-10 grid max-w-7xl items-start gap-12 px-5 pb-20 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:pb-28">
+        <div>
+          <div className="max-w-xl rounded-[2rem] border border-[#F2E7E3] bg-white p-5 shadow-[0_30px_80px_-30px_rgba(170,21,27,0.35)] sm:mt-9 sm:p-7">
             <div className="mb-6 flex rounded-2xl bg-[#F1BF00] p-1.5">
               <button onClick={() => { setTab("ride"); setNotice(""); }} className={`flex-1 rounded-xl px-3 py-3 text-sm font-bold transition ${tab === "ride" ? "bg-[#F1BF00] text-[#AA151B] shadow" : "text-[#625B5B]"}`}>{t.rideTab}</button>
               <a href="/driver" className="flex-1 rounded-xl px-3 py-3 text-center text-sm font-bold text-[#625B5B] transition hover:bg-white hover:text-[#AA151B]">{t.driverTab}</a>
