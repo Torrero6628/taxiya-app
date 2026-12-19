@@ -1,5 +1,6 @@
 "use client";
 
+import TaxiyaShell from "../components/TaxiyaShell";
 import DeleteAccountSection from "./DeleteAccountSection";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -212,7 +213,7 @@ export default function AccountPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FFFDFB] px-5 py-8 text-[#28191A] sm:py-12">
+    <TaxiyaShell wide>
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
@@ -281,6 +282,6 @@ export default function AccountPage() {
         )}
         {message && profile && <p role="status" className="mt-4 rounded-xl bg-[#FFF1D6] p-4 text-sm">{message}</p>}
       </div>
-    </main>
+    </TaxiyaShell>
   );
 }

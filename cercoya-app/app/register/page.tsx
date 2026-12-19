@@ -1,5 +1,6 @@
 "use client";
 
+import TaxiyaShell from "../components/TaxiyaShell";
 import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 
 import Link from "next/link";
@@ -140,7 +141,7 @@ export default function RegisterPage() {
 
   const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3.5 text-sm outline-none transition focus:border-[#E2001A] focus:ring-4 focus:ring-[#E2001A]/10";
   return (
-    <main className="min-h-screen bg-white px-5 py-8 text-[#28191A] sm:py-14">
+    <TaxiyaShell>
       <div className="mx-auto max-w-xl">
         <div className="mb-6 flex items-center justify-between">
           <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
@@ -181,6 +182,6 @@ export default function RegisterPage() {
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><Link href="/" className="text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link><Link href="/login" className="text-sm font-bold text-[#E2001A] hover:underline">{t.signIn}</Link></div>
         </section>
       </div>
-    </main>
+    </TaxiyaShell>
   );
 }
