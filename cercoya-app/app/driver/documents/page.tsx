@@ -135,16 +135,16 @@ export default function DriverDocumentsPage() {
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A] sm:py-14">
       <section className="mx-auto max-w-3xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
-          <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA</Link>
+          <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
           <div className="flex gap-1 rounded-full border border-[#E8D9D4] bg-white p-1">
-            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={language === code ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold uppercase text-white" : "rounded-full px-3 py-2 text-xs font-bold uppercase"}>{code}</button>)}
+            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={language === code ? "rounded-full bg-[#E2001A] px-3 py-2 text-xs font-bold uppercase text-white" : "rounded-full px-3 py-2 text-xs font-bold uppercase"}>{code}</button>)}
           </div>
         </header>
         <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
         <p className="mt-2 text-sm leading-6 text-[#64766f]">{t.subtitle}</p>
         <div className="mt-4"><DocumentStatusBanner /></div>
         <p className="mt-4 rounded-xl bg-[#FFF9E6] p-4 text-xs leading-5 text-[#6D5140]">{t.note}</p>
-        {loading ? <p className="mt-7 text-sm">{t.loading}</p> : vehicles.length === 0 ? <p className="mt-7 text-sm">{message || t.empty}{message === t.login && <> <Link href="/login" className="font-bold text-[#AA151B] underline">→</Link></>}</p> : <>
+        {loading ? <p className="mt-7 text-sm">{t.loading}</p> : vehicles.length === 0 ? <p className="mt-7 text-sm">{message || t.empty}{message === t.login && <> <Link href="/login" className="font-bold text-[#E2001A] underline">→</Link></>}</p> : <>
           <form onSubmit={submit} className="mt-7 space-y-4">
             <label className="block text-sm font-bold">{t.vehicle}
               <select value={vehicleId} onChange={(event) => { setVehicleId(event.target.value); setDocumentType("driver_identity"); }} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm">
@@ -162,8 +162,8 @@ export default function DriverDocumentsPage() {
             <label className="block text-sm font-bold">{t.file}
               <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] || null)} required className="mt-2 block w-full rounded-xl border border-[#E8D9D4] bg-white p-3 text-sm" />
             </label>
-            <button type="submit" disabled={busy || !file} className="w-full rounded-xl bg-[#AA151B] px-5 py-4 font-extrabold text-white disabled:opacity-60">{busy ? t.uploading : t.upload}</button>
-            {message && <p role="status" className="rounded-xl bg-[#FFF4C2] p-4 text-sm leading-6 text-[#870F16]">{message}</p>}
+            <button type="submit" disabled={busy || !file} className="w-full rounded-xl bg-[#E2001A] px-5 py-4 font-extrabold text-white disabled:opacity-60">{busy ? t.uploading : t.upload}</button>
+            {message && <p role="status" className="rounded-xl bg-[#FFF4C2] p-4 text-sm leading-6 text-[#B8000F]">{message}</p>}
           </form>
           <div className="mt-9 border-t border-[#F2E7E3] pt-6">
             <h2 className="text-lg font-extrabold">{pick(language, { es: "Documentos enviados", en: "Submitted documents", ru: "Отправленные документы", fr: "Documents envoyés", de: "Gesendete Dokumente", it: "Documenti inviati", zh: "已提交的证件" })}</h2>
@@ -178,7 +178,7 @@ export default function DriverDocumentsPage() {
             </ul>}
           </div>
         </>}
-        <Link href="/driver" className="mt-8 inline-block text-sm font-bold text-[#AA151B] hover:underline">← {t.back}</Link>
+        <Link href="/driver" className="mt-8 inline-block text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link>
       </section>
     </main>
   );

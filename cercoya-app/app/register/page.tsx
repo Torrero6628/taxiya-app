@@ -138,22 +138,22 @@ export default function RegisterPage() {
     }
   }
 
-  const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3.5 text-sm outline-none transition focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10";
+  const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3.5 text-sm outline-none transition focus:border-[#E2001A] focus:ring-4 focus:ring-[#E2001A]/10";
   return (
     <main className="min-h-screen bg-white px-5 py-8 text-[#28191A] sm:py-14">
       <div className="mx-auto max-w-xl">
         <div className="mb-6 flex items-center justify-between">
-          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA</Link>
+          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
           <div className="flex gap-1 rounded-full border border-[#E5E5E5] bg-white p-1">
-            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={`rounded-full px-3 py-2 text-xs font-extrabold uppercase ${language === code ? "bg-[#AA151B] text-white" : "text-[#625B5B]"}`}>{code}</button>)}
+            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={`rounded-full px-3 py-2 text-xs font-extrabold uppercase ${language === code ? "bg-[#E2001A] text-white" : "text-[#625B5B]"}`}>{code}</button>)}
           </div>
         </div>
-        <section className="rounded-[2rem] border border-[#E5E5E5] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(135,15,22,0.16)] sm:p-9">
-          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#AA151B]">TAXIYA · España</p>
+        <section className="rounded-[2rem] border border-[#E5E5E5] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">
+          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#E2001A]">TAXIYA · España</p>
           <h1 className="mt-3 text-3xl font-black tracking-tight">{t.title}</h1>
           <p className="mt-2 text-sm leading-6 text-[#625B5B]">{t.subtitle}</p>
-          <div className="mt-7 grid grid-cols-2 gap-2 rounded-2xl bg-[#F1BF00] p-1.5">
-            {(["passenger", "driver"] as const).map((item) => <button key={item} type="button" onClick={() => { setRole(item); setMessage(""); }} className={`rounded-xl px-3 py-3 text-sm font-bold ${role === item ? "bg-[#AA151B] text-white shadow" : "text-[#625B5B]"}`}>{item === "passenger" ? t.passenger : t.driver}</button>)}
+          <div className="mt-7 grid grid-cols-2 gap-2 rounded-2xl bg-[#FFCC00] p-1.5">
+            {(["passenger", "driver"] as const).map((item) => <button key={item} type="button" onClick={() => { setRole(item); setMessage(""); }} className={`rounded-xl px-3 py-3 text-sm font-bold ${role === item ? "bg-[#E2001A] text-white shadow" : "text-[#625B5B]"}`}>{item === "passenger" ? t.passenger : t.driver}</button>)}
           </div>
           <form onSubmit={submit} className="mt-6 space-y-4">
             <label className="block text-sm font-bold">{t.name}<input className={field + " mt-2"} name="fullName" autoComplete="name" required /></label>
@@ -165,7 +165,7 @@ export default function RegisterPage() {
               <div className="border-t border-[#E5E5E5] pt-4">
                 <p className="mb-3 text-sm font-extrabold">{t.service}</p>
                 <div className="grid grid-cols-2 gap-2">
-                  {(["taxi", "vtc"] as const).map((item) => <button key={item} type="button" onClick={() => setService(item)} className={`rounded-xl border px-4 py-3 text-sm font-bold ${service === item ? "border-[#AA151B] bg-[#F1BF00] text-[#AA151B]" : "border-[#E5E5E5]"}`}>{item === "taxi" ? t.taxi : t.vtc}</button>)}
+                  {(["taxi", "vtc"] as const).map((item) => <button key={item} type="button" onClick={() => setService(item)} className={`rounded-xl border px-4 py-3 text-sm font-bold ${service === item ? "border-[#E2001A] bg-[#FFCC00] text-[#E2001A]" : "border-[#E5E5E5]"}`}>{item === "taxi" ? t.taxi : t.vtc}</button>)}
                 </div>
               </div>
               <label className="block text-sm font-bold">{t.make}<input className={field + " mt-2"} name="make" required /></label>
@@ -175,10 +175,10 @@ export default function RegisterPage() {
               <label className="block text-sm font-bold">{t.serviceProvince}<select className={field + " mt-2"} name="serviceProvince" autoComplete="address-level1" required defaultValue=""><option value="" disabled>—</option>{spanishProvinces.map((province) => <option key={province} value={province}>{province}</option>)}</select></label>
               <p className="text-xs leading-5 text-[#625B5B]">{t.permitVerification}</p>
             </>}
-            <button disabled={busy} type="submit" className="w-full rounded-xl bg-[#AA151B] px-5 py-4 font-extrabold text-white transition hover:bg-[#870F16] disabled:cursor-wait disabled:opacity-60">{busy ? "…" : t.submit} →</button>
-            {message && <p role="status" className="rounded-xl bg-[#F1BF00] p-4 text-sm leading-6 text-[#870F16]">{message}</p>}
+            <button disabled={busy} type="submit" className="w-full rounded-xl bg-[#E2001A] px-5 py-4 font-extrabold text-white transition hover:bg-[#B8000F] disabled:cursor-wait disabled:opacity-60">{busy ? "…" : t.submit} →</button>
+            {message && <p role="status" className="rounded-xl bg-[#FFCC00] p-4 text-sm leading-6 text-[#B8000F]">{message}</p>}
           </form>
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><Link href="/" className="text-sm font-bold text-[#AA151B] hover:underline">← {t.back}</Link><Link href="/login" className="text-sm font-bold text-[#AA151B] hover:underline">{t.signIn}</Link></div>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><Link href="/" className="text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link><Link href="/login" className="text-sm font-bold text-[#E2001A] hover:underline">{t.signIn}</Link></div>
         </section>
       </div>
     </main>

@@ -62,10 +62,10 @@ export default function AdminAssociationsPage() {
   return (
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A]">
       <section className="mx-auto max-w-4xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 sm:p-9">
-        <Link href="/admin" className="text-sm font-bold text-[#AA151B]">← Admin</Link>
+        <Link href="/admin" className="text-sm font-bold text-[#E2001A]">← Admin</Link>
         <h1 className="mt-3 text-3xl font-black">Asociaciones de taxi</h1>
         <p className="mt-2 text-sm text-[#625B5B]">Cada asociación recibe una parte (por defecto 1 %) del precio de los viajes de sus conductores. Sale del 5 % de TAXIYA: el conductor sigue pagando solo el 5 %. El importe se acumula por viaje; al pagar a la asociación, márcalo como pagado.</p>
-        {message && <p role="status" className="mt-4 rounded-xl bg-[#F1BF00]/30 p-3 text-sm font-bold">{message}</p>}
+        {message && <p role="status" className="mt-4 rounded-xl bg-[#FFCC00]/30 p-3 text-sm font-bold">{message}</p>}
 
         <h2 className="mt-8 text-lg font-black">Nueva asociación</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -74,7 +74,7 @@ export default function AdminAssociationsPage() {
           <label className="flex items-center gap-2 text-sm font-bold">Parte (%)<input inputMode="decimal" value={form.share} onChange={(e) => setForm({ ...form, share: e.target.value })} className="w-20 rounded-xl border border-[#E8D9D4] px-3 py-2.5" /></label>
           <input placeholder="Presidente / contacto" value={form.contact_name} onChange={(e) => setForm({ ...form, contact_name: e.target.value })} className="rounded-xl border border-[#E8D9D4] px-3 py-2.5" />
           <input placeholder="Teléfono" value={form.contact_phone} onChange={(e) => setForm({ ...form, contact_phone: e.target.value })} className="rounded-xl border border-[#E8D9D4] px-3 py-2.5" />
-          <button type="button" disabled={busy || form.name.trim().length < 2 || !(share >= 0 && share <= 500)} onClick={() => void act({ action: "create", name: form.name, zone: form.zone, contact_name: form.contact_name, contact_phone: form.contact_phone, share_bps: share }, "Asociación creada")} className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2">Crear asociación</button>
+          <button type="button" disabled={busy || form.name.trim().length < 2 || !(share >= 0 && share <= 500)} onClick={() => void act({ action: "create", name: form.name, zone: form.zone, contact_name: form.contact_name, contact_phone: form.contact_phone, share_bps: share }, "Asociación creada")} className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2">Crear asociación</button>
         </div>
 
         <h2 className="mt-10 text-lg font-black">Asociaciones</h2>
@@ -90,12 +90,12 @@ export default function AdminAssociationsPage() {
               <ul className="mt-2 grid gap-1 text-sm">{members.filter((m) => m.association_id === a.id).map((m) => (
                 <li key={m.driver_id} className="flex justify-between gap-2 border-b border-[#F2E7E3] py-1">
                   <span>{m.profiles?.full_name || m.driver_id} {m.profiles?.phone ? "· " + m.profiles.phone : ""}</span>
-                  <button type="button" disabled={busy} onClick={() => { if (window.confirm("¿Quitar este conductor de la asociación?")) void act({ action: "remove_member", driver_id: m.driver_id }, "Conductor quitado"); }} className="text-xs font-bold text-[#AA151B]">Quitar</button>
+                  <button type="button" disabled={busy} onClick={() => { if (window.confirm("¿Quitar este conductor de la asociación?")) void act({ action: "remove_member", driver_id: m.driver_id }, "Conductor quitado"); }} className="text-xs font-bold text-[#E2001A]">Quitar</button>
                 </li>
               ))}</ul>
               <div className="mt-3 flex flex-wrap gap-2">
                 <input type="email" placeholder="Email del conductor" value={emails[a.id] || ""} onChange={(e) => setEmails({ ...emails, [a.id]: e.target.value })} className="min-w-0 flex-1 rounded-xl border border-[#E8D9D4] px-3 py-2" />
-                <button type="button" disabled={busy || !(emails[a.id] || "").includes("@")} onClick={() => void act({ action: "add_member", association_id: a.id, email: emails[a.id] }, "Conductor añadido")} className="rounded-xl border-2 border-[#AA151B] px-3 py-2 text-sm font-bold text-[#AA151B] disabled:opacity-50">Añadir conductor</button>
+                <button type="button" disabled={busy || !(emails[a.id] || "").includes("@")} onClick={() => void act({ action: "add_member", association_id: a.id, email: emails[a.id] }, "Conductor añadido")} className="rounded-xl border-2 border-[#E2001A] px-3 py-2 text-sm font-bold text-[#E2001A] disabled:opacity-50">Añadir conductor</button>
                 <button type="button" disabled={busy || Number(a.owed_cents) <= 0} onClick={() => { if (window.confirm(`¿Marcar ${euro(a.owed_cents)} como pagado a ${a.name}?`)) void act({ action: "mark_paid", association_id: a.id }, "Marcado como pagado"); }} className="rounded-xl bg-[#28191A] px-3 py-2 text-sm font-bold text-white disabled:opacity-40">Marcar pagado</button>
               </div>
             </li>

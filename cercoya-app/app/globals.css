@@ -3,10 +3,10 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
-  --taxiya-yellow: #F1BF00;
-  --taxiya-red: #AA151B;
-  --taxiya-yellow-soft: #F1BF00;
-  --taxiya-red-dark: #870F16;
+  --taxiya-yellow: #FFCC00;
+  --taxiya-red: #E2001A;
+  --taxiya-yellow-soft: #FFCC00;
+  --taxiya-red-dark: #B8000F;
 }
 
 @theme inline {

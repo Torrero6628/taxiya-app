@@ -21,7 +21,7 @@ const date = (value?: string) => value ? new Date(value).toLocaleString("es-ES",
 const roleName = (role?: string | null) => role === "driver" ? "Conductor" : role === "passenger" ? "Pasajero" : role || "—";
 
 function Card({ title, value, note, accent }: { title: string; value: string | number; note?: string; accent?: boolean }) {
-  return <div className={`rounded-2xl border p-5 ${accent ? "border-[#AA151B] bg-[#fff4e5]" : "border-[#E8D9D4] bg-white"}`}>
+  return <div className={`rounded-2xl border p-5 ${accent ? "border-[#E2001A] bg-[#fff4e5]" : "border-[#E8D9D4] bg-white"}`}>
     <p className="text-xs font-bold uppercase tracking-wider text-[#625B5B]">{title}</p>
     <p className="mt-2 text-3xl font-extrabold text-[#28191A]">{value}</p>
     {note && <p className="mt-1 text-sm text-[#625B5B]">{note}</p>}
@@ -72,25 +72,25 @@ export default function AdminStatsPage() {
     <div className="mx-auto max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#AA151B]">TAXIYA · Administración</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E2001A]">TAXIYA · Administración</p>
           <h1 className="mt-1 text-3xl font-extrabold">Estadísticas</h1>
           <p className="mt-1 text-sm text-[#625B5B]">Se actualiza solo cada minuto. Visitas de la web: Vercel → Analytics.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/verification" className="rounded-xl bg-[#AA151B] px-4 py-2 text-sm font-bold text-white">Verificar conductores</Link>
-          <Link href="/admin/drivers" className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#AA151B]">Conductores</Link>
-          <Link href="/admin/payments" className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#AA151B]">Pagos</Link>
-          <Link href="/admin/associations" className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#AA151B]">Asociaciones</Link>
+          <Link href="/admin/verification" className="rounded-xl bg-[#E2001A] px-4 py-2 text-sm font-bold text-white">Verificar conductores</Link>
+          <Link href="/admin/drivers" className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#E2001A]">Conductores</Link>
+          <Link href="/admin/payments" className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#E2001A]">Pagos</Link>
+          <Link href="/admin/associations" className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#E2001A]">Asociaciones</Link>
           <button type="button" onClick={() => void testMail()} className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#28191A]">Correo de prueba</button>
           <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#28191A] disabled:opacity-60">{loading ? "Cargando…" : "Actualizar"}</button>
         </div>
       </div>
 
       {mailResult && <p role="status" className="mt-4 rounded-xl bg-white p-4 text-sm font-semibold text-[#28191A] ring-1 ring-[#E8D9D4]">{mailResult}</p>}
-      {message && <p role="status" className="mt-6 rounded-xl bg-[#fff4e5] p-4 text-sm text-[#80551b]">{message} {message.includes("Inicia sesión") && <Link href="/login" className="font-bold text-[#AA151B] underline">Entrar</Link>}</p>}
+      {message && <p role="status" className="mt-6 rounded-xl bg-[#fff4e5] p-4 text-sm text-[#80551b]">{message} {message.includes("Inicia sesión") && <Link href="/login" className="font-bold text-[#E2001A] underline">Entrar</Link>}</p>}
 
       {stats && <>
-        {stats.vehicles.pending > 0 && <Link href="/admin/verification" className="mt-6 block rounded-2xl bg-[#AA151B] p-5 text-white">
+        {stats.vehicles.pending > 0 && <Link href="/admin/verification" className="mt-6 block rounded-2xl bg-[#E2001A] p-5 text-white">
           <p className="text-lg font-extrabold">{stats.vehicles.pending === 1 ? "1 conductor espera tu revisión" : `${stats.vehicles.pending} conductores esperan tu revisión`}</p>
           <p className="mt-1 text-sm text-[#FFE7A8]">Pulsa para revisar los documentos y aprobar el vehículo →</p>
         </Link>}

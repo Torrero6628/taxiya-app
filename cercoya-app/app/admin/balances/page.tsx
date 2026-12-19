@@ -55,10 +55,10 @@ export default function AdminBalancesPage() {
   return (
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A]">
       <section className="mx-auto max-w-4xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 sm:p-9">
-        <Link href="/admin" className="text-sm font-bold text-[#AA151B]">← Admin</Link>
+        <Link href="/admin" className="text-sm font-bold text-[#E2001A]">← Admin</Link>
         <h1 className="mt-3 text-3xl font-black">Saldos de comisión: recargas</h1>
         <p className="mt-2 text-sm text-[#625B5B]">Confirma solo cuando la transferencia aparezca en la cuenta bancaria de TAXIYA. Al confirmar, el importe se suma al saldo del conductor; cada viaje descuenta el 5 %.</p>
-        {message && <p role="status" className="mt-4 rounded-xl bg-[#F1BF00]/30 p-3 text-sm font-bold">{message}</p>}
+        {message && <p role="status" className="mt-4 rounded-xl bg-[#FFCC00]/30 p-3 text-sm font-bold">{message}</p>}
         <h2 className="mt-8 text-lg font-black">Pendientes ({pending.length})</h2>
         {pending.length === 0 ? <p className="mt-2 text-sm text-[#625B5B]">No hay recargas pendientes.</p> : (
           <ul className="mt-3 grid gap-3">{pending.map((r) => (
@@ -66,8 +66,8 @@ export default function AdminBalancesPage() {
               <p className="font-bold">{r.profiles?.full_name || r.driver_id.slice(0, 8)} · {euro(r.amount_cents)}</p>
               <p className="text-sm text-[#625B5B]">Ref.: {r.transfer_reference} · {new Date(r.created_at).toLocaleString("es-ES")}{r.profiles?.phone ? " · " + r.profiles.phone : ""}</p>
               <div className="mt-3 flex gap-2">
-                <button type="button" disabled={busy === r.id} onClick={() => void decide(r, true)} className="rounded-xl bg-[#AA151B] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmar</button>
-                <button type="button" disabled={busy === r.id} onClick={() => void decide(r, false)} className="rounded-xl border border-[#AA151B] px-4 py-2 text-sm font-bold text-[#AA151B] disabled:opacity-50">Rechazar</button>
+                <button type="button" disabled={busy === r.id} onClick={() => void decide(r, true)} className="rounded-xl bg-[#E2001A] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmar</button>
+                <button type="button" disabled={busy === r.id} onClick={() => void decide(r, false)} className="rounded-xl border border-[#E2001A] px-4 py-2 text-sm font-bold text-[#E2001A] disabled:opacity-50">Rechazar</button>
               </div>
             </li>
           ))}</ul>

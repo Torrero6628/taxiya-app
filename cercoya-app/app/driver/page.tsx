@@ -375,52 +375,52 @@ export default function DriverPage() {
   return (
     <main className="min-h-screen bg-white px-5 py-8 text-[#28191A] sm:py-14">
       <ReferralClaim />
-      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#AA151B_0%,#AA151B_33.33%,#F1BF00_33.33%,#F1BF00_66.66%,#AA151B_66.66%,#AA151B_100%)]" />
+      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#E2001A_0%,#E2001A_33.33%,#FFCC00_33.33%,#FFCC00_66.66%,#E2001A_66.66%,#E2001A_100%)]" />
       <div className="mx-auto max-w-3xl">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
-          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA</Link>
+          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
           <div className="flex items-center gap-1 rounded-full border border-[#E5E5E5] bg-white p-1">
-            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={`rounded-full px-3 py-2 text-xs font-extrabold uppercase ${language === code ? "bg-[#AA151B] text-white" : "text-[#625B5B]"}`}>{code}</button>)}
+            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={`rounded-full px-3 py-2 text-xs font-extrabold uppercase ${language === code ? "bg-[#E2001A] text-white" : "text-[#625B5B]"}`}>{code}</button>)}
           </div>
         </header>
-        <section className="rounded-[2rem] border border-[#E5E5E5] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(135,15,22,0.16)] sm:p-9">
+        <section className="rounded-[2rem] border border-[#E5E5E5] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div><h1 className="text-3xl font-black tracking-tight">{t.title}</h1><p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p><div className="mt-4"><DocumentStatusBanner /></div></div>
-            <button type="button" onClick={() => void loadData()} disabled={loading} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-50">{t.refresh}</button>
+            <button type="button" onClick={() => void loadData()} disabled={loading} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#E2001A] disabled:opacity-50">{t.refresh}</button>
           </div>
           {!STRIPE_PAYOUTS && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div><h2 className="font-extrabold">{PAY_LABEL[language].title}</h2><p className="mt-1 text-sm text-[#625B5B]">{PAY_LABEL[language].text}</p></div>
-              <Link href="/driver/payments" className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white">{PAY_LABEL[language].open} →</Link>
+              <Link href="/driver/payments" className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white">{PAY_LABEL[language].open} →</Link>
             </div>
           </div>}
           {STRIPE_PAYOUTS && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div><h2 className="font-extrabold">{t.payouts}</h2><p className="mt-1 text-sm text-[#625B5B]">{t.payoutsText}</p></div>
-              <button type="button" onClick={() => void setupPayouts()} disabled={payoutBusy} className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{payoutBusy ? t.payoutsBusy : t.payouts} →</button>
+              <button type="button" onClick={() => void setupPayouts()} disabled={payoutBusy} className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{payoutBusy ? t.payoutsBusy : t.payouts} →</button>
             </div>
-            {payoutStatusChecked && <p className={`mt-3 text-sm font-semibold ${payoutReady ? "text-[#AA151B]" : "text-[#80551b]"}`}>{payoutReady ? t.payoutReady : t.payoutPending}</p>}
+            {payoutStatusChecked && <p className={`mt-3 text-sm font-semibold ${payoutReady ? "text-[#E2001A]" : "text-[#80551b]"}`}>{payoutReady ? t.payoutReady : t.payoutPending}</p>}
             {payoutMessage && <p role="status" className="mt-3 text-sm text-[#80551b]">{payoutMessage}</p>}
           </div>}
           {ratingSummary.count > 0 && <div className="mt-5 rounded-2xl border border-[#E5E5E5] bg-[#FFF9E5] p-5">
             <p className="text-xs font-extrabold uppercase tracking-wide text-[#625B5B]">{t.rating}</p>
-            <div className="mt-1 flex items-baseline gap-2"><span className="text-3xl font-black text-[#AA151B]">{ratingSummary.average.toFixed(1)} / 5</span><span className="text-sm text-[#625B5B]">★ · {ratingSummary.count} {t.reviews}</span></div>
+            <div className="mt-1 flex items-baseline gap-2"><span className="text-3xl font-black text-[#E2001A]">{ratingSummary.average.toFixed(1)} / 5</span><span className="text-sm text-[#625B5B]">★ · {ratingSummary.count} {t.reviews}</span></div>
           </div>}
           {loading && <p className="mt-8 text-sm text-[#625B5B]">{t.loading}</p>}
-          {!loading && message && <p role="status" className="mt-7 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message === SIGNED_OUT ? <>{t.login} <Link href="/login" className="font-bold text-[#AA151B] underline">→</Link><span className="mt-3 block"><Link href="/register?role=driver" className="inline-block rounded-xl bg-[#AA151B] px-4 py-3 font-bold text-white no-underline">{pick(language, { es: "Registrarme como conductor", en: "Sign up as a driver", ru: "Зарегистрироваться водителем", fr: "M’inscrire comme chauffeur", de: "Als Fahrer registrieren", it: "Registrati come autista", zh: "注册成为司机" })}</Link></span></> : message}</p>}
-          {!loading && vehicles.length === 0 && !message && <div className="mt-7 rounded-xl bg-[#F1BF00] p-5"><p className="text-sm text-[#625B5B]">{t.empty}</p><Link href="/register" className="mt-4 inline-block text-sm font-bold text-[#AA151B] hover:underline">{t.register} →</Link></div>}
+          {!loading && message && <p role="status" className="mt-7 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message === SIGNED_OUT ? <>{t.login} <Link href="/login" className="font-bold text-[#E2001A] underline">→</Link><span className="mt-3 block"><Link href="/register?role=driver" className="inline-block rounded-xl bg-[#E2001A] px-4 py-3 font-bold text-white no-underline">{pick(language, { es: "Registrarme como conductor", en: "Sign up as a driver", ru: "Зарегистрироваться водителем", fr: "M’inscrire comme chauffeur", de: "Als Fahrer registrieren", it: "Registrati come autista", zh: "注册成为司机" })}</Link></span></> : message}</p>}
+          {!loading && vehicles.length === 0 && !message && <div className="mt-7 rounded-xl bg-[#FFCC00] p-5"><p className="text-sm text-[#625B5B]">{t.empty}</p><Link href="/register" className="mt-4 inline-block text-sm font-bold text-[#E2001A] hover:underline">{t.register} →</Link></div>}
           {!loading && vehicles.length > 0 && <div className="mt-7 space-y-4">
             {vehicles.map((vehicle) => <article key={vehicle.id} className="rounded-2xl border border-[#E5E5E5] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="rounded-full bg-[#F1BF00] px-3 py-1 text-xs font-extrabold uppercase text-[#AA151B]">{vehicle.service_type === "taxi" ? t.taxi : t.vtc}</span>
+                <span className="rounded-full bg-[#FFCC00] px-3 py-1 text-xs font-extrabold uppercase text-[#E2001A]">{vehicle.service_type === "taxi" ? t.taxi : t.vtc}</span>
                 <span className="text-xs font-bold text-[#625B5B]">{statusLabel(vehicle.verification_status)}</span>
               </div>
               <h2 className="mt-4 text-lg font-extrabold">{vehicle.make} {vehicle.model}</h2>
               <p className="mt-1 text-sm text-[#625B5B]">{vehicle.plate_number}</p>
               <p className="mt-2 text-xs text-[#625B5B]">{t.permit}: {vehicle.permit_reference || "—"}</p>
               {vehicle.verification_status === "approved" ? <>
-                <p className={`mt-4 text-sm font-bold ${vehicle.is_online ? "text-[#AA151B]" : "text-[#625B5B]"}`}>{vehicle.is_online ? t.available : t.unavailable}</p>
-                <button type="button" disabled={saving === vehicle.id} onClick={() => void toggleAvailability(vehicle)} className="mt-3 rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#870F16] disabled:opacity-60">{saving === vehicle.id ? t.saving : vehicle.is_online ? t.disable : t.enable}</button>
+                <p className={`mt-4 text-sm font-bold ${vehicle.is_online ? "text-[#E2001A]" : "text-[#625B5B]"}`}>{vehicle.is_online ? t.available : t.unavailable}</p>
+                <button type="button" disabled={saving === vehicle.id} onClick={() => void toggleAvailability(vehicle)} className="mt-3 rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#B8000F] disabled:opacity-60">{saving === vehicle.id ? t.saving : vehicle.is_online ? t.disable : t.enable}</button>
               </> : <div className="mt-4 rounded-xl bg-[#fff4e5] p-4">
                 <p className="text-sm font-bold text-[#80551b]">{statusLabel(vehicle.verification_status)}</p>
                 {vehicle.verification_status !== "suspended" && <>
@@ -433,20 +433,20 @@ export default function DriverPage() {
                     it: "Prossimo passo: carica i documenti (licenza o autorizzazione, patente, libretto e assicurazione). TAXIYA li verificherà e attiverà il veicolo.",
                     zh: "下一步：上传证件（营运执照或许可、驾照、车辆行驶证和保险）。TAXIYA 审核后将启用你的车辆。",
                   })}</p>
-                  <Link href="/driver/documents" className="mt-3 inline-block rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white hover:bg-[#870F16]">{pick(language, { es: "Subir documentos", en: "Upload documents", ru: "Загрузить документы", fr: "Déposer les documents", de: "Dokumente hochladen", it: "Carica documenti", zh: "上传证件" })}</Link>
+                  <Link href="/driver/documents" className="mt-3 inline-block rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white hover:bg-[#B8000F]">{pick(language, { es: "Subir documentos", en: "Upload documents", ru: "Загрузить документы", fr: "Déposer les documents", de: "Dokumente hochladen", it: "Carica documenti", zh: "上传证件" })}</Link>
                 </>}
               </div>}
             </article>)}
           </div>}
           <div className="mt-10 border-t border-[#E5E5E5] pt-7">
             <h2 className="text-xl font-black">{t.openRequests}</h2>
-            {!loading && openTrips.length === 0 && <p className="mt-4 rounded-xl bg-[#F1BF00] p-5 text-sm text-[#625B5B]">{t.noOpenRequests}</p>}
+            {!loading && openTrips.length === 0 && <p className="mt-4 rounded-xl bg-[#FFCC00] p-5 text-sm text-[#625B5B]">{t.noOpenRequests}</p>}
             <div className="mt-4 space-y-4">
               {openTrips.map((trip) => {
                 const matchingVehicle = vehicles.find((vehicle) => vehicle.id === trip.vehicle_id && vehicle.verification_status === "approved" && vehicle.is_online && vehicle.is_available);
                 return <article key={trip.offer_id} className="rounded-2xl border border-[#E5E5E5] p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="rounded-full bg-[#F1BF00] px-3 py-1 text-xs font-extrabold uppercase text-[#AA151B]">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
+                    <span className="rounded-full bg-[#FFCC00] px-3 py-1 text-xs font-extrabold uppercase text-[#E2001A]">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
                     <span className="text-xs font-semibold text-[#625B5B]">{new Date(trip.requested_at).toLocaleString(TAXIYA_LOCALES[language])}</span>
                   </div>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -455,7 +455,7 @@ export default function DriverPage() {
                   </div>
                   <p className="mt-4 text-xs font-semibold text-[#80551b]">{t.offerExpires} {new Date(trip.expires_at).toLocaleTimeString(TAXIYA_LOCALES[language])}</p>
                   <div className="mt-4 flex flex-wrap gap-3">
-                    {matchingVehicle ? <button type="button" disabled={saving !== null || trips.length > 0} onClick={() => void acceptTrip(trip)} className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.trip_id ? t.accepting : t.accept}</button> : <p className="self-center text-xs text-[#625B5B]">{t.unavailable}</p>}
+                    {matchingVehicle ? <button type="button" disabled={saving !== null || trips.length > 0} onClick={() => void acceptTrip(trip)} className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.trip_id ? t.accepting : t.accept}</button> : <p className="self-center text-xs text-[#625B5B]">{t.unavailable}</p>}
                     <button type="button" disabled={saving !== null} onClick={() => void declineTrip(trip)} className="rounded-xl border border-[#E5E5E5] px-4 py-3 text-sm font-bold text-[#625B5B] disabled:opacity-60">{t.decline}</button>
                   </div>
                 </article>;
@@ -464,13 +464,13 @@ export default function DriverPage() {
           </div>
           <div className="mt-10 border-t border-[#E5E5E5] pt-7">
             <h2 className="text-xl font-black">{t.trips}</h2>
-            <p className="mt-2 rounded-xl bg-[#F1BF00] px-4 py-3 text-xs font-semibold text-[#870F16]" role="status">{gpsMessage || t.gpsWaiting}</p>
-            {!loading && trips.length === 0 && <p className="mt-4 rounded-xl bg-[#F1BF00] p-5 text-sm text-[#625B5B]">{t.noTrips}</p>}
+            <p className="mt-2 rounded-xl bg-[#FFCC00] px-4 py-3 text-xs font-semibold text-[#B8000F]" role="status">{gpsMessage || t.gpsWaiting}</p>
+            {!loading && trips.length === 0 && <p className="mt-4 rounded-xl bg-[#FFCC00] p-5 text-sm text-[#625B5B]">{t.noTrips}</p>}
             <div className="mt-4 space-y-4">
               {trips.map((trip) => <article key={trip.id} className="rounded-2xl border border-[#E5E5E5] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="rounded-full bg-[#F1BF00] px-3 py-1 text-xs font-extrabold uppercase text-[#AA151B]">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
-                  <span className="text-sm font-bold text-[#AA151B]">{tripStatus(trip.status)}</span>
+                  <span className="rounded-full bg-[#FFCC00] px-3 py-1 text-xs font-extrabold uppercase text-[#E2001A]">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
+                  <span className="text-sm font-bold text-[#E2001A]">{tripStatus(trip.status)}</span>
                 </div>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.from}</p><p className="mt-1 text-sm font-semibold">{trip.pickup_address}</p></div>
@@ -485,16 +485,16 @@ export default function DriverPage() {
                     </select>
                   </label>
                 </div>}
-                <button type="button" disabled={saving === trip.id} onClick={() => void advanceTrip(trip)} className="mt-5 rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.id ? t.saving : trip.status === "accepted" ? t.go : trip.status === "driver_arriving" ? t.start : t.complete}</button>
+                <button type="button" disabled={saving === trip.id} onClick={() => void advanceTrip(trip)} className="mt-5 rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.id ? t.saving : trip.status === "accepted" ? t.go : trip.status === "driver_arriving" ? t.start : t.complete}</button>
               </article>)}
             </div>
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-5">
-            <Link href="/" className="text-sm font-bold text-[#AA151B] hover:underline">← {t.back}</Link>
-            <Link href="/trips" className="text-sm font-bold text-[#AA151B] hover:underline">{pick(language, { es: "Mis viajes", en: "My rides", ru: "Мои поездки", fr: "Mes trajets", de: "Meine Fahrten", it: "Le mie corse", zh: "我的行程" })}</Link>
-            {!STRIPE_PAYOUTS && <Link href="/driver/payments" className="text-sm font-bold text-[#AA151B] hover:underline">{PAY_LABEL[language].title}</Link>}
-            <Link href="/driver/earnings" className="text-sm font-bold text-[#AA151B] hover:underline">{pick(language, { es: "Ganancias", en: "Earnings", ru: "Заработок", fr: "Gains", de: "Einnahmen", it: "Guadagni", zh: "收入" })}</Link>
-            <Link href="/driver/documents" className="text-sm font-bold text-[#AA151B] hover:underline">{pick(language, { es: "Documentos", en: "Documents", ru: "Документы", fr: "Documents", de: "Dokumente", it: "Documenti", zh: "证件" })}</Link>
+            <Link href="/" className="text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link>
+            <Link href="/trips" className="text-sm font-bold text-[#E2001A] hover:underline">{pick(language, { es: "Mis viajes", en: "My rides", ru: "Мои поездки", fr: "Mes trajets", de: "Meine Fahrten", it: "Le mie corse", zh: "我的行程" })}</Link>
+            {!STRIPE_PAYOUTS && <Link href="/driver/payments" className="text-sm font-bold text-[#E2001A] hover:underline">{PAY_LABEL[language].title}</Link>}
+            <Link href="/driver/earnings" className="text-sm font-bold text-[#E2001A] hover:underline">{pick(language, { es: "Ganancias", en: "Earnings", ru: "Заработок", fr: "Gains", de: "Einnahmen", it: "Guadagni", zh: "收入" })}</Link>
+            <Link href="/driver/documents" className="text-sm font-bold text-[#E2001A] hover:underline">{pick(language, { es: "Documentos", en: "Documents", ru: "Документы", fr: "Documents", de: "Dokumente", it: "Documenti", zh: "证件" })}</Link>
           </div>
         </section>
       </div>

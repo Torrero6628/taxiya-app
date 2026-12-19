@@ -28,7 +28,7 @@ const copy = {
   fr: { title:"Mon compte", subtitle:"Votre espace personnel TAXIYA.", profile:"Informations personnelles", name:"Nom complet", email:"Adresse e-mail", phone:"Téléphone", city:"Ville", role:"Type de compte", passenger:"Passager", driver:"Chauffeur", save:"Enregistrer", saving:"Enregistrement…", saved:"Vos informations ont été mises à jour.", saveError:"Impossible d’enregistrer les modifications.", places:"Adresses enregistrées", placesHint:"Enregistrez votre domicile, votre travail et vos destinations fréquentes.", label:"Nom du lieu", address:"Adresse complète", add:"Ajouter une adresse", adding:"Ajout…", delete:"Supprimer", placeError:"Impossible d’enregistrer l’adresse.", noPlaces:"Aucune adresse enregistrée pour le moment.", payments:"Moyen de paiement", cardSaved:"Carte configurée", noCard:"Aucune carte configurée.", cardPreview:"La configuration sécurisée sera activée avec les paiements de test.", addCard:"Ajouter une carte en toute sécurité", cardStarting:"Ouverture du formulaire sécurisé…", cardError:"Impossible d’ouvrir la configuration de la carte.", cardReady:"Votre carte a été vérifiée et enregistrée.", cardPending:"La configuration sécurisée est terminée. Nous confirmons votre carte ; actualisez dans quelques secondes.", cardCancelled:"Aucune carte n’a été ajoutée.", placesLoadError:"Impossible de charger les adresses enregistrées.", bookRide:"Commander un trajet", rides:"Mes trajets", ridesText:"Consultez l’historique et le statut de vos demandes.", openRides:"Voir mes trajets", logout:"Se déconnecter", loading:"Chargement de votre compte…", signIn:"Connectez-vous pour consulter votre compte.", signInLink:"Se connecter", register:"Créer un compte", error:"Impossible de charger votre profil.", connectionError:"Impossible de se connecter à TAXIYA. Vérifiez votre connexion et réessayez.", home:"Retour à l’accueil", verified:"Compte authentifié", notAvailable:"Indisponible", passengerOnly:"Cette section est réservée aux comptes passagers." }, de: {"title":"Mein Konto","subtitle":"Dein persönlicher TAXIYA-Bereich.","profile":"Persönliche Daten","name":"Vollständiger Name","email":"E-Mail-Adresse","phone":"Telefon","city":"Stadt","role":"Kontotyp","passenger":"Fahrgast","driver":"Fahrer","save":"Änderungen speichern","saving":"Wird gespeichert…","saved":"Deine Daten wurden aktualisiert.","saveError":"Deine Änderungen konnten nicht gespeichert werden.","places":"Gespeicherte Adressen","placesHint":"Speichere Zuhause, Arbeit und andere häufige Ziele.","label":"Name des Ortes","address":"Vollständige Adresse","add":"Adresse hinzufügen","adding":"Wird hinzugefügt…","delete":"Löschen","placeError":"Die Adresse konnte nicht gespeichert werden.","noPlaces":"Du hast noch keine gespeicherten Adressen.","payments":"Zahlungsmethode","cardSaved":"Karte eingerichtet","noCard":"Keine Karte eingerichtet.","cardPreview":"Die sichere Karteneinrichtung wird aktiviert, sobald Testzahlungen freigeschaltet sind.","addCard":"Karte sicher hinzufügen","cardStarting":"Sicheres Formular wird geöffnet…","cardError":"Karteneinrichtung konnte nicht geöffnet werden.","cardReady":"Deine Karte wurde geprüft und gespeichert.","cardPending":"Sichere Einrichtung abgeschlossen. Wir bestätigen deine Karte; aktualisiere in ein paar Sekunden.","cardCancelled":"Es wurde keine Karte hinzugefügt.","placesLoadError":"Gespeicherte Adressen konnten nicht geladen werden.","bookRide":"Fahrt buchen","rides":"Meine Fahrten","ridesText":"Sieh dir deinen Fahrtverlauf und den Status deiner Anfragen an.","openRides":"Meine Fahrten ansehen","logout":"Abmelden","loading":"Dein Konto wird geladen…","signIn":"Melde dich an, um dein Konto zu sehen.","signInLink":"Anmelden","register":"Konto erstellen","error":"Dein Profil konnte nicht geladen werden.","connectionError":"Keine Verbindung zu TAXIYA. Prüfe deine Verbindung und versuche es erneut.","home":"Zur Startseite","verified":"Authentifiziertes Konto","notAvailable":"Nicht verfügbar","passengerOnly":"Dieser Bereich ist für Fahrgastkonten gedacht."}, it: {"title":"Il mio account","subtitle":"Il tuo spazio personale TAXIYA.","profile":"Dati personali","name":"Nome completo","email":"Indirizzo e-mail","phone":"Telefono","city":"Città","role":"Tipo di account","passenger":"Passeggero","driver":"Autista","save":"Salva modifiche","saving":"Salvataggio…","saved":"I tuoi dati sono stati aggiornati.","saveError":"Impossibile salvare le modifiche.","places":"Indirizzi salvati","placesHint":"Salva casa, lavoro e altre destinazioni frequenti.","label":"Nome del luogo","address":"Indirizzo completo","add":"Aggiungi indirizzo","adding":"Aggiunta…","delete":"Elimina","placeError":"Impossibile salvare l'indirizzo.","noPlaces":"Non hai ancora indirizzi salvati.","payments":"Metodo di pagamento","cardSaved":"Carta configurata","noCard":"Nessuna carta configurata.","cardPreview":"La configurazione sicura della carta sarà attivata quando verranno abilitati i pagamenti di prova.","addCard":"Aggiungi carta in sicurezza","cardStarting":"Apertura del modulo sicuro…","cardError":"Impossibile aprire la configurazione della carta.","cardReady":"La tua carta è stata verificata e salvata.","cardPending":"Configurazione completata. Stiamo confermando la carta; aggiorna tra qualche secondo.","cardCancelled":"Nessuna carta aggiunta.","placesLoadError":"Impossibile caricare gli indirizzi salvati.","bookRide":"Prenota una corsa","rides":"Le mie corse","ridesText":"Visualizza lo storico delle corse e lo stato delle richieste.","openRides":"Vedi le mie corse","logout":"Esci","loading":"Caricamento del tuo account…","signIn":"Accedi per vedere il tuo account.","signInLink":"Accedi","register":"Crea account","error":"Impossibile caricare il profilo.","connectionError":"Impossibile connettersi a TAXIYA. Controlla la connessione e riprova.","home":"Torna alla home","verified":"Account autenticato","notAvailable":"Non disponibile","passengerOnly":"Questa sezione è pensata per gli account passeggero."}, zh: {"title":"我的账户","subtitle":"你的 TAXIYA 个人空间。","profile":"个人信息","name":"姓名","email":"电子邮箱","phone":"电话","city":"城市","role":"账户类型","passenger":"乘客","driver":"司机","save":"保存更改","saving":"正在保存…","saved":"你的信息已更新。","saveError":"无法保存更改。","places":"常用地址","placesHint":"保存家、公司和其他常去的地点。","label":"地点名称","address":"完整地址","add":"添加地址","adding":"正在添加…","delete":"删除","placeError":"无法保存地址。","noPlaces":"你还没有保存的地址。","payments":"付款方式","cardSaved":"银行卡已设置","noCard":"未设置银行卡。","cardPreview":"测试支付启用后将开放安全的银行卡设置。","addCard":"安全添加银行卡","cardStarting":"正在打开安全表单…","cardError":"无法打开银行卡设置。","cardReady":"你的银行卡已验证并保存。","cardPending":"安全设置已完成，正在确认银行卡，请几秒后刷新。","cardCancelled":"未添加银行卡。","placesLoadError":"无法加载常用地址。","bookRide":"叫车","rides":"我的行程","ridesText":"查看行程记录和请求状态。","openRides":"查看我的行程","logout":"退出登录","loading":"正在加载你的账户…","signIn":"请登录查看你的账户。","signInLink":"登录","register":"创建账户","error":"无法加载你的资料。","connectionError":"无法连接 TAXIYA，请检查网络后重试。","home":"返回首页","verified":"已认证账户","notAvailable":"不可用","passengerOnly":"此区域为乘客账户设计。"},
 } as const;
 
-const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10";
+const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#E2001A] focus:ring-4 focus:ring-[#E2001A]/10";
 
 export default function AccountPage() {
   const [language] = useTaxiyaLanguage();
@@ -215,11 +215,11 @@ export default function AccountPage() {
     <main className="min-h-screen bg-[#FFFDFB] px-5 py-8 text-[#28191A] sm:py-12">
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA</Link>
-          <Link href="/" className="text-sm font-bold text-[#AA151B] hover:underline">← {t.home}</Link>
+          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
+          <Link href="/" className="text-sm font-bold text-[#E2001A] hover:underline">← {t.home}</Link>
         </header>
         <div className="mt-9">
-          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#AA151B]">TAXIYA · España</p>
+          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#E2001A]">TAXIYA · España</p>
           <h1 className="mt-2 text-3xl font-black sm:text-4xl">{t.title}</h1>
           <p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p>
         </div>
@@ -227,15 +227,15 @@ export default function AccountPage() {
           <section className="mt-8 rounded-3xl border border-[#F2E7E3] bg-white p-7">
             <p className="text-base font-bold">{message || t.signIn}</p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Link href="/login" className="rounded-xl bg-[#AA151B] px-5 py-3 text-sm font-extrabold text-white">{t.signInLink}</Link>
-              <Link href="/register" className="rounded-xl border border-[#F1BF00] px-5 py-3 text-sm font-extrabold text-[#AA151B]">{t.register}</Link>
+              <Link href="/login" className="rounded-xl bg-[#E2001A] px-5 py-3 text-sm font-extrabold text-white">{t.signInLink}</Link>
+              <Link href="/register" className="rounded-xl border border-[#FFCC00] px-5 py-3 text-sm font-extrabold text-[#E2001A]">{t.register}</Link>
             </div>
           </section>
         ) : (
           <>
-            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F1BF00] p-5">
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FFCC00] p-5">
               <div><p className="text-lg font-black">{profile.full_name}</p><p className="mt-1 text-xs font-semibold text-[#625B5B]">{email}</p></div>
-              <span className="rounded-full bg-white px-3 py-2 text-xs font-extrabold text-[#AA151B]">{profile.role === "driver" ? t.driver : t.passenger}</span>
+              <span className="rounded-full bg-white px-3 py-2 text-xs font-extrabold text-[#E2001A]">{profile.role === "driver" ? t.driver : t.passenger}</span>
             </div>
             <div className="mt-6 grid gap-5 md:grid-cols-2">
               <section className="rounded-3xl border border-[#F2E7E3] bg-white p-6">
@@ -246,7 +246,7 @@ export default function AccountPage() {
                   <label className="block text-sm font-bold">{t.phone}<input className={field + " mt-2"} name="phone" type="tel" defaultValue={profile.phone || ""} maxLength={30} /></label>
                   <label className="block text-sm font-bold">{t.city}<input className={field + " mt-2"} name="city" defaultValue={profile.city} maxLength={100} required /></label>
                   <p className="text-xs text-[#756B6B]">{t.role}: {profile.role === "driver" ? t.driver : t.passenger}</p>
-                  <button disabled={saving} className="w-full rounded-xl bg-[#AA151B] px-5 py-3.5 text-sm font-extrabold text-white disabled:opacity-60">{saving ? t.saving : t.save}</button>
+                  <button disabled={saving} className="w-full rounded-xl bg-[#E2001A] px-5 py-3.5 text-sm font-extrabold text-white disabled:opacity-60">{saving ? t.saving : t.save}</button>
                 </form>
               </section>
               <div className="space-y-5">
@@ -254,29 +254,29 @@ export default function AccountPage() {
                   <h2 className="text-lg font-black">{t.places}</h2>
                   <p className="mt-2 text-sm leading-6 text-[#756B6B]">{t.placesHint}</p>
                   <div className="mt-4 space-y-3">
-                    {placesLoading ? <p className="rounded-xl bg-[#FFF8DC] p-3 text-sm text-[#756B6B]">{t.loading}</p> : placesError ? <p role="alert" className="rounded-xl bg-[#FFF1D6] p-3 text-sm text-[#80551b]">{placesError}</p> : places.length === 0 ? <p className="rounded-xl bg-[#FFF8DC] p-3 text-sm text-[#756B6B]">{t.noPlaces}</p> : places.map((place) => <div key={place.id} className="flex items-start justify-between gap-3 rounded-xl border border-[#F2E7E3] p-3"><div className="min-w-0"><p className="text-sm font-extrabold">{place.label}</p><p className="mt-1 break-words text-xs text-[#756B6B]">{place.address}</p></div><button type="button" onClick={() => void deletePlace(place.id)} className="shrink-0 text-xs font-bold text-[#AA151B] hover:underline">{t.delete}</button></div>)}
+                    {placesLoading ? <p className="rounded-xl bg-[#FFF8DC] p-3 text-sm text-[#756B6B]">{t.loading}</p> : placesError ? <p role="alert" className="rounded-xl bg-[#FFF1D6] p-3 text-sm text-[#80551b]">{placesError}</p> : places.length === 0 ? <p className="rounded-xl bg-[#FFF8DC] p-3 text-sm text-[#756B6B]">{t.noPlaces}</p> : places.map((place) => <div key={place.id} className="flex items-start justify-between gap-3 rounded-xl border border-[#F2E7E3] p-3"><div className="min-w-0"><p className="text-sm font-extrabold">{place.label}</p><p className="mt-1 break-words text-xs text-[#756B6B]">{place.address}</p></div><button type="button" onClick={() => void deletePlace(place.id)} className="shrink-0 text-xs font-bold text-[#E2001A] hover:underline">{t.delete}</button></div>)}
                   </div>
                   <form onSubmit={addPlace} className="mt-4 space-y-3 border-t border-[#F2E7E3] pt-4">
                     <input className={field} name="label" placeholder={t.label} maxLength={40} required />
                     <input className={field} name="address" placeholder={t.address} maxLength={250} required />
-                    <button disabled={adding} className="w-full rounded-xl border border-[#F1BF00] px-4 py-3 text-sm font-extrabold text-[#AA151B] disabled:opacity-60">{adding ? t.adding : t.add}</button>
+                    <button disabled={adding} className="w-full rounded-xl border border-[#FFCC00] px-4 py-3 text-sm font-extrabold text-[#E2001A] disabled:opacity-60">{adding ? t.adding : t.add}</button>
                   </form>
                 </section>}
                 {profile.role === "passenger" && <section className="rounded-3xl border border-[#F2E7E3] bg-white p-6">
                   <h2 className="text-lg font-black">{t.payments}</h2>
                   <p className="mt-3 text-sm font-bold">{profile.stripe_default_payment_method_id ? t.cardSaved : t.noCard}</p>
                   <p className="mt-2 text-xs leading-5 text-[#756B6B]">{t.cardPreview}</p>
-                  {!profile.stripe_default_payment_method_id && <button type="button" onClick={() => void startCardSetup()} disabled={cardBusy || !session} className="mt-4 w-full rounded-xl border border-[#F1BF00] px-4 py-3 text-sm font-extrabold text-[#AA151B] disabled:opacity-60">{cardBusy ? t.cardStarting : t.addCard}</button>}
+                  {!profile.stripe_default_payment_method_id && <button type="button" onClick={() => void startCardSetup()} disabled={cardBusy || !session} className="mt-4 w-full rounded-xl border border-[#FFCC00] px-4 py-3 text-sm font-extrabold text-[#E2001A] disabled:opacity-60">{cardBusy ? t.cardStarting : t.addCard}</button>}
                 </section>}
                 {profile.role === "passenger" && <section className="rounded-3xl border border-[#F2E7E3] bg-white p-6">
                   <h2 className="text-lg font-black">{t.rides}</h2>
                   <p className="mt-2 text-sm leading-6 text-[#756B6B]">{t.ridesText}</p>
-                  <div className="mt-4 flex flex-wrap gap-2"><Link href="/trips" className="inline-flex rounded-xl bg-[#AA151B] px-5 py-3 text-sm font-extrabold text-white">{t.openRides} →</Link><Link href="/" className="inline-flex rounded-xl border border-[#F1BF00] px-5 py-3 text-sm font-extrabold text-[#AA151B]">{t.bookRide}</Link></div>
+                  <div className="mt-4 flex flex-wrap gap-2"><Link href="/trips" className="inline-flex rounded-xl bg-[#E2001A] px-5 py-3 text-sm font-extrabold text-white">{t.openRides} →</Link><Link href="/" className="inline-flex rounded-xl border border-[#FFCC00] px-5 py-3 text-sm font-extrabold text-[#E2001A]">{t.bookRide}</Link></div>
                 </section>}
               </div>
             </div>
             <DeleteAccountSection language={language} />
-            <div className="mt-6 flex justify-end"><button type="button" onClick={() => void signOut()} disabled={signingOut} className="rounded-xl border border-[#E5E5E5] bg-white px-5 py-3 text-sm font-bold text-[#AA151B] disabled:opacity-60">{signingOut ? "…" : t.logout}</button></div>
+            <div className="mt-6 flex justify-end"><button type="button" onClick={() => void signOut()} disabled={signingOut} className="rounded-xl border border-[#E5E5E5] bg-white px-5 py-3 text-sm font-bold text-[#E2001A] disabled:opacity-60">{signingOut ? "…" : t.logout}</button></div>
           </>
         )}
         {message && profile && <p role="status" className="mt-4 rounded-xl bg-[#FFF1D6] p-4 text-sm">{message}</p>}
