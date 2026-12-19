@@ -428,18 +428,18 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-8"><div className="max-w-xl rounded-3xl bg-white/95 p-2 shadow-lg backdrop-blur"><InstallAppButton language={language} /></div></div>
+      <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-8"><div className="max-w-xl rounded-3xl border-l-[6px] border-[#E2001A] bg-[#FFCC00] p-2 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)]"><InstallAppButton language={language} /></div></div>
 
       <section id="como-funciona" className="px-4 py-12 sm:px-8 lg:py-16">
         <div className="mx-auto max-w-6xl">
-          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#FFCC00] drop-shadow">{t.sectionEyebrow}</p>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-white drop-shadow-[0_3px_8px_rgba(0,0,0,0.6)] sm:text-4xl">{t.sectionTitle}</h2>
+          <p className="inline-flex items-center gap-2 rounded-full bg-[#FFCC00] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#E2001A]"><span className="h-2 w-2 rounded-full bg-[#E2001A]" />{t.sectionEyebrow}</p>
+          <h2 className="mt-3 inline-block rounded-2xl bg-[#E2001A] px-5 py-3 text-3xl font-black tracking-tight text-white shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] sm:text-4xl">{t.sectionTitle}</h2>
           <div className="mt-7 grid gap-4 md:grid-cols-3">
             {t.stepsTitle.map((title, index) => (
-              <article key={title} className="rounded-3xl bg-white/95 p-6 shadow-xl backdrop-blur">
+              <article key={title} className="rounded-3xl border-l-[6px] border-[#E2001A] bg-[#FFCC00] p-6 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)]">
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-[#E2001A] text-lg font-black text-white">{index + 1}</span>
-                <h3 className="mt-4 text-lg font-extrabold">{title}</h3>
-                <p className="mt-1.5 text-sm leading-6 text-[#555]">{t.stepsText[index]}</p>
+                <h3 className="mt-4 text-xl font-extrabold text-[#B8000F]">{title}</h3>
+                <p className="mt-1.5 text-base font-semibold leading-7 text-[#1d1d1d]">{t.stepsText[index]}</p>
               </article>
             ))}
           </div>

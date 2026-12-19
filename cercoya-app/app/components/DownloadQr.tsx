@@ -19,14 +19,14 @@ export default function DownloadQr({ language }: { language: Language }) {
   // Static, locally generated QR for the canonical public domain; no third-party request.
 
   return (
-    <section aria-labelledby="taxiya-qr-title" className="border-y border-[#F2E7E3] bg-[#FFF9F0] px-5 py-14 sm:px-8 lg:py-16">
-      <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-[2rem] border border-[#FFCC00] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(226,0,26,0.2)] sm:p-9 md:grid-cols-[1fr_auto]">
+    <section aria-labelledby="taxiya-qr-title" className="px-4 py-10 sm:px-8 lg:py-14">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-[2rem] border-l-[8px] border-[#E2001A] bg-[#FFCC00] p-6 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] sm:p-9 md:grid-cols-[1fr_auto]">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#E2001A]">TAXIYA · APP</p>
-          <h2 id="taxiya-qr-title" className="mt-3 text-3xl font-black tracking-tight text-[#28191A] sm:text-4xl">{t.title}</h2>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-[#625B5B]">{t.body}</p>
-          <p className="mt-3 text-sm font-extrabold text-[#E2001A]">{t.scan}</p>
-          <p className="mt-1 text-sm text-[#625B5B]">{t.install}</p>
+          <h2 id="taxiya-qr-title" className="mt-3 text-3xl font-black tracking-tight text-[#E2001A] sm:text-4xl">{t.title}</h2>
+          <p className="mt-4 max-w-2xl text-lg font-semibold leading-8 text-[#1d1d1d]">{t.body}</p>
+          <p className="mt-3 text-base font-extrabold text-[#B8000F]">{t.scan}</p>
+          <p className="mt-1 text-base font-semibold text-[#1d1d1d]">{t.install}</p>
           <a href={TAXIYA_URL} className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#E2001A] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#B8000F]">taxiya.es →</a>
         </div>
         <div className="mx-auto w-fit rounded-3xl border-4 border-[#FFCC00] bg-white p-3 text-center">
