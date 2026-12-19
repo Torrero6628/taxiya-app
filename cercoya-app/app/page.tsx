@@ -316,6 +316,14 @@ export default function Home() {
     ["vtc", <VtcIcon key="vtc" />, "VTC", t.vtcSub],
   ];
 
+  const roleButtons = (
+    <>
+      <a href="#" className="flex min-h-10 items-center justify-center rounded-full bg-[#E2001A] px-3 py-2 text-center text-[13px] font-extrabold leading-tight text-white shadow-sm md:px-4 md:text-sm">{L({ es: "Soy pasajero", en: "I'm a passenger", ru: "Я пассажир", fr: "Je suis passager", de: "Ich bin Fahrgast", it: "Sono passeggero", zh: "我是乘客" })}</a>
+      <Link href="/driver" className="flex min-h-10 items-center justify-center rounded-full bg-[#1d1d1d] px-3 py-2 text-center text-[13px] font-extrabold leading-tight text-[#FFCC00] shadow-sm md:px-4 md:text-sm">{L({ es: "Soy conductor", en: "I'm a driver", ru: "Я водитель", fr: "Je suis chauffeur", de: "Ich bin Fahrer", it: "Sono autista", zh: "我是司机" })}</Link>
+      <Link href="/register" className="flex min-h-10 items-center justify-center rounded-full border-2 border-[#E2001A] bg-white px-3 py-2 text-center text-[13px] font-bold leading-tight text-[#E2001A] md:px-4 md:text-sm">{L({ es: "Registrarse", en: "Sign up", ru: "Регистрация", fr: "S’inscrire", de: "Registrieren", it: "Registrati", zh: "注册" })}</Link>
+    </>
+  );
+
   return (
     <main className="relative isolate min-h-screen pb-24 text-[#1d1d1d] lg:pb-0">
       <div aria-hidden="true" className="fixed inset-0 -z-20 bg-[url('/hero-benidorm.jpg')] bg-cover bg-center" />
@@ -340,9 +348,10 @@ export default function Home() {
                 </select>
                 <span aria-hidden="true" className="pointer-events-none absolute right-3 text-xs">▼</span>
               </label>
-              <a href="/driver" className="hidden rounded-full bg-[#1d1d1d] px-4 py-2.5 text-sm font-extrabold text-[#FFCC00] lg:inline-block">{L({ es: "Soy conductor", en: "I'm a driver", ru: "Я водитель", fr: "Je suis chauffeur", de: "Ich bin Fahrer", it: "Sono autista", zh: "我是司机" })}</a>
+              <span className="hidden md:contents">{roleButtons}</span>
             </div>
           </div>
+          <div className="mx-auto grid max-w-6xl grid-cols-3 gap-2 px-3 pb-2 pt-1 md:hidden">{roleButtons}</div>
         </div>
         <svg aria-hidden="true" viewBox="0 0 1440 40" preserveAspectRatio="none" className="block h-5 w-full sm:h-7">
           <path d="M0 0H1440V14C1100 44 760 4 420 22 260 31 110 28 0 20Z" fill="#E2001A" />
@@ -366,16 +375,6 @@ export default function Home() {
           </div>
           <form onSubmit={requestRide} className="relative z-[600] -mt-7 rounded-t-[2rem] bg-white px-4 pb-6 pt-5 shadow-[0_-10px_25px_-12px_rgba(0,0,0,0.35)] sm:px-6">
             <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-[#ddd]" aria-hidden="true" />
-            <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl bg-[#F3F3F5] p-1.5">
-              <span className="flex items-center justify-center gap-2 rounded-xl bg-[#E2001A] px-3 py-3 text-center text-[15px] font-extrabold text-white shadow">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="4" /><path d="M4 21c1.5-4.5 4.5-7 8-7s6.5 2.5 8 7z" /></svg>
-                {L({ es: "Soy pasajero", en: "I'm a passenger", ru: "Я пассажир", fr: "Je suis passager", de: "Ich bin Fahrgast", it: "Sono passeggero", zh: "我是乘客" })}
-              </span>
-              <Link href="/driver" className="flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-center text-[15px] font-extrabold text-[#1d1d1d] hover:bg-white">
-                <svg width="24" height="18" viewBox="0 0 48 30" fill="currentColor" aria-hidden="true"><path d="M9 12l5-7a4 4 0 0 1 3-1.5h14a4 4 0 0 1 3 1.5l5 7h2a4 4 0 0 1 4 4v6a2 2 0 0 1-2 2h-2a5 5 0 0 1-10 0H17a5 5 0 0 1-10 0H5a2 2 0 0 1-2-2v-6a4 4 0 0 1 4-4zm5 0h20l-4-5H18z" /></svg>
-                {L({ es: "Soy conductor", en: "I'm a driver", ru: "Я водитель", fr: "Je suis chauffeur", de: "Ich bin Fahrer", it: "Sono autista", zh: "我是司机" })}
-              </Link>
-            </div>
             <div className="divide-y divide-[#eee] rounded-2xl border border-[#eee] bg-white shadow-sm">
               <div className="flex items-center gap-3 px-4 py-2.5">
                 <svg width="24" height="30" viewBox="0 0 48 60" aria-hidden="true" className="shrink-0"><path d="M24 2C12 2 3 11 3 23c0 15 21 34 21 34s21-19 21-34C45 11 36 2 24 2z" fill="#E2001A" /><circle cx="24" cy="22" r="8" fill="#fff" /></svg>
