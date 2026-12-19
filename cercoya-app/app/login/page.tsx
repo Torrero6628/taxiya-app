@@ -1,5 +1,6 @@
 "use client";
 
+import TaxiyaShell from "../components/TaxiyaShell";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -90,7 +91,7 @@ export default function LoginPage() {
 
   const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3.5 text-sm outline-none transition focus:border-[#E2001A] focus:ring-4 focus:ring-[#E2001A]/10";
   return (
-    <main className="min-h-screen bg-white px-5 py-10 text-[#28191A] sm:py-16">
+    <TaxiyaShell>
       <section className="mx-auto max-w-md rounded-[2rem] border border-[#E5E5E5] bg-white p-7 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">
         <div className="mb-7 flex items-center justify-between">
           <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
@@ -108,6 +109,6 @@ export default function LoginPage() {
         </form>
         <div className="mt-6 flex flex-col gap-3"><Link href="/forgot-password" className="text-sm font-bold text-[#E2001A] hover:underline">{t.forgot}</Link><Link href="/" className="inline-block text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link></div>
       </section>
-    </main>
+    </TaxiyaShell>
   );
 }

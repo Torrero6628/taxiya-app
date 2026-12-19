@@ -1,5 +1,6 @@
 "use client";
 
+import TaxiyaShell from "../../components/TaxiyaShell";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { TAXIYA_LANGUAGES, type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import { formatEuro } from "@/lib/driver-earnings";
@@ -151,7 +152,7 @@ export default function DriverPaymentsPage() {
   const concept = "TAXIYA " + (driverId ? driverId.slice(0, 8).toUpperCase() : "");
 
   return (
-    <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A] sm:py-14">
+    <TaxiyaShell wide>
       <section className="mx-auto max-w-3xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
@@ -228,6 +229,6 @@ export default function DriverPaymentsPage() {
         )}
         <div className="mt-8"><Link href="/driver" className="text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link></div>
       </section>
-    </main>
+    </TaxiyaShell>
   );
 }

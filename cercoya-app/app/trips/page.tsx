@@ -1,5 +1,6 @@
 "use client";
 
+import TaxiyaShell from "../components/TaxiyaShell";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 import Link from "next/link";
@@ -198,7 +199,7 @@ export default function TripsPage() {
   }, [trips, loadTrips]);
 
   return (
-    <main className="min-h-screen bg-white px-5 py-8 text-[#28191A] sm:py-14">
+    <TaxiyaShell wide>
       <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#E2001A_0%,#E2001A_33.33%,#FFCC00_33.33%,#FFCC00_66.66%,#E2001A_66.66%,#E2001A_100%)]" />
       <div className="mx-auto max-w-3xl">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
@@ -274,6 +275,6 @@ export default function TripsPage() {
           <Link href="/" className="mt-8 inline-block text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link>
         </section>
       </div>
-    </main>
+    </TaxiyaShell>
   );
 }

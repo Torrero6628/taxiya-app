@@ -1,5 +1,6 @@
 "use client";
 
+import TaxiyaShell from "../components/TaxiyaShell";
 import Link from "next/link";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
@@ -373,7 +374,7 @@ export default function DriverPage() {
   const tripStatus = (status: Trip["status"]) => t[status];
 
   return (
-    <main className="min-h-screen bg-white px-5 py-8 text-[#28191A] sm:py-14">
+    <TaxiyaShell wide>
       <ReferralClaim />
       <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#E2001A_0%,#E2001A_33.33%,#FFCC00_33.33%,#FFCC00_66.66%,#E2001A_66.66%,#E2001A_100%)]" />
       <div className="mx-auto max-w-3xl">
@@ -498,6 +499,6 @@ export default function DriverPage() {
           </div>
         </section>
       </div>
-    </main>
+    </TaxiyaShell>
   );
 }

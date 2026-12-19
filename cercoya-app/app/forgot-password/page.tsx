@@ -1,5 +1,6 @@
 "use client";
 
+import TaxiyaShell from "../components/TaxiyaShell";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
@@ -44,7 +45,7 @@ export default function ForgotPasswordPage() {
   }
 
   const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3.5 text-sm outline-none transition focus:border-[#E2001A] focus:ring-4 focus:ring-[#E2001A]/10";
-  return <main className="min-h-screen bg-white px-5 py-10 text-[#28191A] sm:py-16"><section className="mx-auto max-w-md rounded-[2rem] border border-[#E5E5E5] bg-white p-7 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">
+  return <TaxiyaShell><section className="mx-auto max-w-md rounded-[2rem] border border-[#E5E5E5] bg-white p-7 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">
     <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
     <p className="mt-7 text-xs font-extrabold uppercase tracking-[0.16em] text-[#E2001A]">TAXIYA · España</p>
     <h1 className="mt-3 text-3xl font-black tracking-tight">{t.title}</h1>
@@ -54,5 +55,5 @@ export default function ForgotPasswordPage() {
       {message && <p role="status" className="rounded-xl bg-[#FFF8DC] p-4 text-sm leading-6 text-[#B8000F]">{message}</p>}
     </form>
     <Link href="/login" className="mt-6 inline-block text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link>
-  </section></main>;
+  </section></TaxiyaShell>;
 }
