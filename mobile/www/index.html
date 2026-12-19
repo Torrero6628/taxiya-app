@@ -5,44 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TAXIYA</title>
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #AA151B; color: #fff; font: 16px system-ui, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
-  h1 { margin: 0 0 12px; font-size: 40px; font-style: italic; color: #F1BF00; }
-  p { margin: 6px 0; }
-  #err { display: none; }
-  small { display: block; margin-top: 16px; opacity: .8; font-size: 12px; word-break: break-word; }
-  button { margin-top: 18px; background: #F1BF00; color: #171717; border: 0; border-radius: 12px; padding: 14px 22px; font-weight: 700; font-size: 17px; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #AA151B; color: #fff; font: 16px system-ui, sans-serif; text-align: center; padding: 24px; }
+  h1 { margin: 0 0 8px; letter-spacing: .08em; }
+  p { margin: 4px 0; }
+  button { margin-top: 16px; background: #F1BF00; color: #171717; border: 0; border-radius: 12px; padding: 12px 20px; font-weight: 700; font-size: 16px; }
 </style>
 </head>
 <body>
 <main>
   <h1>TAXIYA</h1>
-  <p id="wait">Cargando… · Loading… · Загрузка…</p>
-  <div id="err">
-    <p>Sin conexión. Comprueba tu internet.</p>
-    <p>No connection. Check your internet.</p>
-    <p>Нет соединения. Проверьте интернет.</p>
-    <button onclick="start()">Reintentar</button>
-    <small id="why"></small>
-  </div>
+  <p>Sin conexión. Comprueba tu internet.</p>
+  <p>No connection. Check your internet.</p>
+  <p>Нет соединения. Проверьте интернет.</p>
+  <button onclick="location.reload()">Reintentar</button>
 </main>
-<script>
-  var SITE = "https://taxiya.es/";
-  function fail(reason) {
-    document.getElementById("wait").style.display = "none";
-    document.getElementById("err").style.display = "block";
-    document.getElementById("why").textContent = String(reason || "");
-  }
-  function start() {
-    document.getElementById("wait").style.display = "block";
-    document.getElementById("err").style.display = "none";
-    if (navigator.onLine === false) { fail("offline"); return; }
-    var done = false;
-    var timer = setTimeout(function () { if (!done) { done = true; window.location.replace(SITE); } }, 6000);
-    fetch(SITE + "robots.txt", { mode: "no-cors", cache: "no-store" })
-      .then(function () { if (!done) { done = true; clearTimeout(timer); window.location.replace(SITE); } })
-      .catch(function (e) { if (!done) { done = true; clearTimeout(timer); fail(e && e.message ? e.message : e); } });
-  }
-  start();
-</script>
 </body>
 </html>

@@ -1,16 +1,15 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-// The app shell starts on its own small page (www/index.html), which checks the connection and then opens
-// the live site https://taxiya.es inside the app. Loading the site directly as server.url made Android show
-// "This page couldn't load" on some phones, so the site is now opened by navigation instead.
+// The app shell opens the live TAXIYA site. Change the address only here (or with TAXIYA_APP_URL).
 // Never put keys in this file: it is public in GitHub.
+const appUrl = process.env.TAXIYA_APP_URL || "https://taxiya.es";
 
 const config: CapacitorConfig = {
   appId: "es.taxiya.app",
   appName: "TAXIYA",
   webDir: "www",
   server: {
-    androidScheme: "https",
+    url: appUrl,
     cleartext: false,
     allowNavigation: ["taxiya.es", "*.taxiya.es", "*.supabase.co", "checkout.stripe.com", "*.stripe.com"],
   },
