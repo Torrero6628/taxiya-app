@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
 import InstallAppButton from "./components/InstallAppButton";
 import DownloadQr from "./components/DownloadQr";
+import { CardIcon, CashIcon, TaxiIcon, TaxiyaPin, TaxiyaWordmark, VtcIcon } from "./components/TaxiyaLogo";
 import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 type Service = "taxi" | "vtc";
@@ -281,32 +282,29 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-white text-[#28191A]">
-      <div aria-hidden="true" className="h-3 w-full bg-[#AA151B]"><div className="mx-auto h-full w-2/3 bg-[#F1BF00]" /></div>
-      <header className="mx-auto flex w-full flex-wrap items-center justify-between gap-4 border-b-[8px] border-[#AA151B] bg-[#F1BF00] px-5 py-5 text-[#AA151B] shadow-sm sm:px-8">
-        <a href="#" className="flex items-center gap-3" aria-label="TAXIYA">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#AA151B] text-2xl font-black text-[#F1BF00]">T</span>
-          <span className="text-xl font-black tracking-[0.17em]">TAXIYA</span>
-        </a>
-        <div className="order-3 flex w-full items-center justify-center gap-1 rounded-full border border-[#E8D9D4] bg-white p-1 sm:order-none sm:w-auto">
-          {TAXIYA_LANGUAGES.map((code) => (
-            <button key={code} type="button" onClick={() => { setLanguage(code); setNotice(""); }} aria-pressed={language === code} className={`min-w-10 rounded-full px-3 py-2 text-xs font-extrabold uppercase transition ${language === code ? "bg-[#F1BF00] text-[#AA151B]" : "text-[#625B5B] hover:bg-[#F1BF00]"}`}>
-              {code}
-            </button>
-          ))}
-        </div>
-        <nav className="hidden gap-8 text-sm font-semibold text-[#625B5B] md:flex">
-          <a href="#como-funciona" className="hover:text-[#AA151B]">{t.navHow}</a>
-          <a href="#conductores" className="hover:text-[#AA151B]">{t.navDrivers}</a>
-        </nav>
-        <div className="flex items-center gap-2">
-          <a href="/account" className="rounded-full border border-[#AA151B] bg-white px-4 py-2.5 text-sm font-bold text-[#AA151B] hover:bg-[#FFF7E0]">
-            {pick(language, { es: "Mi cuenta", en: "Passenger account", ru: "Кабинет пассажира", fr: "Espace passager", de: "Fahrgastkonto", it: "Account passeggero", zh: "乘客账户" })}
+      <header className="sticky top-0 z-30 border-b-4 border-[#AA151B] bg-[#F1BF00]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
+          <a href="#" className="flex items-center gap-2.5" aria-label="TAXIYA">
+            <TaxiyaPin size={42} />
+            <span className="flex flex-col leading-none"><TaxiyaWordmark className="text-2xl" /><span className="mt-0.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#870F16]">{pick(language, { es: "Tu taxi en España", en: "Your taxi in Spain", ru: "Твоё такси в Испании", fr: "Votre taxi en Espagne", de: "Dein Taxi in Spanien", it: "Il tuo taxi in Spagna", zh: "你在西班牙的出租车" })}</span></span>
           </a>
-          <a href="/driver" className="rounded-full border border-[#E8D9D4] bg-white px-4 py-2.5 text-sm font-bold hover:border-[#AA151B]">
-            {t.switchDriver}
-          </a>
+          <nav className="hidden gap-7 text-sm font-bold text-[#5c1014] md:flex">
+            <a href="#como-funciona" className="hover:text-[#AA151B]">{t.navHow}</a>
+            <a href="/driver" className="hover:text-[#AA151B]">{t.navDrivers}</a>
+          </nav>
+          <div className="flex items-center gap-2">
+            <label className="sr-only" htmlFor="lang">Language</label>
+            <select id="lang" value={language} onChange={(e) => { setLanguage(e.target.value as Language); setNotice(""); }} className="h-11 rounded-full border-2 border-[#AA151B]/20 bg-white px-3 text-sm font-extrabold uppercase text-[#AA151B] outline-none focus:border-[#AA151B]">
+              {TAXIYA_LANGUAGES.map((code) => <option key={code} value={code}>{code.toUpperCase()}</option>)}
+            </select>
+            <a href="/account" aria-label={pick(language, { es: "Mi cuenta", en: "My account", ru: "Личный кабинет", fr: "Mon compte", de: "Mein Konto", it: "Il mio account", zh: "我的账户" })} className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#AA151B] shadow-sm hover:bg-[#FFF7E0]">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.6-4 4.6-6 8-6s6.4 2 8 6" /></svg>
+            </a>
+          </div>
         </div>
-        <InstallAppButton language={language} />
+        <div className="mx-auto -mt-1 flex max-w-7xl items-center justify-end gap-2 px-4 pb-2.5 sm:px-8">
+          <a href="/driver" className="rounded-full bg-[#171717] px-4 py-2 text-xs font-extrabold text-[#F1BF00] hover:bg-black">{t.switchDriver}</a>
+        </div>
       </header>
 
       <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-9 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:pb-28 lg:pt-16">
@@ -314,12 +312,12 @@ export default function Home() {
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#F1BF00] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#AA151B]">
             <span className="h-2 w-2 rounded-full bg-[#F1BF00]" /> {t.eyebrow}
           </div>
-          <h1 className="max-w-2xl text-5xl font-black leading-[1.04] tracking-[-0.055em] sm:text-6xl lg:text-7xl">
+          <h1 className="max-w-2xl text-4xl font-black leading-[1.04] tracking-[-0.05em] sm:text-6xl lg:text-7xl">
             {t.heroA}<br /><span className="text-[#AA151B] underline decoration-[#F1BF00] decoration-[7px] underline-offset-[8px]">{t.heroB}</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-8 text-[#625B5B]">{t.intro}</p>
+          <p className="mt-4 max-w-xl text-base leading-7 text-[#625B5B] sm:mt-6 sm:text-lg sm:leading-8">{t.intro}</p>
 
-          <div className="mt-9 max-w-xl rounded-[2rem] border border-[#F2E7E3] bg-white p-5 shadow-[0_24px_70px_-35px_rgba(170,21,27,0.22)] sm:p-7">
+          <div className="mt-6 max-w-xl rounded-[2rem] border border-[#F2E7E3] bg-white p-5 shadow-[0_30px_80px_-30px_rgba(170,21,27,0.35)] sm:mt-9 sm:p-7">
             <div className="mb-6 flex rounded-2xl bg-[#F1BF00] p-1.5">
               <button onClick={() => { setTab("ride"); setNotice(""); }} className={`flex-1 rounded-xl px-3 py-3 text-sm font-bold transition ${tab === "ride" ? "bg-[#F1BF00] text-[#AA151B] shadow" : "text-[#625B5B]"}`}>{t.rideTab}</button>
               <a href="/driver" className="flex-1 rounded-xl px-3 py-3 text-center text-sm font-bold text-[#625B5B] transition hover:bg-white hover:text-[#AA151B]">{t.driverTab}</a>
@@ -330,17 +328,17 @@ export default function Home() {
                 <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.13em] text-[#625B5B]">{t.serviceLabel}</p>
                 <div className="mb-5 grid grid-cols-2 gap-3">
                   <button type="button" onClick={() => { setService("taxi"); setNotice(""); }} className={`rounded-2xl border p-4 text-left transition ${service === "taxi" ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
-                    <span className="text-2xl">🚕</span><span className="mt-2 block font-extrabold">Taxi</span><span className="mt-1 block text-xs text-[#625B5B]">{t.taxiSub}</span>
+                    <TaxiIcon /><span className="mt-2 block text-lg font-extrabold">Taxi</span><span className="mt-1 block text-xs text-[#625B5B]">{t.taxiSub}</span>
                   </button>
                   <button type="button" onClick={() => { setService("vtc"); setNotice(""); }} className={`rounded-2xl border p-4 text-left transition ${service === "vtc" ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
-                    <span className="text-2xl">🚘</span><span className="mt-2 block font-extrabold">VTC</span><span className="mt-1 block text-xs text-[#625B5B]">{t.vtcSub}</span>
+                    <VtcIcon /><span className="mt-2 block text-lg font-extrabold">VTC</span><span className="mt-1 block text-xs text-[#625B5B]">{t.vtcSub}</span>
                   </button>
                 </div>
                 <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.13em] text-[#625B5B]">{pick(language, { es: "Pago al conductor en el coche", en: "Pay the driver in the car", ru: "Оплата водителю в машине", fr: "Paiement au chauffeur", de: "Bezahlung beim Fahrer im Auto", it: "Paghi l'autista in auto", zh: "在车上付款给司机" })}</p>
                 <div className="mb-5 grid grid-cols-2 gap-3" role="radiogroup">
-                  {([["in_car_card", "💳", pick(language, { es: "Tarjeta", en: "Card", ru: "Картой", fr: "Carte", de: "Karte", it: "Carta", zh: "刷卡" })], ["in_car_cash", "💶", pick(language, { es: "Efectivo", en: "Cash", ru: "Наличными", fr: "Espèces", de: "Bar", it: "Contanti", zh: "现金" })]] as const).map(([value, icon, label]) => (
-                    <button key={value} type="button" role="radio" aria-checked={payMethod === value} onClick={() => setPayMethod(value)} className={`rounded-2xl border p-3 text-left text-sm font-extrabold transition ${payMethod === value ? "border-[#AA151B] bg-[#F1BF00] ring-1 ring-[#AA151B]" : "border-[#F2E7E3] hover:border-[#F1BF00]"}`}>
-                      <span className="mr-2">{icon}</span>{label}
+                  {([["in_car_card", <CardIcon key="card" />, pick(language, { es: "Tarjeta", en: "Card", ru: "Картой", fr: "Carte", de: "Karte", it: "Carta", zh: "刷卡" })], ["in_car_cash", <CashIcon key="cash" />, pick(language, { es: "Efectivo", en: "Cash", ru: "Наличными", fr: "Espèces", de: "Bar", it: "Contanti", zh: "现金" })]] as const).map(([value, icon, label]) => (
+                    <button key={value} type="button" role="radio" aria-checked={payMethod === value} onClick={() => setPayMethod(value)} className={`flex min-h-12 items-center gap-2 rounded-2xl border p-3 text-left text-sm font-extrabold transition ${payMethod === value ? "border-[#171717] bg-[#171717] text-white" : "border-[#E8D9D4] text-[#28191A] hover:border-[#AA151B]"}`}>
+                      {icon}{label}
                     </button>
                   ))}
                 </div>
@@ -352,8 +350,8 @@ export default function Home() {
                 {pickupCoordinates && <p className="mb-4 text-xs text-[#625B5B]">GPS: {pickupCoordinates.latitude.toFixed(5)}, {pickupCoordinates.longitude.toFixed(5)}</p>}
                 <label htmlFor="destination" className="mb-2 block text-sm font-bold">{t.destination}</label>
                 <input id="destination" required maxLength={300} value={destination} onChange={(e) => { setDestination(e.target.value); setNotice(""); }} placeholder={t.destinationPh} className="w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10" />
-                <button type="submit" disabled={busy} className="mt-5 w-full rounded-xl bg-[#AA151B] px-5 py-4 font-extrabold text-white shadow-lg shadow-red-900/20 transition hover:-translate-y-0.5 hover:bg-[#870F16] disabled:cursor-wait disabled:opacity-60">{busy ? t.sending : t.search} <span aria-hidden="true">→</span></button>
-                <div className="mt-3 flex items-center justify-center gap-4 text-sm font-bold"><a href="/login" className="text-[#AA151B] hover:underline">{t.login}</a><a href="/register" className="text-[#AA151B] hover:underline">{pick(language, { es: "Crear cuenta", en: "Create account", ru: "Создать аккаунт", fr: "Créer un compte", de: "Konto erstellen", it: "Crea account", zh: "创建账户" })}</a><a href="/trips" className="text-[#AA151B] hover:underline">{t.myTrips}</a><a href="/account" className="text-[#AA151B] hover:underline">{pick(language, { es: "Mi cuenta", en: "My account", ru: "Личный кабинет", fr: "Mon compte", de: "Mein Konto", it: "Il mio account", zh: "我的账户" })}</a><a href="/driver" className="text-[#AA151B] hover:underline">{pick(language, { es: "Panel conductor", en: "Driver dashboard", ru: "Кабинет водителя", fr: "Espace chauffeur", de: "Fahrer-Dashboard", it: "Pannello autista", zh: "司机面板" })}</a></div>
+                <button type="submit" disabled={busy} className="mt-5 w-full rounded-2xl bg-[#AA151B] px-5 py-[18px] text-lg font-extrabold text-white shadow-lg shadow-red-900/25 transition hover:-translate-y-0.5 hover:bg-[#870F16] disabled:cursor-wait disabled:opacity-60">{busy ? t.sending : t.search} <span aria-hidden="true">→</span></button>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm font-bold [&>a]:rounded-full [&>a]:border [&>a]:border-[#E8D9D4] [&>a]:px-3 [&>a]:py-2"><a href="/login" className="text-[#AA151B] hover:underline">{t.login}</a><a href="/register" className="text-[#AA151B] hover:underline">{pick(language, { es: "Crear cuenta", en: "Create account", ru: "Создать аккаунт", fr: "Créer un compte", de: "Konto erstellen", it: "Crea account", zh: "创建账户" })}</a><a href="/trips" className="text-[#AA151B] hover:underline">{t.myTrips}</a><a href="/account" className="text-[#AA151B] hover:underline">{pick(language, { es: "Mi cuenta", en: "My account", ru: "Личный кабинет", fr: "Mon compte", de: "Mein Konto", it: "Il mio account", zh: "我的账户" })}</a><a href="/driver" className="text-[#AA151B] hover:underline">{pick(language, { es: "Panel conductor", en: "Driver dashboard", ru: "Кабинет водителя", fr: "Espace chauffeur", de: "Fahrer-Dashboard", it: "Pannello autista", zh: "司机面板" })}</a></div>
                 {notice && <p role="status" className="mt-4 rounded-xl bg-[#F1BF00] p-3 text-sm leading-6 text-[#870F16]">{notice}</p>}
               </form>
             ) : (
@@ -368,8 +366,9 @@ export default function Home() {
               </div>
             )}
           </div>
+          <div className="mt-6 max-w-xl"><InstallAppButton language={language} /></div>
           <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#625B5B]">
-            {t.benefits.map((benefit) => <span key={benefit}>✓ {benefit}</span>)}
+            {t.benefits.map((benefit) => <span key={benefit} className="inline-flex items-center gap-1.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#AA151B" strokeWidth="3" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>{benefit}</span>)}
           </div>
         </div>
 
