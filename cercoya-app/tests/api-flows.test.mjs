@@ -1396,7 +1396,11 @@ test("Passenger authentication pages are available with Supabase configured and 
       assert.equal(closedBetaProxy(new Request("https://taxiya.test" + path)).status, 200);
     }
     assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/stripe/setup-card", { method: "POST" })).status, 200);
+    // App APIs are open unless the emergency switch is on.
+    assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/trips/book", { method: "POST" })).status, 200);
+    process.env.TAXIYA_API_LOCKED = "true";
     assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/trips/book", { method: "POST" })).status, 423);
+    delete process.env.TAXIYA_API_LOCKED;
 
     process.env.STRIPE_SECRET_KEY = "sk_live_not_allowed";
     assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/stripe/setup-card", { method: "POST" })).status, 423);
@@ -1410,7 +1414,7 @@ test("Passenger authentication pages are available with Supabase configured and 
   }
 });
 
-test("Browse-only preview keeps pages visible and disables interactive APIs", () => {
+test("Pages stay visible, app APIs open, emergency lock disables them", () => {
   configureEnv();
   try {
   const previewPage = closedBetaProxy(new Request("https://taxiya.test/"));
@@ -1423,8 +1427,12 @@ test("Browse-only preview keeps pages visible and disables interactive APIs", ()
   assert.equal(disabledBetaPage.status, 307);
   assert.equal(disabledBetaPage.headers.get("location"), "https://taxiya.test/");
 
+  assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/driver/documents")).status, 200);
+  process.env.TAXIYA_API_LOCKED = "true";
   const disabledApi = closedBetaProxy(new Request("https://taxiya.test/api/trips/book", { method: "POST" }));
   assert.equal(disabledApi.status, 423);
+  assert.equal(closedBetaProxy(new Request("https://taxiya.test/api/stripe/webhook", { method: "POST" })).status, 200);
+  delete process.env.TAXIYA_API_LOCKED;
 
   const health = closedBetaProxy(new Request("https://taxiya.test/api/health"));
   assert.equal(health.status, 200);
