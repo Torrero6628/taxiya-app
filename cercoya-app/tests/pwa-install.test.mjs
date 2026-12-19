@@ -26,7 +26,7 @@ test("native prompt is only for the current supported device", () => {
 
 test("PWA and store PNG assets have the expected dimensions and the QR is local", () => {
   const assets = [
-    ["../public/taxiya-install-qr.png", 396],
+    ["../public/taxiya-install-qr.png", 420],
     ["../public/taxiya-maskable-512.png", 512],
     ["../mobile/store-assets/google-play-512.png", 512],
     ["../mobile/store-assets/app-store-1024.png", 1024],
