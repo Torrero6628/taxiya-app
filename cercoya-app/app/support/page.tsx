@@ -22,7 +22,7 @@ const copy = {
   fr: { title:"Contacter l’administration", subtitle:"Envoyez vos questions, réclamations ou suggestions à l’équipe TAXIYA.", login:"Connectez-vous pour envoyer et consulter vos messages.", signIn:"Se connecter", category:"Motif", categories:{question:"Question",complaint:"Réclamation",suggestion:"Suggestion",technical:"Problème technique"}, subject:"Objet", message:"Décrivez votre message", send:"Envoyer", sending:"Envoi…", sent:"Votre message a été envoyé à l’administration.", loadError:"Impossible de charger vos messages.", tooMany:"Vous avez envoyé trop de messages. Réessayez plus tard.", duplicate:"Ce message a déjà été envoyé. Attendez la réponse de l’administration.", sendError:"Impossible d’envoyer le message. Vérifiez les informations et réessayez.", history:"Vos messages", empty:"Vous n’avez pas encore envoyé de message.", status:{pending:"En attente",in_review:"En cours",resolved:"Résolu",closed:"Fermé"}, response:"Réponse de l’administration", back:"Retour à TAXIYA" }, de: {"title":"Verwaltung kontaktieren","subtitle":"Sende Fragen, Beschwerden oder Vorschläge an das TAXIYA-Team.","login":"Melde dich an, um Nachrichten zu senden und zu sehen.","signIn":"Anmelden","category":"Grund","categories":{"question":"Frage","complaint":"Beschwerde","suggestion":"Vorschlag","technical":"Technisches Problem"},"subject":"Betreff","message":"Beschreibe dein Anliegen","send":"Nachricht senden","sending":"Wird gesendet…","sent":"Deine Nachricht wurde an das Verwaltungsteam gesendet.","loadError":"Deine Nachrichten konnten nicht geladen werden.","tooMany":"Du hast zu viele Nachrichten gesendet. Bitte versuche es später erneut.","duplicate":"Diese Nachricht wurde bereits gesendet. Bitte warte auf die Antwort der Verwaltung.","sendError":"Die Nachricht konnte nicht gesendet werden. Prüfe die Angaben und versuche es erneut.","history":"Deine Nachrichten","empty":"Du hast noch keine Nachrichten gesendet.","status":{"pending":"Ausstehend","in_review":"In Bearbeitung","resolved":"Gelöst","closed":"Geschlossen"},"response":"Antwort der Verwaltung","back":"Zurück zu TAXIYA"}, it: {"title":"Contatta l'amministrazione","subtitle":"Invia domande, reclami o suggerimenti al team TAXIYA.","login":"Accedi per inviare e vedere i tuoi messaggi.","signIn":"Accedi","category":"Motivo","categories":{"question":"Domanda","complaint":"Reclamo","suggestion":"Suggerimento","technical":"Problema tecnico"},"subject":"Oggetto","message":"Descrivi il tuo messaggio","send":"Invia messaggio","sending":"Invio…","sent":"Il tuo messaggio è stato inviato all'amministrazione.","loadError":"Impossibile caricare i tuoi messaggi.","tooMany":"Hai inviato troppi messaggi. Riprova più tardi.","duplicate":"Questo messaggio è già stato inviato. Attendi la risposta dell'amministrazione.","sendError":"Impossibile inviare il messaggio. Controlla i dati e riprova.","history":"I tuoi messaggi","empty":"Non hai ancora inviato messaggi.","status":{"pending":"In attesa","in_review":"In esame","resolved":"Risolto","closed":"Chiuso"},"response":"Risposta dell'amministrazione","back":"Torna a TAXIYA"}, zh: {"title":"联系管理员","subtitle":"向 TAXIYA 团队发送问题、投诉或建议。","login":"请登录发送和查看你的消息。","signIn":"登录","category":"原因","categories":{"question":"问题","complaint":"投诉","suggestion":"建议","technical":"技术问题"},"subject":"主题","message":"请描述你的问题","send":"发送消息","sending":"正在发送…","sent":"你的消息已发送给管理团队。","loadError":"无法加载你的消息。","tooMany":"你发送的消息过多，请稍后再试。","duplicate":"此消息已发送过，请等待管理员回复。","sendError":"消息发送失败，请检查内容后重试。","history":"你的消息","empty":"你还没有发送过消息。","status":{"pending":"待处理","in_review":"处理中","resolved":"已解决","closed":"已关闭"},"response":"管理员回复","back":"返回 TAXIYA"},
 } as const;
 
-const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-sm outline-none focus:border-[#AA151B] focus:ring-4 focus:ring-[#AA151B]/10";
+const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-sm outline-none focus:border-[#E2001A] focus:ring-4 focus:ring-[#E2001A]/10";
 
 export default function SupportPage() {
   const [language] = useTaxiyaLanguage();
@@ -95,16 +95,16 @@ export default function SupportPage() {
 
   return (
     <main className="min-h-screen bg-white px-5 py-8 text-[#28191A] sm:py-14">
-      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#AA151B_0%,#AA151B_33.33%,#F1BF00_33.33%,#F1BF00_66.66%,#AA151B_66.66%,#AA151B_100%)]" />
+      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#E2001A_0%,#E2001A_33.33%,#FFCC00_33.33%,#FFCC00_66.66%,#E2001A_66.66%,#E2001A_100%)]" />
       <div className="mx-auto max-w-3xl">
         <header className="mb-7 flex items-center justify-between gap-4">
-          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA.ES</Link>
-          <Link href="/" className="text-sm font-bold text-[#AA151B]">{t.back}</Link>
+          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA.ES</Link>
+          <Link href="/" className="text-sm font-bold text-[#E2001A]">{t.back}</Link>
         </header>
-        <section className="rounded-[2rem] border border-[#E5E5E5] p-6 shadow-[0_24px_70px_-35px_rgba(135,15,22,0.16)] sm:p-9">
+        <section className="rounded-[2rem] border border-[#E5E5E5] p-6 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">
           <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
           <p className="mt-2 text-sm leading-6 text-[#625B5B]">{t.subtitle}</p>
-          {!token && !loading && <div className="mt-6 rounded-xl bg-[#fff4e5] p-4 text-sm">{t.login} <Link className="ml-2 font-bold text-[#AA151B] underline" href="/login">{t.signIn}</Link></div>}
+          {!token && !loading && <div className="mt-6 rounded-xl bg-[#fff4e5] p-4 text-sm">{t.login} <Link className="ml-2 font-bold text-[#E2001A] underline" href="/login">{t.signIn}</Link></div>}
           {loading && <p className="mt-6 text-sm text-[#625B5B]">…</p>}
           {token && <form onSubmit={submit} className="mt-7 space-y-4">
             <label className="block text-sm font-bold">{t.category}
@@ -120,7 +120,7 @@ export default function SupportPage() {
             </label>
             {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
             {notice && <p role="status" className="rounded-xl bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
-            <button disabled={sending} className="w-full rounded-xl bg-[#AA151B] px-5 py-3.5 text-sm font-extrabold text-white disabled:opacity-60">{sending ? t.sending : t.send}</button>
+            <button disabled={sending} className="w-full rounded-xl bg-[#E2001A] px-5 py-3.5 text-sm font-extrabold text-white disabled:opacity-60">{sending ? t.sending : t.send}</button>
           </form>}
           {token && <section className="mt-9 border-t border-[#E5E5E5] pt-7">
             <h2 className="text-xl font-black">{t.history}</h2>
@@ -130,11 +130,11 @@ export default function SupportPage() {
               {rows.map((row) => <article key={row.id} className="rounded-2xl border border-[#E5E5E5] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-bold">{row.subject}</h3>
-                  <span className="rounded-full bg-[#F1BF00] px-3 py-1 text-xs font-bold">{t.status[row.status]}</span>
+                  <span className="rounded-full bg-[#FFCC00] px-3 py-1 text-xs font-bold">{t.status[row.status]}</span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#625B5B]">{row.message}</p>
                 <p className="mt-2 text-xs text-[#8A8080]">{new Date(row.created_at).toLocaleString(TAXIYA_LOCALES[language])}</p>
-                {row.admin_response && <div className="mt-3 rounded-xl bg-[#F7F5F2] p-3"><p className="text-xs font-extrabold uppercase text-[#AA151B]">{t.response}</p><p className="mt-1 whitespace-pre-wrap text-sm">{row.admin_response}</p></div>}
+                {row.admin_response && <div className="mt-3 rounded-xl bg-[#F7F5F2] p-3"><p className="text-xs font-extrabold uppercase text-[#E2001A]">{t.response}</p><p className="mt-1 whitespace-pre-wrap text-sm">{row.admin_response}</p></div>}
               </article>)}
             </div>
           </section>}

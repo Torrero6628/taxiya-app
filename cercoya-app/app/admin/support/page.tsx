@@ -18,7 +18,7 @@ type RequestRow = {
   created_at: string;
 };
 
-const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#AA151B]";
+const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#E2001A]";
 
 export default function AdminSupportPage() {
   const [language] = useTaxiyaLanguage();
@@ -82,13 +82,13 @@ export default function AdminSupportPage() {
 
   return (
     <main className="min-h-screen bg-white px-5 py-8 text-[#28191A] sm:py-14">
-      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#AA151B_0%,#AA151B_33.33%,#F1BF00_33.33%,#F1BF00_66.66%,#AA151B_66.66%,#AA151B_100%)]" />
+      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#E2001A_0%,#E2001A_33.33%,#FFCC00_33.33%,#FFCC00_66.66%,#E2001A_66.66%,#E2001A_100%)]" />
       <div className="mx-auto max-w-4xl">
         <header className="mb-7 flex items-center justify-between gap-4">
-          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA.ES</Link>
+          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA.ES</Link>
           <span className="text-xs font-extrabold uppercase tracking-wide text-[#625B5B]">{t.admin}</span>
         </header>
-        <section className="rounded-[2rem] border border-[#E5E5E5] p-6 shadow-[0_24px_70px_-35px_rgba(135,15,22,0.16)] sm:p-9">
+        <section className="rounded-[2rem] border border-[#E5E5E5] p-6 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">
           <h1 className="text-3xl font-black">{t.title}</h1>
           <p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p>
           {loading && <p className="mt-6 text-sm text-[#625B5B]">{t.loading}</p>}
@@ -99,9 +99,9 @@ export default function AdminSupportPage() {
             {rows.map((row) => <article key={row.id} className="rounded-2xl border border-[#E5E5E5] p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-extrabold">{row.subject}</h2>
-                <span className="rounded-full bg-[#F1BF00] px-3 py-1 text-xs font-bold">{t.statuses[row.status]}</span>
+                <span className="rounded-full bg-[#FFCC00] px-3 py-1 text-xs font-bold">{t.statuses[row.status]}</span>
               </div>
-              <p className="mt-2 text-xs font-bold uppercase tracking-wide text-[#AA151B]">{t.roles[row.sender_role]} · {t.categories[row.category]} · {new Date(row.created_at).toLocaleString(t.dateLocale)}</p>
+              <p className="mt-2 text-xs font-bold uppercase tracking-wide text-[#E2001A]">{t.roles[row.sender_role]} · {t.categories[row.category]} · {new Date(row.created_at).toLocaleString(t.dateLocale)}</p>
               <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{row.message}</p>
               <p className="mt-2 break-all text-xs text-[#8A8080]">ID: {row.sender_id}</p>
               <form className="mt-4 space-y-3 border-t border-[#E5E5E5] pt-4" onSubmit={(event) => void saveResponse(event, row)}>
@@ -114,7 +114,7 @@ export default function AdminSupportPage() {
                       <option value="pending">{t.statuses.pending}</option><option value="in_review">{t.statuses.in_review}</option><option value="resolved">{t.statuses.resolved}</option><option value="closed">{t.statuses.closed}</option>
                     </select>
                   </label>
-                  <button disabled={busy === row.id} className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{busy === row.id ? t.saving : t.save}</button>
+                  <button disabled={busy === row.id} className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{busy === row.id ? t.saving : t.save}</button>
                 </div>
               </form>
             </article>)}

@@ -43,8 +43,8 @@ export default function DocumentStatusBanner() {
   if (lines.length === 0 && !suspended) return null;
   return (
     <section aria-live="polite" className="mb-5 grid gap-2">
-      {suspended ? <p role="alert" className="rounded-2xl border border-[#AA151B] bg-[#FDECEC] p-4 text-sm font-semibold text-[#7A0F14]">{SUSPENDED_TEXT[language]}</p> : null}
-      {lines.map((line) => <p key={line} className="rounded-2xl border border-[#F1BF00] bg-[#FFF7D6] p-4 text-sm font-semibold text-[#28191A]">{line}</p>)}
+      {suspended ? <p role="alert" className="rounded-2xl border border-[#E2001A] bg-[#FDECEC] p-4 text-sm font-semibold text-[#7A0F14]">{SUSPENDED_TEXT[language]}</p> : null}
+      {lines.map((line) => <p key={line} className="rounded-2xl border border-[#FFCC00] bg-[#FFF7D6] p-4 text-sm font-semibold text-[#28191A]">{line}</p>)}
     </section>
   );
 }

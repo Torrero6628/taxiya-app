@@ -14,7 +14,7 @@ const reasons: Record<string, string> = {
   admin_decision: "Decisión de la administración", other: "Otro motivo",
 };
 
-const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#AA151B]";
+const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#E2001A]";
 
 function statusOf(row: Suspension, now: number) {
   if (row.lifted_at) return "Levantada";
@@ -82,8 +82,8 @@ export default function AdminDriversPage() {
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A]">
       <section className="mx-auto max-w-3xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 sm:p-9">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA</Link>
-          <nav className="flex gap-4 text-sm font-bold text-[#AA151B]">
+          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
+          <nav className="flex gap-4 text-sm font-bold text-[#E2001A]">
             <Link href="/admin/verification" className="hover:underline">Verificación</Link>
             <Link href="/admin/support" className="hover:underline">Soporte</Link>
           </nav>
@@ -92,7 +92,7 @@ export default function AdminDriversPage() {
         <p className="mt-2 text-sm text-[#625B5B]">Al desactivar, sus vehículos pasan a fuera de línea y no puede volver a conectarse hasta que lo reactives. El ID del conductor se ve en la pantalla de Verificación.</p>
 
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-        {notice && <p role="status" className="mt-4 rounded-xl bg-[#F1BF00]/30 p-3 text-sm">{notice}</p>}
+        {notice && <p role="status" className="mt-4 rounded-xl bg-[#FFCC00]/30 p-3 text-sm">{notice}</p>}
 
         <form onSubmit={suspend} className="mt-6 grid gap-3 rounded-2xl border border-[#F2E7E3] p-4">
           <label className="text-sm font-bold">ID del conductor<input name="driver_id" required pattern="[0-9a-fA-F-]{36}" className={field + " mt-1 font-mono"} /></label>
@@ -101,7 +101,7 @@ export default function AdminDriversPage() {
           </label>
           <label className="text-sm font-bold">Hasta (opcional)<input name="ends_at" type="date" min={clock === null ? undefined : new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(clock)} className={field + " mt-1"} /></label>
           <label className="text-sm font-bold">Nota interna (opcional)<textarea name="note" maxLength={1000} rows={2} className={field + " mt-1"} /></label>
-          <button disabled={busy || !token} className="rounded-full bg-[#AA151B] px-5 py-3 text-sm font-bold text-white disabled:opacity-60">Desactivar conductor</button>
+          <button disabled={busy || !token} className="rounded-full bg-[#E2001A] px-5 py-3 text-sm font-bold text-white disabled:opacity-60">Desactivar conductor</button>
         </form>
 
         <h2 className="mt-8 text-lg font-black">Historial</h2>
@@ -113,7 +113,7 @@ export default function AdminDriversPage() {
                 <li key={row.id} className="rounded-2xl border border-[#F2E7E3] p-4 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong>{row.driver_name || "Conductor"} <span className="font-mono text-xs font-normal text-[#625B5B]">{row.driver_id}</span></strong>
-                    <span className={status === "Activa" ? "rounded-full bg-[#AA151B] px-3 py-1 text-xs font-bold text-white" : "rounded-full bg-[#F2E7E3] px-3 py-1 text-xs font-bold"}>{status}</span>
+                    <span className={status === "Activa" ? "rounded-full bg-[#E2001A] px-3 py-1 text-xs font-bold text-white" : "rounded-full bg-[#F2E7E3] px-3 py-1 text-xs font-bold"}>{status}</span>
                   </div>
                   <p className="mt-2">{reasons[row.reason] || row.reason}{row.note ? " · " + row.note : ""}</p>
                   <p className="mt-1 text-xs text-[#625B5B]">Desde {new Date(row.starts_at).toLocaleString("es-ES")}{row.ends_at ? " hasta " + new Date(row.ends_at).toLocaleDateString("es-ES") : ""}</p>
@@ -121,7 +121,7 @@ export default function AdminDriversPage() {
                   {status === "Activa" && (
                     <div className="mt-3 flex flex-wrap gap-2">
                       <input aria-label="Motivo de la reactivación" placeholder="Motivo de la reactivación" value={liftNotes[row.id] || ""} onChange={(event) => setLiftNotes((current) => ({ ...current, [row.id]: event.target.value }))} className={field + " min-w-0 flex-1"} />
-                      <button disabled={busy} onClick={() => void call({ action: "lift", suspension_id: row.id, lift_note: liftNotes[row.id] || "" })} className="rounded-full border border-[#AA151B] px-4 py-2 text-sm font-bold text-[#AA151B] disabled:opacity-60">Reactivar</button>
+                      <button disabled={busy} onClick={() => void call({ action: "lift", suspension_id: row.id, lift_note: liftNotes[row.id] || "" })} className="rounded-full border border-[#E2001A] px-4 py-2 text-sm font-bold text-[#E2001A] disabled:opacity-60">Reactivar</button>
                     </div>
                   )}
                 </li>

@@ -154,11 +154,11 @@ export default function DriverPaymentsPage() {
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A] sm:py-14">
       <section className="mx-auto max-w-3xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
-          <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA</Link>
+          <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
           <div className="flex gap-1 rounded-full border border-[#E8D9D4] bg-white p-1">
             {TAXIYA_LANGUAGES.map((code) => (
               <button key={code} type="button" onClick={() => setLanguage(code)}
-                className={language === code ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold text-[#625B5B]"}>
+                className={language === code ? "rounded-full bg-[#E2001A] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold text-[#625B5B]"}>
                 {code.toUpperCase()}
               </button>
             ))}
@@ -166,13 +166,13 @@ export default function DriverPaymentsPage() {
         </header>
         <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
         {state === "loading" && <p className="mt-6 text-sm text-[#625B5B]">{t.loading}</p>}
-        {state === "login" && <p role="alert" className="mt-6 rounded-xl bg-[#F1BF00]/30 p-4 text-sm">{t.login}</p>}
+        {state === "login" && <p role="alert" className="mt-6 rounded-xl bg-[#FFCC00]/30 p-4 text-sm">{t.login}</p>}
         {state === "error" && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">{t.error}</p>}
         {state === "ready" && (
           <>
             <div className="mt-6 rounded-2xl border border-[#F2E7E3] p-5">
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#625B5B]">{t.balance}</p>
-              <p className={"mt-2 text-4xl font-black tabular-nums " + (balance > 0 ? "text-[#AA151B]" : "text-red-700")}>{money(balance)}</p>
+              <p className={"mt-2 text-4xl font-black tabular-nums " + (balance > 0 ? "text-[#E2001A]" : "text-red-700")}>{money(balance)}</p>
               {balance <= 0 && <p role="alert" className="mt-2 text-sm font-bold text-red-700">{t.low}</p>}
             </div>
             <h2 className="mt-8 text-lg font-black">{t.how}</h2>
@@ -181,13 +181,13 @@ export default function DriverPaymentsPage() {
 
             <h2 className="mt-8 text-lg font-black">{t.methods}</h2>
             <div className="mt-3 grid gap-3">
-              <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={acceptsCard} onChange={(e) => setAcceptsCard(e.target.checked)} className="h-5 w-5 accent-[#AA151B]" />{t.card}</label>
+              <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={acceptsCard} onChange={(e) => setAcceptsCard(e.target.checked)} className="h-5 w-5 accent-[#E2001A]" />{t.card}</label>
               {acceptsCard && <>
                 <input value={provider} onChange={(e) => setProvider(e.target.value)} maxLength={80} placeholder={t.provider} aria-label={t.provider} className="rounded-xl border border-[#E8D9D4] px-3 py-2.5 text-sm" />
                 <input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={80} placeholder={t.reference} aria-label={t.reference} className="rounded-xl border border-[#E8D9D4] px-3 py-2.5 text-sm" />
               </>}
-              <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={acceptsCash} onChange={(e) => setAcceptsCash(e.target.checked)} className="h-5 w-5 accent-[#AA151B]" />{t.cash}</label>
-              <button type="button" disabled={busy} onClick={() => void saveSettings()} className="rounded-xl bg-[#AA151B] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{t.save}</button>
+              <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={acceptsCash} onChange={(e) => setAcceptsCash(e.target.checked)} className="h-5 w-5 accent-[#E2001A]" />{t.cash}</label>
+              <button type="button" disabled={busy} onClick={() => void saveSettings()} className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{t.save}</button>
             </div>
 
             <h2 className="mt-8 text-lg font-black">{t.topup}</h2>
@@ -198,13 +198,13 @@ export default function DriverPaymentsPage() {
                 <div className="flex flex-wrap justify-between gap-2"><dt>{t.holder}</dt><dd className="font-bold">{holder}</dd></div>
                 <div className="flex flex-wrap justify-between gap-2"><dt>{t.concept}</dt><dd className="font-mono font-bold">{concept}</dd></div>
               </dl>
-            ) : <p className="mt-3 rounded-xl bg-[#F1BF00]/30 p-3 text-sm">{t.noIban}</p>}
+            ) : <p className="mt-3 rounded-xl bg-[#FFCC00]/30 p-3 text-sm">{t.noIban}</p>}
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               <label className="text-sm font-bold">{t.amount}<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-1 w-full rounded-xl border border-[#E8D9D4] px-3 py-2.5" /></label>
               <label className="text-sm font-bold sm:col-span-2">{t.transferRef}<input value={transferRef} maxLength={80} onChange={(e) => setTransferRef(e.target.value)} className="mt-1 w-full rounded-xl border border-[#E8D9D4] px-3 py-2.5" /></label>
-              <button type="button" disabled={busy || !transferRef.trim()} onClick={() => void sendTopup()} className="rounded-xl border-2 border-[#AA151B] px-4 py-3 text-sm font-bold text-[#AA151B] disabled:opacity-50 sm:col-span-3">{t.send}</button>
+              <button type="button" disabled={busy || !transferRef.trim()} onClick={() => void sendTopup()} className="rounded-xl border-2 border-[#E2001A] px-4 py-3 text-sm font-bold text-[#E2001A] disabled:opacity-50 sm:col-span-3">{t.send}</button>
             </div>
-            {message && <p role="status" className="mt-3 text-sm font-bold text-[#870F16]">{message}</p>}
+            {message && <p role="status" className="mt-3 text-sm font-bold text-[#B8000F]">{message}</p>}
 
             {requests.length > 0 && <>
               <h2 className="mt-8 text-lg font-black">{t.requests}</h2>
@@ -226,7 +226,7 @@ export default function DriverPaymentsPage() {
             )}
           </>
         )}
-        <div className="mt-8"><Link href="/driver" className="text-sm font-bold text-[#AA151B] hover:underline">← {t.back}</Link></div>
+        <div className="mt-8"><Link href="/driver" className="text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link></div>
       </section>
     </main>
   );

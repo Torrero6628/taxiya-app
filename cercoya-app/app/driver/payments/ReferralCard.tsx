@@ -53,13 +53,13 @@ export default function ReferralCard({ language }: { language: TaxiyaLanguage })
   }
 
   return (
-    <section className="mt-6 rounded-2xl border-2 border-[#F1BF00] bg-[#FFF8E1] p-5">
+    <section className="mt-6 rounded-2xl border-2 border-[#FFCC00] bg-[#FFF8E1] p-5">
       <h2 className="text-lg font-black">🎁 {t.title}</h2>
       <p className="mt-1 text-sm text-[#625B5B]">{t.text(bonus, stats.min_trips)}</p>
       <p className="mt-3 text-sm">{t.code}: <span className="font-mono text-lg font-black tracking-widest">{code}</span></p>
       <div className="mt-3 flex flex-wrap gap-2">
         <a href={"https://wa.me/?text=" + encodeURIComponent(t.message(link, bonus))} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-bold text-white">{t.share}</a>
-        <button type="button" onClick={() => void copy()} className="rounded-xl border-2 border-[#AA151B] px-4 py-2 text-sm font-bold text-[#AA151B]">{t.copy}</button>
+        <button type="button" onClick={() => void copy()} className="rounded-xl border-2 border-[#E2001A] px-4 py-2 text-sm font-bold text-[#E2001A]">{t.copy}</button>
       </div>
       {copied && <p role="status" className="mt-2 text-xs font-bold text-green-800">{t.copied}</p>}
       <p className="mt-3 text-xs text-[#625B5B]">{t.invited}: <strong>{stats.invited}</strong> · {t.rewarded}: <strong>{stats.rewarded}</strong></p>

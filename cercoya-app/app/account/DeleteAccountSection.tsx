@@ -54,14 +54,14 @@ export default function DeleteAccountSection({ language }: { language: TaxiyaLan
 
   return (
     <section className="mt-8 rounded-3xl border border-[#E5C5C5] bg-white p-6">
-      <h2 className="text-lg font-black text-[#AA151B]">{t.title}</h2>
+      <h2 className="text-lg font-black text-[#E2001A]">{t.title}</h2>
       <p className="mt-2 text-sm leading-6 text-[#756B6B]">{t.text}</p>
       {pending ? <p role="status" className="mt-4 rounded-xl bg-[#FFF1D6] p-3 text-sm">{t.pending}</p> : (
         <form onSubmit={submit} className="mt-4 grid gap-3">
           <label className="text-sm font-bold">{t.prompt} <span className="font-mono">{t.word}</span>
             <input value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" className="mt-2 w-full rounded-xl border border-[#E5E5E5] px-4 py-3 text-sm" />
           </label>
-          <button disabled={busy || typed.trim().toUpperCase() !== t.word} className="rounded-xl border border-[#AA151B] px-5 py-3 text-sm font-extrabold text-[#AA151B] disabled:opacity-50">{busy ? t.busy : t.button}</button>
+          <button disabled={busy || typed.trim().toUpperCase() !== t.word} className="rounded-xl border border-[#E2001A] px-5 py-3 text-sm font-extrabold text-[#E2001A] disabled:opacity-50">{busy ? t.busy : t.button}</button>
         </form>
       )}
       {message && <p role="status" className="mt-3 text-sm">{message}</p>}

@@ -18,21 +18,21 @@ export default function AppLanding() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const android = <a href={APK} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#171717] px-5 py-4 text-lg font-extrabold text-[#F1BF00]">
+  const android = <a href={APK} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[#171717] px-5 py-4 text-lg font-extrabold text-[#FFCC00]">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M12 3v12M6 11l6 6 6-6M4 21h16" /></svg>
     {pick(language, { es: "Descargar app Android", en: "Download Android app", ru: "Скачать приложение Android", fr: "Télécharger l’app Android", de: "Android-App herunterladen", it: "Scarica l’app Android", zh: "下载 Android 应用" })}
   </a>;
 
   return (
-    <main className="min-h-screen bg-[#F1BF00] px-5 py-10 text-[#28191A]">
-      <div className="mx-auto max-w-md rounded-[2rem] bg-white p-7 shadow-[0_30px_80px_-30px_rgba(170,21,27,0.45)]">
+    <main className="min-h-screen bg-[#FFCC00] px-5 py-10 text-[#28191A]">
+      <div className="mx-auto max-w-md rounded-[2rem] bg-white p-7 shadow-[0_30px_80px_-30px_rgba(226,0,26,0.45)]">
         <div className="flex items-center gap-3"><TaxiyaPin size={56} /><TaxiyaWordmark className="text-4xl" /></div>
         <h1 className="mt-6 text-3xl font-black leading-tight">{pick(language, { es: "Tu taxi en la Costa Blanca", en: "Your taxi on the Costa Blanca", ru: "Твоё такси на Коста-Бланке", fr: "Votre taxi sur la Costa Blanca", de: "Dein Taxi an der Costa Blanca", it: "Il tuo taxi in Costa Blanca", zh: "你在白色海岸的出租车" })}</h1>
         <p className="mt-2 text-base leading-7 text-[#625B5B]">{pick(language, { es: "Pide taxi o VTC en un toque. Pagas al conductor con tarjeta o efectivo.", en: "Book a taxi or VTC in one tap. Pay the driver by card or cash.", ru: "Закажи такси или VTC в одно касание. Оплата водителю картой или наличными.", fr: "Réservez un taxi ou un VTC en un clic. Payez le chauffeur par carte ou en espèces.", de: "Taxi oder VTC mit einem Tipp. Bezahlung beim Fahrer mit Karte oder bar.", it: "Prenota taxi o NCC con un tocco. Paghi l’autista con carta o contanti.", zh: "一键叫出租车或专车，可用银行卡或现金向司机付款。" })}</p>
 
         <div className="mt-7 grid gap-3">
           {device !== "ios" && android}
-          <Link href="/" className="flex min-h-14 items-center justify-center rounded-2xl bg-[#AA151B] px-5 py-4 text-lg font-extrabold text-white">{pick(language, { es: "Abrir TAXIYA ahora", en: "Open TAXIYA now", ru: "Открыть TAXIYA сейчас", fr: "Ouvrir TAXIYA maintenant", de: "TAXIYA jetzt öffnen", it: "Apri TAXIYA ora", zh: "立即打开 TAXIYA" })} →</Link>
+          <Link href="/" className="flex min-h-14 items-center justify-center rounded-2xl bg-[#E2001A] px-5 py-4 text-lg font-extrabold text-white">{pick(language, { es: "Abrir TAXIYA ahora", en: "Open TAXIYA now", ru: "Открыть TAXIYA сейчас", fr: "Ouvrir TAXIYA maintenant", de: "TAXIYA jetzt öffnen", it: "Apri TAXIYA ora", zh: "立即打开 TAXIYA" })} →</Link>
           <Link href="/register?role=driver" className="flex min-h-12 items-center justify-center rounded-2xl border-2 border-[#171717] px-5 py-3 font-extrabold">{pick(language, { es: "Soy taxista: registrarme", en: "I'm a driver: sign up", ru: "Я таксист: регистрация", fr: "Je suis chauffeur : m’inscrire", de: "Ich bin Fahrer: registrieren", it: "Sono un autista: registrati", zh: "我是司机：注册" })}</Link>
         </div>
 

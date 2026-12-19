@@ -99,17 +99,17 @@ export default function AdminVerificationPage() {
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A] sm:py-14">
       <section className="mx-auto max-w-5xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
         <header className="mb-7 flex items-center justify-between gap-4">
-          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA · ADMIN</Link>
-          <Link href="/admin/stats" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Estadísticas</Link>
-          <Link href="/admin/taximeters" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Taxímetros</Link>
-          <Link href="/admin/payments" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Pagos</Link>
-          <Link href="/admin/drivers" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Conductores</Link>
-          <Link href="/admin/account-deletions" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Eliminaciones</Link>
-          <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Actualizar</button>
+          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA · ADMIN</Link>
+          <Link href="/admin/stats" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#E2001A]">Estadísticas</Link>
+          <Link href="/admin/taximeters" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#E2001A]">Taxímetros</Link>
+          <Link href="/admin/payments" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#E2001A]">Pagos</Link>
+          <Link href="/admin/drivers" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#E2001A]">Conductores</Link>
+          <Link href="/admin/account-deletions" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#E2001A]">Eliminaciones</Link>
+          <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#E2001A]">Actualizar</button>
         </header>
         <h1 className="text-3xl font-black tracking-tight">Verificación de conductores y vehículos</h1>
         <p className="mt-2 text-sm leading-6 text-[#64766f]">Revisa los documentos privados. Un vehículo solo puede activarse después de aprobar el permiso correspondiente a Taxi o VTC.</p>
-        {message && <p role="status" className="mt-5 rounded-xl bg-[#FFF4C2] p-4 text-sm text-[#870F16]">{message}</p>}
+        {message && <p role="status" className="mt-5 rounded-xl bg-[#FFF4C2] p-4 text-sm text-[#B8000F]">{message}</p>}
         {loading ? <p className="mt-7 text-sm">Cargando solicitudes…</p> : vehicles.length === 0 ? <p className="mt-7 rounded-xl border border-[#E8D9D4] p-5 text-sm">No hay vehículos pendientes de revisión.</p> : <div className="mt-7 space-y-6">
           {vehicles.map((vehicle) => {
             const vehicleDocs = documents.filter((document) => document.vehicle_id === vehicle.id);
@@ -125,18 +125,18 @@ export default function AdminVerificationPage() {
             return <article key={vehicle.id} className="rounded-2xl border border-[#E8D9D4] p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <span className="rounded-full bg-[#FFF4C2] px-3 py-1 text-xs font-extrabold text-[#870F16]">{vehicle.service_type.toUpperCase()}</span>
+                  <span className="rounded-full bg-[#FFF4C2] px-3 py-1 text-xs font-extrabold text-[#B8000F]">{vehicle.service_type.toUpperCase()}</span>
                   <h2 className="mt-3 text-xl font-black">{vehicle.make} {vehicle.model} · {vehicle.plate_number}</h2>
                   <p className="mt-1 text-sm text-[#64766f]">Provincia: {vehicle.service_province} · Permiso declarado: {vehicle.permit_reference || "—"}</p>
                   <p className="mt-1 text-xs text-[#64766f]">Autorización oficial: {permit?.review_status || "Pendiente"}{permit ? " · " + permit.organismo_emisor + " · " + (permit.fecha_caducidad || "Sin caducidad") : ""}</p>
                   <p className="mt-1 text-xs text-[#8B7774]">ID del conductor: {vehicle.driver_id}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button type="submit" form={formId} disabled={busy === vehicle.id || !documentsComplete || !localComplianceVerified || permitScans.length === 0 || !holderRelation[vehicle.id]} className="rounded-xl bg-[#AA151B] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">Aprobar vehículo</button>
-                  <button type="button" disabled={busy === vehicle.id} onClick={() => rejectWithReason("review_vehicle", vehicle.id)} className="rounded-xl border border-[#AA151B] px-4 py-2.5 text-sm font-bold text-[#AA151B] disabled:opacity-40">Rechazar</button>
+                  <button type="submit" form={formId} disabled={busy === vehicle.id || !documentsComplete || !localComplianceVerified || permitScans.length === 0 || !holderRelation[vehicle.id]} className="rounded-xl bg-[#E2001A] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40">Aprobar vehículo</button>
+                  <button type="button" disabled={busy === vehicle.id} onClick={() => rejectWithReason("review_vehicle", vehicle.id)} className="rounded-xl border border-[#E2001A] px-4 py-2.5 text-sm font-bold text-[#E2001A] disabled:opacity-40">Rechazar</button>
                 </div>
               </div>
-              {!documentsComplete && <p className="mt-3 text-xs font-semibold text-[#870F16]">Documentos pendientes de aprobar: {missingTypes.join(", ")}.</p>}
+              {!documentsComplete && <p className="mt-3 text-xs font-semibold text-[#B8000F]">Documentos pendientes de aprobar: {missingTypes.join(", ")}.</p>}
               <label className="mt-4 flex items-start gap-3 text-xs leading-5 text-[#64766f]">
                 <input type="checkbox" checked={localComplianceVerified} onChange={(event) => setLocalChecks((current) => ({ ...current, [vehicle.id]: event.target.checked }))} className="mt-1" />
                 He comprobado los requisitos legales y territoriales adicionales aplicables a esta licencia en la provincia indicada.
@@ -175,11 +175,11 @@ export default function AdminVerificationPage() {
                       <p className="text-sm font-bold">{names[document.document_type] || document.document_type}</p>
                       <p className="mt-1 text-xs text-[#8B7774]">Estado: {document.review_status} · {new Date(document.created_at).toLocaleString("es-ES")}</p>
                       {document.review_notes && <p className="mt-1 text-xs">{document.review_notes}</p>}
-                      {document.signed_url && <a href={document.signed_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-bold text-[#AA151B] underline">Abrir documento privado (15 min)</a>}
+                      {document.signed_url && <a href={document.signed_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-bold text-[#E2001A] underline">Abrir documento privado (15 min)</a>}
                     </div>
                     {document.review_status === "pending" && <div className="flex gap-2">
-                      <button type="button" disabled={busy === document.id} onClick={() => void review("review_document", document.id, "approved")} className="rounded-lg bg-[#AA151B] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Aprobar</button>
-                      <button type="button" disabled={busy === document.id} onClick={() => rejectWithReason("review_document", document.id)} className="rounded-lg border border-[#AA151B] px-3 py-2 text-xs font-bold text-[#AA151B] disabled:opacity-40">Rechazar</button>
+                      <button type="button" disabled={busy === document.id} onClick={() => void review("review_document", document.id, "approved")} className="rounded-lg bg-[#E2001A] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Aprobar</button>
+                      <button type="button" disabled={busy === document.id} onClick={() => rejectWithReason("review_document", document.id)} className="rounded-lg border border-[#E2001A] px-3 py-2 text-xs font-bold text-[#E2001A] disabled:opacity-40">Rechazar</button>
                     </div>}
                   </div>)}
                 </div>}

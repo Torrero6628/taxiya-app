@@ -74,11 +74,11 @@ export default function DriverEarningsPage() {
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A] sm:py-14">
       <section className="mx-auto max-w-3xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
-          <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA</Link>
+          <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
           <div className="flex gap-1 rounded-full border border-[#E8D9D4] bg-white p-1">
             {TAXIYA_LANGUAGES.map((code) => (
               <button key={code} type="button" onClick={() => setLanguage(code)}
-                className={language === code ? "rounded-full bg-[#AA151B] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold text-[#625B5B]"}>
+                className={language === code ? "rounded-full bg-[#E2001A] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold text-[#625B5B]"}>
                 {code.toUpperCase()}
               </button>
             ))}
@@ -87,7 +87,7 @@ export default function DriverEarningsPage() {
         <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
 
         {state === "loading" && <p className="mt-6 text-sm text-[#625B5B]">{t.loading}</p>}
-        {state === "login" && <p role="alert" className="mt-6 rounded-xl bg-[#F1BF00]/30 p-4 text-sm">{t.login}</p>}
+        {state === "login" && <p role="alert" className="mt-6 rounded-xl bg-[#FFCC00]/30 p-4 text-sm">{t.login}</p>}
         {state === "error" && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-800">{t.error}</p>}
 
         {state === "ready" && summary && (
@@ -96,7 +96,7 @@ export default function DriverEarningsPage() {
               {periods.map(([key, label]) => (
                 <div key={key} className="rounded-2xl border border-[#F2E7E3] p-4">
                   <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#625B5B]">{label}</p>
-                  <p className="mt-2 text-2xl font-black tabular-nums text-[#AA151B]">{money(summary[key].net)}</p>
+                  <p className="mt-2 text-2xl font-black tabular-nums text-[#E2001A]">{money(summary[key].net)}</p>
                   <p className="mt-1 text-xs text-[#625B5B]">{summary[key].trips} {t.trips} · {t.gross} {money(summary[key].gross)}</p>
                   <p className="text-xs text-[#625B5B]">{t.commission}: {money(summary[key].commission)}</p>
                 </div>
@@ -124,7 +124,7 @@ export default function DriverEarningsPage() {
             )}
           </>
         )}
-        <div className="mt-8"><Link href="/driver" className="text-sm font-bold text-[#AA151B] hover:underline">← {t.back}</Link></div>
+        <div className="mt-8"><Link href="/driver" className="text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link></div>
       </section>
     </main>
   );

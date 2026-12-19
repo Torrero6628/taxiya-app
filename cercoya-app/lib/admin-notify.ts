@@ -23,9 +23,9 @@ export async function notifyAdmins(subject: string, lines: string[], link?: { hr
       socketTimeout: 10000,
     });
     const html = `<div style="font-family:Arial,sans-serif;max-width:560px">
-<div style="background:#AA151B;color:#F1BF00;padding:14px 18px;font-weight:900;font-size:20px;font-style:italic">TAXIYA</div>
+<div style="background:#E2001A;color:#FFCC00;padding:14px 18px;font-weight:900;font-size:20px;font-style:italic">TAXIYA</div>
 <div style="padding:18px;border:1px solid #eee">${lines.map((l) => `<p style="margin:6px 0;font-size:15px;color:#28191A">${esc(l)}</p>`).join("")}
-${link ? `<p style="margin-top:18px"><a href="${esc(link.href)}" style="background:#AA151B;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">${esc(link.label)}</a></p>` : ""}
+${link ? `<p style="margin-top:18px"><a href="${esc(link.href)}" style="background:#E2001A;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:bold">${esc(link.label)}</a></p>` : ""}
 </div></div>`;
     const send = transport.sendMail({
       from: `"TAXIYA" <${user}>`,

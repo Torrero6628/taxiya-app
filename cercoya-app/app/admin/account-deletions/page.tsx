@@ -63,10 +63,10 @@ export default function AccountDeletionsPage() {
     <main className="mx-auto max-w-3xl px-4 py-6">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-xl font-black text-[#171717]">Solicitudes de eliminación de cuenta</h1>
-        <Link href="/admin/verification" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Volver</Link>
+        <Link href="/admin/verification" className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#E2001A]">Volver</Link>
       </div>
       <p className="mb-4 text-sm text-[#555]">Se anonimiza el perfil y se borran documentos y direcciones guardadas. Viajes, pagos y valoraciones se conservan sin datos personales por obligación contable. Plazo máximo: 30 días.</p>
-      {error ? <p className="mb-3 rounded-xl bg-[#FDECEC] p-3 text-sm font-semibold text-[#AA151B]">{error}</p> : null}
+      {error ? <p className="mb-3 rounded-xl bg-[#FDECEC] p-3 text-sm font-semibold text-[#E2001A]">{error}</p> : null}
       {notice ? <p className="mb-3 rounded-xl bg-[#FFF7D6] p-3 text-sm font-semibold text-[#171717]">{notice}</p> : null}
       {loading ? <p className="text-sm">Cargando…</p> : rows.length === 0 ? <p className="text-sm text-[#555]">No hay solicitudes.</p> : (
         <ul className="grid gap-3">
@@ -83,9 +83,9 @@ export default function AccountDeletionsPage() {
                   <input value={notes[row.id] || ""} onChange={(e) => setNotes({ ...notes, [row.id]: e.target.value })} placeholder="Motivo (solo para rechazar)" className="w-full rounded-xl border border-[#E5E5E5] px-3 py-2 text-sm" />
                   <div className="flex flex-wrap gap-2">
                     {confirming === row.id ? (
-                      <button disabled={busy} onClick={() => void act("complete", row.id)} className="rounded-xl bg-[#AA151B] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmar: borrar datos (no se puede deshacer)</button>
+                      <button disabled={busy} onClick={() => void act("complete", row.id)} className="rounded-xl bg-[#E2001A] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmar: borrar datos (no se puede deshacer)</button>
                     ) : (
-                      <button disabled={busy} onClick={() => setConfirming(row.id)} className="rounded-xl bg-[#AA151B] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Completar eliminación</button>
+                      <button disabled={busy} onClick={() => setConfirming(row.id)} className="rounded-xl bg-[#E2001A] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Completar eliminación</button>
                     )}
                     <button disabled={busy} onClick={() => void act("reject", row.id)} className="rounded-xl border border-[#E5E5E5] px-4 py-2 text-sm font-bold disabled:opacity-50">Rechazar</button>
                   </div>

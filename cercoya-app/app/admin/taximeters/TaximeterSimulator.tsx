@@ -60,8 +60,8 @@ export default function TaximeterSimulator() {
 
   if (!enabled) return null;
   return (
-    <div className="mt-8 rounded-2xl border-2 border-dashed border-[#AA151B] p-5">
-      <h2 className="text-lg font-extrabold text-[#AA151B]">Simulador de taxímetro · SOLO PRUEBAS</h2>
+    <div className="mt-8 rounded-2xl border-2 border-dashed border-[#E2001A] p-5">
+      <h2 className="text-lg font-extrabold text-[#E2001A]">Simulador de taxímetro · SOLO PRUEBAS</h2>
       <p className="mt-2 text-xs leading-5 text-[#64766f]">Envía una lectura firmada por el mismo camino que un taxímetro real. Solo para el entorno de pruebas; no existe en producción. Registra antes un dispositivo con «Otro gateway compatible».</p>
       {devices.length === 0 ? <p className="mt-3 text-sm">No hay taxímetros de prueba (proveedor «other»).</p> : <div className="mt-4 grid gap-3 md:grid-cols-4">
         <select aria-label="Taxímetro de prueba" value={deviceId} onChange={(e) => setDeviceId(e.target.value)} className="rounded-xl border border-[#E8D9D4] bg-white px-3 py-2 text-sm md:col-span-2">
@@ -69,9 +69,9 @@ export default function TaximeterSimulator() {
         </select>
         <label className="text-sm font-bold">Importe €<input inputMode="decimal" value={fare} onChange={(e) => setFare(e.target.value)} className="mt-1 w-full rounded-xl border border-[#E8D9D4] px-3 py-2" /></label>
         <label className="text-sm font-bold">Km<input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} className="mt-1 w-full rounded-xl border border-[#E8D9D4] px-3 py-2" /></label>
-        <button type="button" disabled={busy || !deviceId} onClick={() => void send()} className="rounded-xl bg-[#AA151B] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 md:col-span-4">{busy ? "Enviando…" : "Parar taxímetro y enviar lectura"}</button>
+        <button type="button" disabled={busy || !deviceId} onClick={() => void send()} className="rounded-xl bg-[#E2001A] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 md:col-span-4">{busy ? "Enviando…" : "Parar taxímetro y enviar lectura"}</button>
       </div>}
-      {message && <p role="status" className="mt-3 text-sm text-[#870F16]">{message}</p>}
+      {message && <p role="status" className="mt-3 text-sm text-[#B8000F]">{message}</p>}
     </div>
   );
 }

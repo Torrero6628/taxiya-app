@@ -20,18 +20,18 @@ export default function DownloadQr({ language }: { language: Language }) {
 
   return (
     <section aria-labelledby="taxiya-qr-title" className="border-y border-[#F2E7E3] bg-[#FFF9F0] px-5 py-14 sm:px-8 lg:py-16">
-      <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-[2rem] border border-[#F1BF00] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(170,21,27,0.2)] sm:p-9 md:grid-cols-[1fr_auto]">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 rounded-[2rem] border border-[#FFCC00] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(226,0,26,0.2)] sm:p-9 md:grid-cols-[1fr_auto]">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#AA151B]">TAXIYA · APP</p>
+          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#E2001A]">TAXIYA · APP</p>
           <h2 id="taxiya-qr-title" className="mt-3 text-3xl font-black tracking-tight text-[#28191A] sm:text-4xl">{t.title}</h2>
           <p className="mt-4 max-w-2xl text-base leading-7 text-[#625B5B]">{t.body}</p>
-          <p className="mt-3 text-sm font-extrabold text-[#AA151B]">{t.scan}</p>
+          <p className="mt-3 text-sm font-extrabold text-[#E2001A]">{t.scan}</p>
           <p className="mt-1 text-sm text-[#625B5B]">{t.install}</p>
-          <a href={TAXIYA_URL} className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#AA151B] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#870F16]">taxiya.es →</a>
+          <a href={TAXIYA_URL} className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#E2001A] px-6 py-3 text-sm font-extrabold text-white transition hover:bg-[#B8000F]">taxiya.es →</a>
         </div>
-        <div className="mx-auto w-fit rounded-3xl border-4 border-[#F1BF00] bg-white p-3 text-center">
+        <div className="mx-auto w-fit rounded-3xl border-4 border-[#FFCC00] bg-white p-3 text-center">
           <Image src="/taxiya-install-qr.png" width={420} height={420} alt={t.alt} className="block h-60 w-60" unoptimized loading="lazy" />
-          <p className="mt-2 text-xs font-black tracking-[0.16em] text-[#AA151B]">TAXIYA.ES</p>
+          <p className="mt-2 text-xs font-black tracking-[0.16em] text-[#E2001A]">TAXIYA.ES</p>
         </div>
       </div>
     </section>

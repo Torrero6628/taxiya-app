@@ -105,16 +105,16 @@ export default function AdminTaximetersPage() {
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A] sm:py-14">
       <section className="mx-auto max-w-5xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
-          <Link href="/admin/verification" className="text-lg font-black tracking-[0.17em] text-[#AA151B]">TAXIYA · ADMIN</Link>
-          <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#AA151B]">Actualizar</button>
+          <Link href="/admin/verification" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA · ADMIN</Link>
+          <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#E2001A]">Actualizar</button>
         </header>
         <h1 className="text-3xl font-black tracking-tight">Registro de taxímetros</h1>
         <p className="mt-2 text-sm leading-6 text-[#64766f]">Solo se pueden asociar dispositivos a vehículos Taxi aprobados. El secreto se genera una sola vez.</p>
-        {message && <p role="status" className="mt-5 rounded-xl bg-[#FFF4C2] p-4 text-sm text-[#870F16]">{message}</p>}
-        {secret && <div className="mt-5 rounded-2xl border border-[#AA151B] p-5">
-          <p className="text-sm font-extrabold text-[#AA151B]">Secreto de webhook · copiar ahora</p>
+        {message && <p role="status" className="mt-5 rounded-xl bg-[#FFF4C2] p-4 text-sm text-[#B8000F]">{message}</p>}
+        {secret && <div className="mt-5 rounded-2xl border border-[#E2001A] p-5">
+          <p className="text-sm font-extrabold text-[#E2001A]">Secreto de webhook · copiar ahora</p>
           <code className="mt-3 block break-all rounded-lg bg-[#FFFCF5] p-3 text-xs">{secret}</code>
-          <button type="button" onClick={() => void copySecret()} className="mt-3 rounded-xl bg-[#AA151B] px-4 py-2.5 text-sm font-bold text-white">Copiar secreto</button>
+          <button type="button" onClick={() => void copySecret()} className="mt-3 rounded-xl bg-[#E2001A] px-4 py-2.5 text-sm font-bold text-white">Copiar secreto</button>
         </div>}
         <form onSubmit={register} className="mt-7 grid gap-4 rounded-2xl border border-[#E8D9D4] p-5 md:grid-cols-2">
           <label className="text-sm font-bold">Vehículo Taxi aprobado
@@ -133,12 +133,12 @@ export default function AdminTaximetersPage() {
           <label className="text-sm font-bold md:col-span-2">Identificador único del dispositivo
             <input value={deviceId} onChange={(event) => setDeviceId(event.target.value)} minLength={3} maxLength={160} required className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3" placeholder="ID del fabricante o del gateway" />
           </label>
-          <button type="submit" disabled={busy || vehicles.length === 0} className="rounded-xl bg-[#AA151B] px-5 py-3 font-extrabold text-white disabled:opacity-50 md:col-span-2">{busy ? "Guardando…" : "Registrar dispositivo y generar secreto"}</button>
+          <button type="submit" disabled={busy || vehicles.length === 0} className="rounded-xl bg-[#E2001A] px-5 py-3 font-extrabold text-white disabled:opacity-50 md:col-span-2">{busy ? "Guardando…" : "Registrar dispositivo y generar secreto"}</button>
         </form>
         <div className="mt-8 rounded-2xl bg-[#FFFCF5] p-5">
           <h2 className="font-extrabold">Contrato de webhook TAXIYA</h2>
           <p className="mt-2 text-xs leading-5 text-[#64766f]">El gateway debe enviar X-TAXIYA-Device-Id, X-TAXIYA-Timestamp (Unix seconds) y X-TAXIYA-Signature (HMAC-SHA256 hexadecimal). La firma HMAC-SHA256 se calcula con el secreto, el timestamp Unix y el cuerpo HTTP original, unidos por un punto. El endpoint es /api/taximeter/webhook.</p>
-          <p className="mt-2 text-xs leading-5 text-[#870F16]">Registrar un dispositivo no conecta físicamente el taxímetro. La compatibilidad y la transmisión real deben probarse con el fabricante o instalador autorizado, sin alterar la homologación ni los precintos.</p>
+          <p className="mt-2 text-xs leading-5 text-[#B8000F]">Registrar un dispositivo no conecta físicamente el taxímetro. La compatibilidad y la transmisión real deben probarse con el fabricante o instalador autorizado, sin alterar la homologación ni los precintos.</p>
         </div>
         <TaximeterSimulator />
         <div className="mt-8 border-t border-[#F2E7E3] pt-6">
@@ -152,7 +152,7 @@ export default function AdminTaximetersPage() {
                   <p className="mt-1 text-xs text-[#64766f]">{vehicle ? vehicle.make + " " + vehicle.model + " · " + vehicle.plate_number : "Vehículo " + device.vehicle_id}</p>
                   <p className="mt-1 text-xs text-[#64766f]">{device.is_active ? "Activo" : "Desactivado"}{device.active_trip_id ? " · En viaje activo" : ""}</p>
                 </div>
-                {device.is_active && <button type="button" disabled={busy || Boolean(device.active_trip_id)} onClick={() => void disable(device.id)} className="rounded-lg border border-[#AA151B] px-3 py-2 text-xs font-bold text-[#AA151B] disabled:opacity-40">Desactivar</button>}
+                {device.is_active && <button type="button" disabled={busy || Boolean(device.active_trip_id)} onClick={() => void disable(device.id)} className="rounded-lg border border-[#E2001A] px-3 py-2 text-xs font-bold text-[#E2001A] disabled:opacity-40">Desactivar</button>}
               </article>;
             })}
           </div>}
