@@ -43,7 +43,31 @@ export default function LoginPage() {
       });
       const result = await response.json();
       if (!response.ok || !result.access_token || !result.user?.id) {
-        throw new Error(result.msg || result.message || result.error_description || t.error);
+        const code = String(result.error_code || result.code || "");
+        const raw = String(result.msg || result.message || result.error_description || "");
+        if (code === "invalid_credentials" || /invalid login credentials/i.test(raw)) {
+          throw new Error(pick(language, {
+            es: "Correo o contraseña incorrectos. Si aún no tienes cuenta, regístrate primero.",
+            en: "Wrong email or password. If you don't have an account yet, sign up first.",
+            ru: "Неверная почта или пароль. Если аккаунта ещё нет, сначала зарегистрируйся.",
+            fr: "E-mail ou mot de passe incorrect. Si vous n’avez pas encore de compte, inscrivez-vous d’abord.",
+            de: "E-Mail oder Passwort falsch. Wenn du noch kein Konto hast, registriere dich zuerst.",
+            it: "E-mail o password errate. Se non hai ancora un account, registrati prima.",
+            zh: "邮箱或密码错误。如果还没有账户，请先注册。",
+          }));
+        }
+        if (code === "email_not_confirmed" || /email not confirmed/i.test(raw)) {
+          throw new Error(pick(language, {
+            es: "Confirma primero tu correo: abre el enlace del e-mail que te enviamos.",
+            en: "Please confirm your email first: open the link in the email we sent you.",
+            ru: "Сначала подтверди почту: открой ссылку из письма, которое мы отправили.",
+            fr: "Confirmez d’abord votre e-mail : ouvrez le lien de l’e-mail envoyé.",
+            de: "Bestätige zuerst deine E-Mail: Öffne den Link in der gesendeten E-Mail.",
+            it: "Conferma prima la tua e-mail: apri il link nell’e-mail che ti abbiamo inviato.",
+            zh: "请先确认邮箱：打开我们发送的邮件中的链接。",
+          }));
+        }
+        throw new Error(raw || t.error);
       }
       const expiresAt = typeof result.expires_at === "number"
         ? result.expires_at
