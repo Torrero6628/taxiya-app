@@ -33,6 +33,18 @@ export default function AdminStatsPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
 
+  const [mailResult, setMailResult] = useState("");
+  const testMail = useCallback(async () => {
+    setMailResult("Enviando…");
+    try {
+      const session = await getTaxiyaSession();
+      if (!session) throw new Error("Inicia sesión como administrador.");
+      const response = await fetch("/api/admin/test-email", { method: "POST", headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store" });
+      const result = await response.json().catch(() => ({})) as { sent?: boolean; error?: string };
+      setMailResult(result.sent ? "Correo enviado. Revisa tu bandeja (y Spam)." : "No enviado: " + (result.error || response.status));
+    } catch (error) { setMailResult(error instanceof Error ? error.message : "Error"); }
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setMessage("");
@@ -69,10 +81,12 @@ export default function AdminStatsPage() {
           <Link href="/admin/drivers" className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#AA151B]">Conductores</Link>
           <Link href="/admin/payments" className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#AA151B]">Pagos</Link>
           <Link href="/admin/associations" className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#AA151B]">Asociaciones</Link>
+          <button type="button" onClick={() => void testMail()} className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#28191A]">Correo de prueba</button>
           <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-[#E8D9D4] bg-white px-4 py-2 text-sm font-bold text-[#28191A] disabled:opacity-60">{loading ? "Cargando…" : "Actualizar"}</button>
         </div>
       </div>
 
+      {mailResult && <p role="status" className="mt-4 rounded-xl bg-white p-4 text-sm font-semibold text-[#28191A] ring-1 ring-[#E8D9D4]">{mailResult}</p>}
       {message && <p role="status" className="mt-6 rounded-xl bg-[#fff4e5] p-4 text-sm text-[#80551b]">{message} {message.includes("Inicia sesión") && <Link href="/login" className="font-bold text-[#AA151B] underline">Entrar</Link>}</p>}
 
       {stats && <>

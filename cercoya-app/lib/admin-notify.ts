@@ -6,12 +6,13 @@ import nodemailer from "nodemailer";
 
 const esc = (value: string) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
-export async function notifyAdmins(subject: string, lines: string[], link?: { href: string; label: string }) {
+export async function notifyAdmins(subject: string, lines: string[], link?: { href: string; label: string }): Promise<true | string> {
   try {
     const password = process.env.SMTP_PASSWORD;
     const user = process.env.SMTP_USER || "info@taxiya.es";
     const to = (process.env.TAXIYA_ADMIN_EMAILS || "").split(",").map((e) => e.trim()).filter(Boolean);
-    if (!password || to.length === 0) return false;
+    if (!password) return "SMTP_PASSWORD is not set";
+    if (to.length === 0) return "TAXIYA_ADMIN_EMAILS is not set";
     const transport = nodemailer.createTransport({
       host: process.env.SMTP_HOST || "smtp.ionos.es",
       port: Number(process.env.SMTP_PORT || 465),
@@ -35,7 +36,7 @@ ${link ? `<p style="margin-top:18px"><a href="${esc(link.href)}" style="backgrou
     });
     await Promise.race([send, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 12000))]);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    return error instanceof Error ? error.message : "unknown error";
   }
 }
