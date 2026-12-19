@@ -1,7 +1,7 @@
 import { rateLimit } from "@/lib/rate-limit";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { launchProvinces } from "@/lib/spanish-coverage";
+import { launchProvinces, provinceMapPoints } from "@/lib/spanish-coverage";
 
 
 type BookingInput = {
@@ -85,9 +85,63 @@ function normalizeProvince(value: string) {
     .replace(/^provincia de /, "");
 }
 
+function provinceNames(value: string) {
+  // "Alacant / Alicante", "Comunidad de Madrid", "Araba/Álava" -> every plain name it contains.
+  return value.split("/").map((part) => normalizeProvince(part)
+    .replace(/^(comunidad foral de |comunidad de |comunitat |region de |principado de )/, "").trim()).filter(Boolean);
+}
+
+function distanceKm(a: [number, number], b: [number, number]) {
+  const rad = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * rad;
+  const dLon = (b[1] - a[1]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+// Last resort when no map service answers: the pickup must be near the chosen province's capital
+// (within 120 km, or not much farther than the nearest capital). Catches a wrong province, not a few km.
+function verifyPickupProvinceOffline(latitude: number, longitude: number, expectedProvince: string) {
+  const here: [number, number] = [latitude, longitude];
+  const expected = provinceMapPoints.find((entry) => normalizeProvince(entry.name) === normalizeProvince(expectedProvince));
+  if (!expected) return { ok: false as const, status: 422, error: "The selected province does not match the pickup GPS position." };
+  const nearest = Math.min(...provinceMapPoints.map((entry) => distanceKm(here, entry.point)));
+  const toExpected = distanceKm(here, expected.point);
+  if (nearest > 400 || (toExpected > 120 && toExpected > nearest * 1.6)) {
+    return { ok: false as const, status: 422, error: "The selected province does not match the pickup GPS position." };
+  }
+  return { ok: true as const };
+}
+
+// Without a Google key, the province is checked against OpenStreetMap (Nominatim), or offline if it does not answer.
+async function verifyPickupProvinceWithOsm(latitude: number, longitude: number, expectedProvince: string) {
+  const params = new URLSearchParams({ format: "jsonv2", lat: String(latitude), lon: String(longitude), zoom: "8", "accept-language": "es" });
+  let response: Response;
+  try {
+    response = await fetch("https://nominatim.openstreetmap.org/reverse?" + params.toString(), {
+      headers: { "User-Agent": "TAXIYA/1.0 (info@taxiya.es)" }, cache: "no-store",
+    });
+  } catch {
+    return verifyPickupProvinceOffline(latitude, longitude, expectedProvince);
+  }
+  if (!response.ok) return verifyPickupProvinceOffline(latitude, longitude, expectedProvince);
+  const result = await response.json().catch(() => ({})) as { address?: Record<string, string> };
+  const address = result.address || {};
+  if (!address.country_code) return verifyPickupProvinceOffline(latitude, longitude, expectedProvince);
+  if ((address.country_code || "").toLowerCase() !== "es") {
+    return { ok: false as const, status: 422, error: "The pickup GPS position could not be matched to a Spanish province." };
+  }
+  const expected = provinceNames(expectedProvince);
+  const found = ["province", "county", "state_district", "state", "city"].flatMap((key) => address[key] ? provinceNames(address[key]) : []);
+  if (!found.some((name) => expected.includes(name))) {
+    return { ok: false as const, status: 422, error: "The selected province does not match the pickup GPS position." };
+  }
+  return { ok: true as const };
+}
+
 async function verifyPickupProvince(latitude: number, longitude: number, expectedProvince: string) {
   const mapsKey = process.env.GOOGLE_MAPS_SERVER_API_KEY;
-  if (!mapsKey) return { ok: false, status: 503, error: "Google Geocoding is not configured for pickup verification." };
+  if (!mapsKey) return verifyPickupProvinceWithOsm(latitude, longitude, expectedProvince);
   const params = new URLSearchParams({
     latlng: latitude + "," + longitude,
     key: mapsKey,
