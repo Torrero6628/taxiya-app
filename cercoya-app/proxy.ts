@@ -47,9 +47,18 @@ export function proxy(request: Request) {
     return NextResponse.next();
   }
 
-  // Keep external callbacks reachable, but disable all other app APIs
-  // so public visitors cannot book trips or trigger live operations.
-  if (path.startsWith("/api/") && !WEBHOOK_PATHS.has(path)) {
+  // Stripe is not connected yet (owner rule): its routes stay closed outside the preview card test above.
+  if (path.startsWith("/api/stripe/") && !WEBHOOK_PATHS.has(path)) {
+    return NextResponse.json(
+      { error: "Card payments are not enabled. Pay the driver in the car." },
+      { status: 423, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  // Owner decision 19.12.2026: app APIs are open. Every route checks the signed-in user and role itself.
+  // Emergency switch: set TAXIYA_API_LOCKED=true in Vercel to disable all app APIs again (webhooks stay open).
+  const apiLocked = process.env.TAXIYA_API_LOCKED === "true";
+  if (apiLocked && path.startsWith("/api/") && !WEBHOOK_PATHS.has(path)) {
     if (path === "/api/health" && request.method === "GET") {
       return NextResponse.next();
     }

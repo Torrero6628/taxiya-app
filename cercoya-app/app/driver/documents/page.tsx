@@ -144,7 +144,7 @@ export default function DriverDocumentsPage() {
         <p className="mt-2 text-sm leading-6 text-[#64766f]">{t.subtitle}</p>
         <div className="mt-4"><DocumentStatusBanner /></div>
         <p className="mt-4 rounded-xl bg-[#FFF9E6] p-4 text-xs leading-5 text-[#6D5140]">{t.note}</p>
-        {loading ? <p className="mt-7 text-sm">{t.loading}</p> : vehicles.length === 0 ? <p className="mt-7 text-sm">{t.empty}</p> : <>
+        {loading ? <p className="mt-7 text-sm">{t.loading}</p> : vehicles.length === 0 ? <p className="mt-7 text-sm">{message || t.empty}{message === t.login && <> <Link href="/login" className="font-bold text-[#AA151B] underline">→</Link></>}</p> : <>
           <form onSubmit={submit} className="mt-7 space-y-4">
             <label className="block text-sm font-bold">{t.vehicle}
               <select value={vehicleId} onChange={(event) => { setVehicleId(event.target.value); setDocumentType("driver_identity"); }} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm">
