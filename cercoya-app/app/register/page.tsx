@@ -26,6 +26,15 @@ export default function RegisterPage() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const t = words[language];
+  const existsText: Record<TaxiyaLanguage, string> = {
+    es: "Este correo ya está registrado. Inicia sesión o usa «¿Olvidaste tu contraseña?».",
+    en: "This email is already registered. Sign in or use “Forgot your password?”.",
+    ru: "Эта почта уже зарегистрирована. Войди или нажми «Забыл пароль?».",
+    fr: "Cet e-mail est déjà inscrit. Connectez-vous ou utilisez « Mot de passe oublié ? ».",
+    de: "Diese E-Mail ist bereits registriert. Melde dich an oder nutze „Passwort vergessen?“.",
+    it: "Questa e-mail è già registrata. Accedi o usa «Password dimenticata?».",
+    zh: "该邮箱已注册。请直接登录，或使用“忘记密码？”。",
+  };
 
   // Invitation link from a colleague: /register?role=driver&ref=CODE
   useEffect(() => {
@@ -104,6 +113,13 @@ export default function RegisterPage() {
         const uniqueDiagnostic = [...new Set(diagnostic)];
         const reason = uniqueDiagnostic.length > 0 ? uniqueDiagnostic.join(" · ") : t.error;
         throw new Error(`${reason} (HTTP ${response.status})`);
+      }
+
+      // Supabase answers a sign-up for an email that already exists with a user that has no identities.
+      const identities = (result as { identities?: unknown }).identities ?? result.user?.identities;
+      if (Array.isArray(identities) && identities.length === 0) {
+        setMessage(existsText[language]);
+        return;
       }
 
       if (result.access_token && result.user?.id) {
