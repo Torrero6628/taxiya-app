@@ -28,10 +28,12 @@ export default function ForgotPasswordPage() {
     setBusy(true);
     setMessage("");
     try {
-      const response = await fetch(url + "/auth/v1/recover", {
+      // Supabase reads the return address from the query string, not from the body.
+      const back = encodeURIComponent(window.location.origin + "/reset-password");
+      const response = await fetch(url + "/auth/v1/recover?redirect_to=" + back, {
         method:"POST",
         headers:{"Content-Type":"application/json", apikey:key},
-        body:JSON.stringify({email, redirect_to:window.location.origin + "/reset-password"}),
+        body:JSON.stringify({email}),
         cache:"no-store",
       });
       if (!response.ok) throw new Error(t.error);

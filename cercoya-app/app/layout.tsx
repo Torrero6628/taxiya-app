@@ -5,6 +5,7 @@ import ServiceWorkerRegister from "./components/ServiceWorkerRegister";
 import SessionRefresh from "./components/SessionRefresh";
 import LegalFooter from "./components/LegalFooter";
 import NativePushRegistration from "./components/NativePushRegistration";
+import RecoveryRedirect from "./components/RecoveryRedirect";
 import "./globals.css";
 import { SITE_URL } from "@/lib/site";
 
@@ -75,6 +76,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ServiceWorkerRegister />
         <SessionRefresh />
         <NativePushRegistration />
+        <RecoveryRedirect />
         {children}
         <LegalFooter />
       </body>
