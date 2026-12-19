@@ -4,6 +4,7 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
 import InstallAppButton from "./components/InstallAppButton";
@@ -201,6 +202,13 @@ export default function Home() {
           { enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 },
         );
       });
+      if (!coords && pickupProvince) {
+        // GPS refused or unavailable (common on laptops): find the typed address on the map instead.
+        const query = new URLSearchParams({ format: "jsonv2", limit: "1", countrycodes: "es", q: pickup.trim() + ", " + pickupProvince + ", España" });
+        const found = await fetch("https://nominatim.openstreetmap.org/search?" + query.toString(), { headers: { "Accept-Language": "es" } })
+          .then((r) => r.ok ? r.json() as Promise<Array<{ lat: string; lon: string }>> : []).catch(() => []);
+        if (found[0]) coords = { latitude: Number(found[0].lat), longitude: Number(found[0].lon) };
+      }
       setLocationBusy(false);
       if (coords) setPickupCoordinates(coords);
     }
@@ -272,6 +280,7 @@ export default function Home() {
             pickup_province: pickupProvince,
             pickup_latitude: coords.latitude,
             pickup_longitude: coords.longitude,
+            payment_method: payMethod,
           }),
         });
       }
@@ -323,11 +332,15 @@ export default function Home() {
               </span>
             </a>
             <div className="flex items-center gap-2">
-              <label className="sr-only" htmlFor="lang">Language</label>
-              <select id="lang" value={language} onChange={(e) => { setLanguage(e.target.value as Language); setNotice(""); }} className="h-11 rounded-full border-0 bg-white px-3 text-sm font-extrabold uppercase text-[#E2001A] shadow-sm outline-none">
-                {TAXIYA_LANGUAGES.map((code) => <option key={code} value={code}>{code.toUpperCase()}</option>)}
-              </select>
-              <a href="/driver" className="hidden rounded-full bg-[#1d1d1d] px-4 py-2.5 text-sm font-extrabold text-[#FFCC00] lg:inline-block">{t.switchDriver}</a>
+              <label className="relative flex h-11 items-center gap-1.5 rounded-full bg-white pl-3 pr-2 text-[#E2001A] shadow-sm" htmlFor="lang">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" /></svg>
+                <span className="sr-only">Language / Idioma / Язык</span>
+                <select id="lang" value={language} onChange={(e) => { setLanguage(e.target.value as Language); setNotice(""); }} className="appearance-none bg-transparent pr-5 text-sm font-extrabold text-[#E2001A] outline-none">
+                  {TAXIYA_LANGUAGES.map((code) => <option key={code} value={code}>{{ es: "Español", en: "English", ru: "Русский", fr: "Français", de: "Deutsch", it: "Italiano", zh: "中文" }[code]}</option>)}
+                </select>
+                <span aria-hidden="true" className="pointer-events-none absolute right-3 text-xs">▼</span>
+              </label>
+              <a href="/driver" className="hidden rounded-full bg-[#1d1d1d] px-4 py-2.5 text-sm font-extrabold text-[#FFCC00] lg:inline-block">{L({ es: "Soy conductor", en: "I'm a driver", ru: "Я водитель", fr: "Je suis chauffeur", de: "Ich bin Fahrer", it: "Sono autista", zh: "我是司机" })}</a>
             </div>
           </div>
         </div>
@@ -353,6 +366,16 @@ export default function Home() {
           </div>
           <form onSubmit={requestRide} className="relative z-[600] -mt-7 rounded-t-[2rem] bg-white px-4 pb-6 pt-5 shadow-[0_-10px_25px_-12px_rgba(0,0,0,0.35)] sm:px-6">
             <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-[#ddd]" aria-hidden="true" />
+            <div className="mb-4 grid grid-cols-2 gap-2 rounded-2xl bg-[#F3F3F5] p-1.5">
+              <span className="flex items-center justify-center gap-2 rounded-xl bg-[#E2001A] px-3 py-3 text-center text-[15px] font-extrabold text-white shadow">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="4" /><path d="M4 21c1.5-4.5 4.5-7 8-7s6.5 2.5 8 7z" /></svg>
+                {L({ es: "Soy pasajero", en: "I'm a passenger", ru: "Я пассажир", fr: "Je suis passager", de: "Ich bin Fahrgast", it: "Sono passeggero", zh: "我是乘客" })}
+              </span>
+              <Link href="/driver" className="flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-center text-[15px] font-extrabold text-[#1d1d1d] hover:bg-white">
+                <svg width="24" height="18" viewBox="0 0 48 30" fill="currentColor" aria-hidden="true"><path d="M9 12l5-7a4 4 0 0 1 3-1.5h14a4 4 0 0 1 3 1.5l5 7h2a4 4 0 0 1 4 4v6a2 2 0 0 1-2 2h-2a5 5 0 0 1-10 0H17a5 5 0 0 1-10 0H5a2 2 0 0 1-2-2v-6a4 4 0 0 1 4-4zm5 0h20l-4-5H18z" /></svg>
+                {L({ es: "Soy conductor", en: "I'm a driver", ru: "Я водитель", fr: "Je suis chauffeur", de: "Ich bin Fahrer", it: "Sono autista", zh: "我是司机" })}
+              </Link>
+            </div>
             <div className="divide-y divide-[#eee] rounded-2xl border border-[#eee] bg-white shadow-sm">
               <div className="flex items-center gap-3 px-4 py-2.5">
                 <svg width="24" height="30" viewBox="0 0 48 60" aria-hidden="true" className="shrink-0"><path d="M24 2C12 2 3 11 3 23c0 15 21 34 21 34s21-19 21-34C45 11 36 2 24 2z" fill="#E2001A" /><circle cx="24" cy="22" r="8" fill="#fff" /></svg>
