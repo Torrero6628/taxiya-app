@@ -354,9 +354,9 @@ export default function Home() {
         <section className="hidden self-center text-white lg:block">
           <p className="inline-flex items-center gap-2 rounded-full bg-[#FFCC00] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#E2001A]"><span className="h-2 w-2 rounded-full bg-[#E2001A]" />{t.eyebrow}</p>
           <h1 className="mt-6 text-7xl font-black italic leading-[0.9] tracking-tight drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]"><span className="text-[#E2001A] [-webkit-text-stroke:3px_#fff] [paint-order:stroke_fill]">TAXI</span><span className="text-[#FFCC00] [-webkit-text-stroke:3px_#fff] [paint-order:stroke_fill]">YA</span></h1>
-          <p className="mt-5 max-w-lg text-xl leading-8 drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">{t.intro}</p>
+          <p className="mt-5 max-w-lg rounded-2xl border-l-[6px] border-[#E2001A] bg-[#FFCC00] px-5 py-4 text-xl font-bold leading-8 text-[#B8000F] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)]">{t.intro}</p>
           <div className="mt-7 flex flex-wrap gap-3">
-            {t.benefits.map((benefit) => <span key={benefit} className="rounded-full bg-white/90 px-4 py-2 text-sm font-extrabold text-[#1d1d1d] shadow">✓ {benefit}</span>)}
+            {t.benefits.map((benefit) => <span key={benefit} className="rounded-full bg-[#E2001A] px-4 py-2 text-sm font-extrabold text-white shadow"><span className="text-[#FFCC00]">✓</span> {benefit}</span>)}
           </div>
         </section>
 
