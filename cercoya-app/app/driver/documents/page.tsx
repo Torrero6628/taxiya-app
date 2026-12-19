@@ -66,6 +66,7 @@ export default function DriverDocumentsPage() {
   const [documentType, setDocumentType] = useState("driver_identity");
   const [file, setFile] = useState<File | null>(null);
   const [expiresOn, setExpiresOn] = useState("");
+  const [noExpiry, setNoExpiry] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -103,6 +104,7 @@ export default function DriverDocumentsPage() {
     "vehicle_registration", "insurance", "itv", "dgt_driver_record", "holder_identity", "holder_authorization", "other",
   ] as const;
   const needsExpiry = ["driving_license", "dgt_driver_record", "itv", "insurance"].includes(documentType);
+  const mayBeIndefinite = ["taxi_license", "vtc_authorization"].includes(documentType);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -116,13 +118,15 @@ export default function DriverDocumentsPage() {
       const form = new FormData();
       form.set("vehicle_id", vehicleId);
       form.set("document_type", documentType);
-      if (expiresOn) form.set("expires_on", expiresOn);
+      if (expiresOn && !(mayBeIndefinite && noExpiry)) form.set("expires_on", expiresOn);
+      if (mayBeIndefinite && noExpiry) form.set("validity_type", "indefinite");
       form.set("file", file);
       const response = await fetch("/api/driver/documents", { method: "POST", headers: { Authorization: "Bearer " + token }, body: form });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || t.error);
       setFile(null);
       setExpiresOn("");
+      setNoExpiry(false);
       setMessage(t.success);
       await loadDocuments();
     } catch (error) {
@@ -160,6 +164,15 @@ export default function DriverDocumentsPage() {
             {needsExpiry && <label className="block text-sm font-bold">{t.expires}
               <input type="date" value={expiresOn} min={new Date().toISOString().slice(0, 10)} onChange={(event) => setExpiresOn(event.target.value)} required className="mt-2 block w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm" />
             </label>}
+            {mayBeIndefinite && <div className="grid gap-3">
+              {!noExpiry && <label className="block text-sm font-bold">{t.expires}
+                <input type="date" value={expiresOn} min={new Date().toISOString().slice(0, 10)} onChange={(event) => setExpiresOn(event.target.value)} required className="mt-2 block w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3.5 text-sm" />
+              </label>}
+              <label className="flex items-center gap-3 rounded-xl border border-[#E8D9D4] bg-white px-4 py-3 text-sm font-bold">
+                <input type="checkbox" checked={noExpiry} onChange={(event) => { setNoExpiry(event.target.checked); if (event.target.checked) setExpiresOn(""); }} className="h-5 w-5 accent-[#E2001A]" />
+                {pick(language, { es: "Sin fecha de caducidad", en: "No expiry date", ru: "Бессрочный документ", fr: "Sans date d’expiration", de: "Ohne Ablaufdatum", it: "Senza scadenza", zh: "无到期日" })}
+              </label>
+            </div>}
             <label className="block text-sm font-bold">{t.file}
               <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] || null)} required className="mt-2 block w-full rounded-xl border border-[#E8D9D4] bg-white p-3 text-sm" />
             </label>

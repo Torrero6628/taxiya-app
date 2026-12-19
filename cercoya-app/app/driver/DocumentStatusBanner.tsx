@@ -27,10 +27,20 @@ export default function DocumentStatusBanner() {
       const headers = { apikey: key, Authorization: "Bearer " + session.access_token };
       try {
         const [alertsResponse, suspensionsResponse] = await Promise.all([
-          fetch(url + "/rest/v1/driver_document_alerts?select=alert_type,expires_on,document_id,documents(id,document_type)&resolved_at=is.null&order=created_at.desc&limit=50", { headers, cache: "no-store" }),
+          fetch(url + "/rest/v1/driver_document_alerts?select=alert_type,expires_on,document_id&resolved_at=is.null&order=created_at.desc&limit=50", { headers, cache: "no-store" }),
           fetch(url + "/rest/v1/driver_suspensions?select=reason,lifted_at,ends_at&lifted_at=is.null&limit=20", { headers, cache: "no-store" }),
         ]);
         const alerts = alertsResponse.ok ? await alertsResponse.json() as AlertRow[] : [];
+        // Document names come from our own API: drivers cannot read the documents table directly.
+        if (alerts.length > 0) {
+          const docsResponse = await fetch("/api/driver/documents", { headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store" }).catch(() => null);
+          const docsBody = docsResponse?.ok ? await docsResponse.json().catch(() => ({})) as { documents?: Array<{ id: string; document_type: string }> } : {};
+          const byId = new Map((docsBody.documents || []).map((doc) => [doc.id, doc]));
+          for (const alert of alerts) {
+            const doc = alert.document_id ? byId.get(alert.document_id) : undefined;
+            if (doc) alert.documents = { id: doc.id, document_type: doc.document_type };
+          }
+        }
         const suspensions = suspensionsResponse.ok ? await suspensionsResponse.json() as SuspensionRow[] : [];
         if (!active) return;
         setLines(describeDocumentAlerts(alerts, todayInSpain(), language));
