@@ -3,7 +3,7 @@
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
 import InstallAppButton from "./components/InstallAppButton";
@@ -115,6 +115,10 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const t = copy[language];
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [notice]);
 
   useEffect(() => {
     if (!pickupCoordinates || !pickupProvince) return;
@@ -185,12 +189,25 @@ export default function Home() {
       setNotice(t.fillFields);
       return;
     }
-    if (!pickupProvince || !pickupCoordinates) {
+    const session = await getTaxiyaSession();
+    if (!session) { setNotice(t.loginRequired); return; }
+    let coords = pickupCoordinates;
+    if (!coords && navigator.geolocation) {
+      setLocationBusy(true);
+      coords = await new Promise<{ latitude: number; longitude: number } | null>((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
+          () => resolve(null),
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 },
+        );
+      });
+      setLocationBusy(false);
+      if (coords) setPickupCoordinates(coords);
+    }
+    if (!pickupProvince || !coords) {
       setNotice(t.pickupGpsRequired);
       return;
     }
-    const session = await getTaxiyaSession();
-    if (!session) { setNotice(t.loginRequired); return; }
     setBusy(true);
     try {
       const headers = {
@@ -208,8 +225,8 @@ export default function Home() {
             pickup_address: pickup.trim(),
             destination_address: destination.trim(),
             pickup_province: pickupProvince,
-            pickup_latitude: pickupCoordinates.latitude,
-            pickup_longitude: pickupCoordinates.longitude,
+            pickup_latitude: coords.latitude,
+            pickup_longitude: coords.longitude,
             payment_method: payMethod,
           }),
         });
@@ -253,8 +270,8 @@ export default function Home() {
             pickup_address: pickup.trim(),
             destination_address: destination.trim(),
             pickup_province: pickupProvince,
-            pickup_latitude: pickupCoordinates.latitude,
-            pickup_longitude: pickupCoordinates.longitude,
+            pickup_latitude: coords.latitude,
+            pickup_longitude: coords.longitude,
           }),
         });
       }
@@ -323,7 +340,7 @@ export default function Home() {
       <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[1fr_470px] lg:gap-12 lg:px-8 lg:py-10">
         <section className="hidden self-center text-white lg:block">
           <p className="inline-flex items-center gap-2 rounded-full bg-[#FFCC00] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#E2001A]"><span className="h-2 w-2 rounded-full bg-[#E2001A]" />{t.eyebrow}</p>
-          <h1 className="mt-6 text-7xl font-black italic leading-[0.9] tracking-tight drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]">TAXI<span className="text-[#FFCC00]">YA</span></h1>
+          <h1 className="mt-6 text-7xl font-black italic leading-[0.9] tracking-tight drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]"><span className="text-[#E2001A] [-webkit-text-stroke:3px_#fff] [paint-order:stroke_fill]">TAXI</span><span className="text-[#FFCC00] [-webkit-text-stroke:3px_#fff] [paint-order:stroke_fill]">YA</span></h1>
           <p className="mt-5 max-w-lg text-xl leading-8 drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]">{t.intro}</p>
           <div className="mt-7 flex flex-wrap gap-3">
             {t.benefits.map((benefit) => <span key={benefit} className="rounded-full bg-white/90 px-4 py-2 text-sm font-extrabold text-[#1d1d1d] shadow">✓ {benefit}</span>)}
@@ -382,7 +399,7 @@ export default function Home() {
               <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2v20h2v-8h12l-3-4 3-4H6V2z" /></svg>
               {busy ? t.sending : service === "taxi" ? L({ es: "Pedir Taxi", en: "Request Taxi", ru: "Заказать такси", fr: "Commander un taxi", de: "Taxi bestellen", it: "Chiama taxi", zh: "叫出租车" }) : L({ es: "Pedir VTC", en: "Request VTC", ru: "Заказать VTC", fr: "Commander un VTC", de: "VTC bestellen", it: "Prenota VTC", zh: "预约 VTC" })}
             </button>
-            {notice && <p role="status" className="mt-4 rounded-xl bg-[#FFF3C4] p-3 text-sm leading-6 text-[#7a0010]">{notice}</p>}
+            {notice && <p ref={noticeRef} role="status" className="mt-4 rounded-xl border-2 border-[#E2001A] bg-[#FFF3C4] p-3 text-[15px] font-bold leading-6 text-[#7a0010]">{notice}</p>}
             <p className="mt-4 text-center text-sm font-bold text-[#666]"><a href="/login" className="text-[#E2001A]">{t.login}</a> · <a href="/register" className="text-[#E2001A]">{L({ es: "Crear cuenta", en: "Create account", ru: "Создать аккаунт", fr: "Créer un compte", de: "Konto erstellen", it: "Crea account", zh: "创建账户" })}</a></p>
           </form>
         </div>
