@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <rect width="1024" height="1024" fill="#AA151B"/>
-  <rect y="256" width="1024" height="512" fill="#F1BF00"/>
-  <g transform="translate(512 520)">
-    <rect x="-70" y="-158" width="140" height="64" rx="14" fill="#171717"/>
-    <text x="0" y="-110" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="800" fill="#F1BF00">TAXI</text>
-    <path d="M-300 120h600l-48-168a78 78 0 0 0-75-56h-354a78 78 0 0 0-75 56l-48 168Z" fill="#fff"/>
-    <path d="M-250 -52a40 40 0 0 1 38-28h424a40 40 0 0 1 38 28l32 112h-564l32-112Z" fill="#AA151B"/>
-    <path d="M-340 120h680v110a44 44 0 0 1-44 44h-592a44 44 0 0 1-44-44v-110Z" fill="#fff"/>
-    <circle cx="-210" cy="250" r="58" fill="#171717"/><circle cx="210" cy="250" r="58" fill="#171717"/>
-    <circle cx="-210" cy="250" r="22" fill="#fff"/><circle cx="210" cy="250" r="22" fill="#fff"/>
-    <rect x="-90" y="160" width="180" height="26" rx="13" fill="#AA151B"/>
+  <path d="M0 250 C180 200 330 300 512 260 S860 200 1024 250 V800 C860 760 700 850 512 810 S170 760 0 800 Z" fill="#F1BF00"/>
+  <g transform="translate(512 440) scale(.85)">
+    <path d="M0 -215 A200 200 0 0 1 200 -15 C200 95 70 180 0 240 C-70 180 -200 95 -200 -15 A200 200 0 0 1 0 -215Z" fill="#171717"/>
+    <path d="M0 -183 A168 168 0 0 1 168 -15 C168 75 60 150 0 200 C-60 150 -168 75 -168 -15 A168 168 0 0 1 0 -183Z" fill="#F1BF00"/>
+    <g transform="translate(0 -20)">
+      <rect x="-28" y="-98" width="56" height="26" rx="6" fill="#171717"/>
+      <path d="M-92 20h184l-18-52a28 28 0 0 0-26-18H-62a28 28 0 0 0-26 18Z" fill="#fff" stroke="#171717" stroke-width="9"/>
+      <path d="M-114 20h228v38a14 14 0 0 1-14 14H-100a14 14 0 0 1-14-14Z" fill="#fff" stroke="#171717" stroke-width="9"/>
+      <rect x="-14" y="-48" width="28" height="116" fill="#AA151B"/>
+      <circle cx="-62" cy="78" r="23" fill="#171717"/><circle cx="62" cy="78" r="23" fill="#171717"/>
+    </g>
   </g>
+  <text x="512" y="745" text-anchor="middle" font-family="Fira Sans" font-weight="900" font-style="italic" font-size="120" fill="#AA151B" letter-spacing="-2">TAXIYA</text>
 </svg>
