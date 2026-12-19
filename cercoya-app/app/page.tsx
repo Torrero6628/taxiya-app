@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
 import InstallAppButton from "./components/InstallAppButton";
 import DownloadQr from "./components/DownloadQr";
-import HeroTaxi from "./components/HeroTaxi";
 import { CardIcon, CashIcon, TaxiIcon, TaxiyaPin, TaxiyaWordmark, VtcIcon } from "./components/TaxiyaLogo";
 import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
@@ -318,7 +317,6 @@ export default function Home() {
           </h1>
           <p className="mt-3 max-w-xl text-2xl font-extrabold text-white drop-shadow sm:text-3xl">{pick(language, { es: "Tu taxi en España", en: "Your taxi in Spain", ru: "Твоё такси в Испании", fr: "Votre taxi en Espagne", de: "Dein Taxi in Spanien", it: "Il tuo taxi in Spagna", zh: "你在西班牙的出租车" })}</p>
           <p className="mt-3 max-w-xl text-base leading-7 text-white/90 sm:text-lg">{t.intro}</p>
-          <HeroTaxi className="mt-6 w-full max-w-[520px] drop-shadow-[0_18px_25px_rgba(0,0,0,0.35)] lg:absolute lg:bottom-16 lg:right-8 lg:mt-0 lg:max-w-[560px]" />
         </div>
         <svg aria-hidden="true" viewBox="0 0 1440 120" preserveAspectRatio="none" className="absolute bottom-0 left-0 h-20 w-full sm:h-28">
           <path d="M0 40 C240 0 480 90 720 50 S1200 0 1440 40 V120 H0 Z" fill="#F1BF00" />
