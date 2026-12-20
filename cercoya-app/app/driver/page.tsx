@@ -41,6 +41,8 @@ const DOCUMENTS_NOT_CURRENT: Record<TaxiyaLanguage, string> = {
 
 // Marker for "not signed in": the text is chosen at render time, so it follows the language switch.
 const SIGNED_OUT = "\u0000signed-out";
+const ARRIVAL_FAR = { es: "Para iniciar el viaje debes estar a menos de 150 m del punto de recogida.", en: "To start the ride you must be within 150 m of the pickup point.", ru: "Чтобы начать поездку, нужно быть не дальше 150 м от места посадки.", fr: "Pour démarrer, vous devez être à moins de 150 m du point de départ.", de: "Zum Starten musst du höchstens 150 m vom Abholort entfernt sein.", it: "Per iniziare la corsa devi essere entro 150 m dal punto di partenza.", zh: "开始行程前，你必须在上车点 150 米范围内。" };
+const ARRIVAL_WEAK = { es: "La señal GPS es débil. Acércate a una ventana o sal al exterior y vuelve a intentarlo.", en: "GPS signal is weak. Move outside or near a window and try again.", ru: "Слабый сигнал GPS. Подойди к окну или выйди на улицу и попробуй снова.", fr: "Signal GPS faible. Approchez-vous d’une fenêtre ou sortez, puis réessayez.", de: "GPS-Signal schwach. Geh nach draußen oder ans Fenster und versuche es erneut.", it: "Segnale GPS debole. Avvicinati a una finestra o esci e riprova.", zh: "GPS 信号较弱，请到室外或靠近窗户后重试。" };
 
 const BALANCE_REQUIRED: Record<TaxiyaLanguage, string> = {
   es: "No puedes conectarte: tu saldo de comisiones está a 0. Recárgalo en Pagos y saldo.",
@@ -320,6 +322,20 @@ export default function DriverPage() {
     finally { setSaving(null); }
   }
 
+  async function confirmArrival(tripId: string, url: string, key: string, token: string) {
+    const headers = { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + token };
+    const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+      if (!navigator.geolocation) { reject(new Error(t.gpsDenied)); return; }
+      navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error(t.gpsDenied)), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    });
+    await fetch(url + "/rest/v1/rpc/update_driver_trip_location", { method: "POST", headers, body: JSON.stringify({ p_trip_id: tripId, p_latitude: position.coords.latitude, p_longitude: position.coords.longitude }) });
+    const response = await fetch(url + "/rest/v1/rpc/mark_driver_arrived", { method: "POST", headers, body: JSON.stringify({ p_trip_id: tripId, p_accuracy_m: Math.max(0, Math.round(position.coords.accuracy || 0)) }) });
+    if (response.ok) return;
+    const raw = String(((await response.json().catch(() => null)) as { message?: unknown } | null)?.message || "");
+    const far = /150 metres/.test(raw), weak = /accuracy/i.test(raw);
+    throw new Error(far ? pick(language, ARRIVAL_FAR) : weak ? pick(language, ARRIVAL_WEAK) : t.tripError);
+  }
+
   async function advanceTrip(trip: Trip) {
     const next = trip.status === "accepted" ? "driver_arriving" : trip.status === "driver_arriving" ? "in_progress" : "completed";
     const session = await getTaxiyaSession();
@@ -329,6 +345,7 @@ export default function DriverPage() {
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
     setSaving(trip.id); setMessage("");
     try {
+      if (next === "in_progress") await confirmArrival(trip.id, url, key, session.access_token);
       const rpcName = next === "completed" ? "complete_driver_trip" : "update_driver_trip_status";
       const rpcBody = next === "completed"
         ? { p_trip_id: trip.id }
@@ -464,6 +481,7 @@ export default function DriverPage() {
           </div>
           <div className="mt-10 border-t border-[#E5E5E5] pt-7">
             <h2 className="text-xl font-black">{t.trips}</h2>
+            {message && message !== SIGNED_OUT && <p role="alert" className="mt-4 rounded-xl bg-[#E2001A] p-4 text-sm font-bold text-white">{message}</p>}
             <p className="mt-2 rounded-xl bg-[#FFCC00] px-4 py-3 text-xs font-semibold text-[#B8000F]" role="status">{gpsMessage || t.gpsWaiting}</p>
             {!loading && trips.length === 0 && <p className="mt-4 rounded-xl bg-[#FFCC00] p-5 text-sm text-[#625B5B]">{t.noTrips}</p>}
             <div className="mt-4 space-y-4">
