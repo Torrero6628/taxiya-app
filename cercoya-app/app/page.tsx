@@ -5,6 +5,7 @@ import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { translateBookingError } from "@/lib/booking-errors";
 import { useRouter } from "next/navigation";
 import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
 import InstallAppButton from "./components/InstallAppButton";
@@ -291,7 +292,7 @@ export default function Home() {
           window.setTimeout(() => router.push("/trips"), 2500);
           return;
         }
-        throw new Error(result.error || t.requestError);
+        throw new Error(translateBookingError(result.error, language, t.requestError));
       }
       const created = await response.json().catch(() => ({})) as { trip_id?: string };
       if (!created.trip_id) throw new Error(t.requestError);
