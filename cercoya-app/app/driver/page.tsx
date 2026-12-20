@@ -41,6 +41,8 @@ const DOCUMENTS_NOT_CURRENT: Record<TaxiyaLanguage, string> = {
 
 // Marker for "not signed in": the text is chosen at render time, so it follows the language switch.
 const SIGNED_OUT = "\u0000signed-out";
+const FARE_LABEL = { es: "Importe del taxímetro (€)", en: "Taximeter amount (€)", ru: "Сумма по таксометру (€)", fr: "Montant du taximètre (€)", de: "Taxameterbetrag (€)", it: "Importo del tassametro (€)", zh: "计价器金额（€）" };
+const FARE_ASK = { es: "Escribe el importe del taxímetro (entre 1 y 1000 €).", en: "Enter the taximeter amount (between 1 and 1000 €).", ru: "Впиши сумму по таксометру (от 1 до 1000 €).", fr: "Saisissez le montant du taximètre (entre 1 et 1000 €).", de: "Gib den Taxameterbetrag ein (zwischen 1 und 1000 €).", it: "Inserisci l’importo del tassametro (tra 1 e 1000 €).", zh: "请输入计价器金额（1 至 1000 €）。" };
 const ARRIVAL_FAR = { es: "Para iniciar el viaje debes estar a menos de 150 m del punto de recogida.", en: "To start the ride you must be within 150 m of the pickup point.", ru: "Чтобы начать поездку, нужно быть не дальше 150 м от места посадки.", fr: "Pour démarrer, vous devez être à moins de 150 m du point de départ.", de: "Zum Starten musst du höchstens 150 m vom Abholort entfernt sein.", it: "Per iniziare la corsa devi essere entro 150 m dal punto di partenza.", zh: "开始行程前，你必须在上车点 150 米范围内。" };
 const ARRIVAL_WEAK = { es: "La señal GPS es débil. Acércate a una ventana o sal al exterior y vuelve a intentarlo.", en: "GPS signal is weak. Move outside or near a window and try again.", ru: "Слабый сигнал GPS. Подойди к окну или выйди на улицу и попробуй снова.", fr: "Signal GPS faible. Approchez-vous d’une fenêtre ou sortez, puis réessayez.", de: "GPS-Signal schwach. Geh nach draußen oder ans Fenster und versuche es erneut.", it: "Segnale GPS debole. Avvicinati a una finestra o esci e riprova.", zh: "GPS 信号较弱，请到室外或靠近窗户后重试。" };
 
@@ -75,6 +77,7 @@ export default function DriverPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
+  const [fareInput, setFareInput] = useState<Record<string, string>>({});
   const [payoutBusy, setPayoutBusy] = useState(false);
   const [payoutReady, setPayoutReady] = useState(false);
   const [payoutStatusChecked, setPayoutStatusChecked] = useState(false);
@@ -345,6 +348,17 @@ export default function DriverPage() {
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
     setSaving(trip.id); setMessage("");
     try {
+      if (next === "completed" && trip.service_type === "taxi") {
+        const euros = Number((fareInput[trip.id] || "").replace(",", ".").trim());
+        const cents = Math.round(euros * 100);
+        if (!Number.isFinite(euros) || cents < 100 || cents > 100000) throw new Error(pick(language, FARE_ASK));
+        const fareResponse = await fetch(url + "/rest/v1/rpc/set_driver_trip_fare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
+          body: JSON.stringify({ p_trip_id: trip.id, p_fare_cents: cents }),
+        });
+        if (!fareResponse.ok) throw new Error(t.tripError);
+      }
       const rpcName = next === "completed" ? "complete_driver_trip" : "update_driver_trip_status";
       const rpcBody = next === "completed"
         ? { p_trip_id: trip.id }
@@ -507,6 +521,7 @@ export default function DriverPage() {
                     </select>
                   </label>
                 </div>}
+                {trip.status === "in_progress" && trip.service_type === "taxi" && <label className="mt-5 block text-sm font-bold text-[#625B5B]">{pick(language, FARE_LABEL)}<input type="text" inputMode="decimal" placeholder="12,50" value={fareInput[trip.id] || ""} onChange={(e) => setFareInput((prev) => ({ ...prev, [trip.id]: e.target.value }))} className="mt-2 block w-40 rounded-xl border-2 border-[#E2001A] px-4 py-3 text-2xl font-black text-[#1A1A1A]" /></label>}
                 <button type="button" disabled={saving === trip.id} onClick={() => void advanceTrip(trip)} className="mt-5 rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.id ? t.saving : trip.status === "accepted" ? t.go : trip.status === "driver_arriving" ? t.start : t.complete}</button>
               </article>)}
             </div>
