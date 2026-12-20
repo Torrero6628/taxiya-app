@@ -345,16 +345,20 @@ export default function DriverPage() {
     if (!session.access_token || !url || !key) { setMessage(t.error); return; }
     setSaving(trip.id); setMessage("");
     try {
-      if (next === "in_progress") await confirmArrival(trip.id, url, key, session.access_token);
       const rpcName = next === "completed" ? "complete_driver_trip" : "update_driver_trip_status";
       const rpcBody = next === "completed"
         ? { p_trip_id: trip.id }
         : { p_trip_id: trip.id, p_new_status: next };
-      const response = await fetch(url + "/rest/v1/rpc/" + rpcName, {
+      const send = () => fetch(url + "/rest/v1/rpc/" + rpcName, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token },
         body: JSON.stringify(rpcBody),
       });
+      let response = await send();
+      if (!response.ok && next === "in_progress") {
+        const first = String(((await response.clone().json().catch(() => null)) as { message?: unknown } | null)?.message || "");
+        if (/GPS arrival/i.test(first)) { await confirmArrival(trip.id, url, key, session.access_token); response = await send(); }
+      }
       const result = response.ok ? await response.json().catch(() => null) : null;
       const expectedResult = next === "completed" ? "completed" : next;
       if (!response.ok || result !== expectedResult) {
