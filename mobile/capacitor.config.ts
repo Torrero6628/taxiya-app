@@ -16,8 +16,8 @@ const config: CapacitorConfig = {
   android: { allowMixedContent: false },
   ios: { contentInset: "always" },
   plugins: {
-    SplashScreen: { launchShowDuration: 800, backgroundColor: "#AA151B" },
-    StatusBar: { backgroundColor: "#AA151B", style: "DARK" },
+    SplashScreen: { launchShowDuration: 800, backgroundColor: "#E2001A" },
+    StatusBar: { backgroundColor: "#E2001A", style: "DARK" },
   },
 };
 
