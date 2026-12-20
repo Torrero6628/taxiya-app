@@ -144,8 +144,7 @@ export default function RegisterPage() {
     <TaxiyaShell>
       <div className="mx-auto max-w-xl">
         <div className="mb-6 flex items-center justify-between">
-          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
-          <div className="flex gap-1 rounded-full border border-[#E5E5E5] bg-white p-1">
+          <div className="flex flex-wrap justify-center gap-1 rounded-2xl border border-[#E5E5E5] bg-white p-1">
             {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={`rounded-full px-3 py-2 text-xs font-extrabold uppercase ${language === code ? "bg-[#E2001A] text-white" : "text-[#625B5B]"}`}>{code}</button>)}
           </div>
         </div>

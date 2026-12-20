@@ -82,7 +82,6 @@ export default function AdminDriversPage() {
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A]">
       <section className="mx-auto max-w-3xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 sm:p-9">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
           <nav className="flex gap-4 text-sm font-bold text-[#E2001A]">
             <Link href="/admin/verification" className="hover:underline">Verificación</Link>
             <Link href="/admin/support" className="hover:underline">Soporte</Link>
