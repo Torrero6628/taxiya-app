@@ -290,6 +290,20 @@ export async function POST(request: Request) {
         }
       }
 
+      if (decision === "approved") {
+        // Cars registered without a category or capacity could never match a ride request.
+        // Give them the standard taxi profile (4 seats, 2 suitcases); the driver can change it later.
+        await fetch(
+          cfg.supabaseUrl + "/rest/v1/vehicles?id=eq." + encodeURIComponent(vehicle.id) + "&vehicle_category=is.null",
+          {
+            method: "PATCH",
+            headers: { apikey: cfg.serviceKey, Authorization: "Bearer " + cfg.serviceKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ vehicle_category: "standard", passenger_capacity: 4, suitcase_capacity: 2, hand_luggage_capacity: 2, extra_luggage_capacity: 0 }),
+            cache: "no-store",
+          },
+        ).catch(() => null);
+      }
+
       const update = await fetch(
         cfg.supabaseUrl + "/rest/v1/vehicles?id=eq." + encodeURIComponent(vehicle.id) + (decision === "approved" ? "&verification_status=eq.pending&driver_id=eq." + encodeURIComponent(vehicle.driver_id) + "&service_type=eq." + encodeURIComponent(vehicle.service_type) : ""),
         {
