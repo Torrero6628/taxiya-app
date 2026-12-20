@@ -85,7 +85,6 @@ export default function AdminSupportPage() {
       <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#E2001A_0%,#E2001A_33.33%,#FFCC00_33.33%,#FFCC00_66.66%,#E2001A_66.66%,#E2001A_100%)]" />
       <div className="mx-auto max-w-4xl">
         <header className="mb-7 flex items-center justify-between gap-4">
-          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA.ES</Link>
           <span className="text-xs font-extrabold uppercase tracking-wide text-[#625B5B]">{t.admin}</span>
         </header>
         <section className="rounded-[2rem] border border-[#E5E5E5] p-6 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">

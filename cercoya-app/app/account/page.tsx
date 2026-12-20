@@ -216,7 +216,6 @@ export default function AccountPage() {
     <TaxiyaShell wide>
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <Link href="/" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
           <Link href="/" className="text-sm font-bold text-[#E2001A] hover:underline">← {t.home}</Link>
         </header>
         <div className="mt-9">
