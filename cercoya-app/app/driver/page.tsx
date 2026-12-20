@@ -499,7 +499,7 @@ export default function DriverPage() {
           </div>
           <div className="mt-10 border-t border-[#E5E5E5] pt-7">
             <h2 className="text-xl font-black">{t.trips}</h2>
-            {message && message !== SIGNED_OUT && <p role="alert" className="mt-4 rounded-xl bg-[#E2001A] p-4 text-sm font-bold text-white">{message}</p>}
+            {message && message !== SIGNED_OUT && <p role="alert" className={"mt-4 rounded-xl p-4 text-sm font-bold text-white " + (message === t.tripSaved || message === t.acceptedRequest ? "bg-[#138A36]" : "bg-[#E2001A]")}>{message === t.tripSaved || message === t.acceptedRequest ? "✓ " : ""}{message}</p>}
             <p className="mt-2 rounded-xl bg-[#FFCC00] px-4 py-3 text-xs font-semibold text-[#B8000F]" role="status">{gpsMessage || t.gpsWaiting}</p>
             {!loading && trips.length === 0 && <p className="mt-4 rounded-xl bg-[#FFCC00] p-5 text-sm text-[#625B5B]">{t.noTrips}</p>}
             <div className="mt-4 space-y-4">
@@ -521,7 +521,7 @@ export default function DriverPage() {
                     </select>
                   </label>
                 </div>}
-                {trip.status === "in_progress" && trip.service_type === "taxi" && <label className="mt-5 block text-sm font-bold text-[#625B5B]">{pick(language, FARE_LABEL)}<input type="text" inputMode="decimal" placeholder="12,50" value={fareInput[trip.id] || ""} onChange={(e) => setFareInput((prev) => ({ ...prev, [trip.id]: e.target.value }))} className="mt-2 block w-40 rounded-xl border-2 border-[#E2001A] px-4 py-3 text-2xl font-black text-[#1A1A1A]" /></label>}
+                {trip.status === "in_progress" && trip.service_type === "taxi" && <label className="mt-5 block text-sm font-bold text-[#625B5B]">{pick(language, FARE_LABEL)}<input type="text" inputMode="decimal" value={fareInput[trip.id] || ""} onChange={(e) => setFareInput((prev) => ({ ...prev, [trip.id]: e.target.value }))} className="mt-2 block w-40 rounded-xl border-2 border-[#E2001A] px-4 py-3 text-2xl font-black text-[#1A1A1A]" /></label>}
                 <button type="button" disabled={saving === trip.id} onClick={() => void advanceTrip(trip)} className="mt-5 rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.id ? t.saving : trip.status === "accepted" ? t.go : trip.status === "driver_arriving" ? t.start : t.complete}</button>
               </article>)}
             </div>
