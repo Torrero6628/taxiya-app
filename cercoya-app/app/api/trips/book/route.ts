@@ -1,3 +1,4 @@
+import { vtcEnabled } from "@/lib/brand";
 import { rateLimit } from "@/lib/rate-limit";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -284,6 +285,7 @@ export async function POST(request: Request) {
 
     const body = await request.json() as BookingInput;
     const action = body.action;
+    if (action !== "taxi_create" && !vtcEnabled()) return fail("VTC is not available in this app.", 403);
     const payMethod = paymentMethod(body.payment_method);
     if (!payMethod) return fail("Choose card (driver's terminal) or cash.", 400);
     if (action === "taxi_create") {

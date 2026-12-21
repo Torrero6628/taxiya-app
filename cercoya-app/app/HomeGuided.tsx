@@ -13,6 +13,7 @@ import DownloadQr from "./components/DownloadQr";
 import { CardIcon, CashIcon, TaxiIcon, TaxiyaPin, VtcIcon } from "./components/TaxiyaLogo";
 import { TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import { BottomNav, TopBar } from "./components/TaxiyaChrome";
+import { VTC_ENABLED } from "@/lib/brand";
 
 type Service = "taxi" | "vtc";
 type Language = TaxiyaLanguage;
@@ -329,8 +330,10 @@ export default function HomeGuided() {
   const L = (v: Record<Language, string>) => pick(language, v);
   const serviceRows: [Service, React.ReactNode, string, string][] = [
     ["taxi", <TaxiIcon key="taxi" />, "Taxi", t.taxiSub],
-    ["vtc", <VtcIcon key="vtc" />, "VTC", t.vtcSub],
+    ...(VTC_ENABLED ? [["vtc", <VtcIcon key="vtc" />, "VTC", t.vtcSub] as [Service, React.ReactNode, string, string]] : []),
   ];
+  const officialTaxi = L({ es: "Taxi oficial con taxímetro y licencia", en: "Licensed taxi with official meter", ru: "Официальное такси со счётчиком и лицензией", fr: "Taxi officiel avec compteur et licence", de: "Offizielles Taxi mit Taxameter und Lizenz", it: "Taxi ufficiale con tassametro e licenza", zh: "持牌正规出租车，按计价器收费" });
+  const benefits = VTC_ENABLED ? t.benefits : [L({ es: "Taxis oficiales", en: "Official taxis", ru: "Только официальные такси", fr: "Taxis officiels", de: "Offizielle Taxis", it: "Taxi ufficiali", zh: "正规出租车" }), ...t.benefits.slice(1)];
   const ready = pickup.trim().length > 0 && destination.trim().length > 0 && !!pickupProvince;
   const stepNow = !pickup.trim() ? 1 : !destination.trim() ? 2 : !pickupProvince ? 3 : 4;
   const stepHint = [
@@ -400,6 +403,12 @@ export default function HomeGuided() {
           </div>
 
           {/* Service cards */}
+          {!VTC_ENABLED ? (
+            <div className="mt-5 flex items-center gap-4 rounded-3xl border-2 border-[#E2001A] bg-[#FFF8D6] p-4">
+              <span className="shrink-0"><TaxiIcon /></span>
+              <span><span className="block text-[21px] font-black leading-none">Taxi</span><span className="mt-1 block text-[15px] font-semibold leading-tight text-[#5B5F6B]">{officialTaxi}</span></span>
+            </div>
+          ) : <>
           <p className="mt-6 text-[13px] font-extrabold uppercase tracking-[0.12em] text-[#5B5F6B]">{t.serviceLabel}</p>
           <div className="mt-2 grid grid-cols-2 gap-3" role="radiogroup" aria-label={t.serviceLabel}>
             {serviceRows.map(([value, icon, title, sub]) => {
@@ -414,6 +423,7 @@ export default function HomeGuided() {
               );
             })}
           </div>
+          </>}
 
           {/* Payment segmented control */}
           <p className="mt-5 text-[13px] font-extrabold uppercase tracking-[0.12em] text-[#5B5F6B]">{L({ es: "Pagas al conductor en el coche", en: "You pay the driver in the car", ru: "Платишь водителю в машине", fr: "Vous payez le chauffeur", de: "Du zahlst im Auto", it: "Paghi l'autista in auto", zh: "在车上付款给司机" })}</p>
@@ -458,7 +468,7 @@ export default function HomeGuided() {
       <div className="relative z-[600] bg-[#FFCC00] lg:mt-10">
         <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
           <div className="flex flex-wrap gap-2">
-            {t.benefits.map((benefit) => <span key={benefit} className="ty-chip bg-white !text-[14px] text-[#14151A] shadow-sm"><span className="text-[#E2001A]">✓</span> {benefit}</span>)}
+            {benefits.map((benefit) => <span key={benefit} className="ty-chip bg-white !text-[14px] text-[#14151A] shadow-sm"><span className="text-[#E2001A]">✓</span> {benefit}</span>)}
           </div>
         </section>
 
