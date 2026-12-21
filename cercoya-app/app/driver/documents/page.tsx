@@ -176,7 +176,7 @@ export default function DriverDocumentsPage() {
             <label className="block text-sm font-bold">{t.file}
               <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] || null)} required className="mt-2 block w-full rounded-xl border border-[#E8D9D4] bg-white p-3 text-sm" />
             </label>
-            <button type="submit" disabled={busy || !file} className="w-full rounded-xl bg-[#E2001A] px-5 py-4 font-extrabold text-white disabled:opacity-60">{busy ? t.uploading : t.upload}</button>
+            <button type="submit" disabled={busy || !file} className="w-full ty-btn ty-btn-primary text-[17px]">{busy ? t.uploading : t.upload}</button>
             {message && <p role="status" className="rounded-xl bg-[#FFF4C2] p-4 text-sm leading-6 text-[#B8000F]">{message}</p>}
           </form>
           <div className="mt-9 border-t border-[#F2E7E3] pt-6">

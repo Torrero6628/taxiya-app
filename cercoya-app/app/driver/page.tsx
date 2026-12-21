@@ -3,11 +3,12 @@
 import TaxiyaShell from "../components/TaxiyaShell";
 import Link from "next/link";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
-import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import DocumentStatusBanner from "./DocumentStatusBanner";
 import ReferralClaim from "./ReferralClaim";
+import DriverTripMap from "./DriverTripMap";
 import { driverStep, playOfferSound, STEP_BUTTON, STEP_WORD, type DriverStepKey } from "./next-step";
 
 type Vehicle = {
@@ -29,6 +30,10 @@ type Trip = {
   destination_address: string;
   status: "accepted" | "driver_arriving" | "in_progress";
   requested_at: string;
+  pickup_latitude?: number | null;
+  pickup_longitude?: number | null;
+  destination_latitude?: number | null;
+  destination_longitude?: number | null;
   payment_method?: "in_car_card" | "in_car_cash" | "in_car_mixed" | null;
 };
 type OpenTrip = { offer_id: string; trip_id: string; vehicle_id: string; expires_at: string; service_type: "taxi" | "vtc"; pickup_address: string; destination_address: string; pickup_province: string | null; requested_at: string; };
@@ -70,7 +75,7 @@ const words = {
 type Language = keyof typeof words;
 
 export default function DriverPage() {
-  const [language, setLanguage] = useTaxiyaLanguage();
+  const [language] = useTaxiyaLanguage();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [ratingSummary, setRatingSummary] = useState({ average: 0, count: 0 });
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -84,6 +89,7 @@ export default function DriverPage() {
   const [payoutStatusChecked, setPayoutStatusChecked] = useState(false);
   const [payoutMessage, setPayoutMessage] = useState("");
   const [gpsMessage, setGpsMessage] = useState("");
+  const [myPos, setMyPos] = useState<{ latitude: number; longitude: number; heading: number | null; accuracy: number; at: number } | null>(null);
   const lastGpsSentAt = useRef(0);
   const lastVehicleGpsSentAt = useRef(0);
   const loadDataInFlight = useRef(false);
@@ -108,7 +114,7 @@ export default function DriverPage() {
       const headers = { apikey: key, Authorization: "Bearer " + session.access_token };
       const [vehicleResponse, tripResponse, openTripResponse, ratingResponse] = await Promise.all([
         fetch(url + "/rest/v1/vehicles?select=id,service_type,make,model,plate_number,permit_reference,verification_status,is_available,is_online,service_province&order=created_at.desc", { headers, cache: "no-store" }),
-        fetch(url + "/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at,payment_method&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
+        fetch(url + "/rest/v1/trips?select=id,service_type,pickup_address,destination_address,status,requested_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude,payment_method&assigned_driver_id=eq." + encodeURIComponent(session.user_id) + "&status=in.(accepted,driver_arriving,in_progress)&order=requested_at.asc", { headers, cache: "no-store" }),
         fetch(url + "/rest/v1/rpc/get_my_trip_offers", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}", cache: "no-store" }),
         fetch(url + "/rest/v1/trip_ratings?select=stars&driver_id=eq." + encodeURIComponent(session.user_id), { headers, cache: "no-store" }),
       ]);
@@ -152,78 +158,98 @@ export default function DriverPage() {
     return () => window.clearInterval(timer);
   }, [loadData]);
 
+  // One continuous GPS watcher for the whole driver session (online or on a trip):
+  // keeps the map moving every second, sends fixes to the server (every 4 s on a trip,
+  // every 10 s while waiting), repeats the last fix when the phone stands still,
+  // restarts itself after a GPS error and keeps the screen awake.
+  const tripIdRef = useRef<string | undefined>(undefined);
+  const vehicleIdsRef = useRef<string[]>([]);
+  const latestFix = useRef<GeolocationPosition | null>(null);
   useEffect(() => {
-    const vehicleIds = onlineVehicleIds ? onlineVehicleIds.split(",") : [];
-    if (vehicleIds.length === 0 || !navigator.geolocation) return;
-    const watchId = navigator.geolocation.watchPosition(async (position) => {
-      const now = Date.now();
-      if (now - lastVehicleGpsSentAt.current < 15000) return;
-      const session = await getTaxiyaSession();
-      if (!session) return;
-      const accessToken = session.access_token;
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (!accessToken || !url || !key) return;
+    tripIdRef.current = activeTripId;
+    vehicleIdsRef.current = onlineVehicleIds ? onlineVehicleIds.split(",") : [];
+  }, [activeTripId, onlineVehicleIds]);
+  const needGps = Boolean(activeTripId || onlineVehicleIds);
+
+  const pushLocation = useCallback(async (position: GeolocationPosition) => {
+    const now = Date.now();
+    const tripId = tripIdRef.current;
+    const vehicleIds = vehicleIdsRef.current;
+    const sendTrip = Boolean(tripId) && now - lastGpsSentAt.current >= 4000;
+    const sendVehicle = vehicleIds.length > 0 && now - lastVehicleGpsSentAt.current >= 10000;
+    if (!sendTrip && !sendVehicle) return;
+    const session = await getTaxiyaSession();
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!session?.access_token || !url || !key) return;
+    const headers = { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + session.access_token };
+    const coords = { p_latitude: position.coords.latitude, p_longitude: position.coords.longitude };
+    const results: boolean[] = [];
+    if (sendTrip && tripId) {
+      lastGpsSentAt.current = now;
+      try {
+        const response = await fetch(url + "/rest/v1/rpc/update_driver_trip_location", { method: "POST", headers, body: JSON.stringify({ p_trip_id: tripId, ...coords }) });
+        results.push(response.ok && (await response.json().catch(() => false)) === true);
+      } catch { results.push(false); }
+    }
+    if (sendVehicle) {
       lastVehicleGpsSentAt.current = now;
-      const locationResults = await Promise.all(vehicleIds.map(async (vehicleId) => {
+      await Promise.all(vehicleIds.map(async (vehicleId) => {
         try {
-          const response = await fetch(url + "/rest/v1/rpc/update_my_vehicle_location", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + accessToken },
-            body: JSON.stringify({ p_vehicle_id: vehicleId, p_latitude: position.coords.latitude, p_longitude: position.coords.longitude }),
-          });
-          if (!response.ok) return false;
-          return await response.json().catch(() => false) === true;
-        } catch { return false; }
+          const response = await fetch(url + "/rest/v1/rpc/update_my_vehicle_location", { method: "POST", headers, body: JSON.stringify({ p_vehicle_id: vehicleId, ...coords }) });
+          results.push(response.ok && (await response.json().catch(() => false)) === true);
+        } catch { results.push(false); }
       }));
-      setGpsMessage(locationResults.every(Boolean) ? t.gpsActive : t.gpsSyncError);
-    }, () => setGpsMessage(t.gpsDenied), { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [onlineVehicleIds, t]);
+    }
+    setGpsMessage(results.every(Boolean) ? t.gpsActive : t.gpsSyncError);
+  }, [t]);
 
   useEffect(() => {
-    if (!activeTripId) {
-      return;
-    }
+    if (!needGps) return;
     if (!navigator.geolocation) {
       const timer = window.setTimeout(() => setGpsMessage(t.gpsDenied), 0);
       return () => window.clearTimeout(timer);
     }
+    let stopped = false;
+    let watchId: number | null = null;
+    let restartTimer: number | undefined;
+    const start = () => {
+      watchId = navigator.geolocation.watchPosition(
+        (position) => {
+          latestFix.current = position;
+          setMyPos({ latitude: position.coords.latitude, longitude: position.coords.longitude, heading: position.coords.heading, accuracy: position.coords.accuracy, at: Date.now() });
+          void pushLocation(position);
+        },
+        (error) => {
+          setGpsMessage(error.code === error.PERMISSION_DENIED ? t.gpsDenied : t.gpsSyncError);
+          if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+          watchId = null;
+          if (!stopped) restartTimer = window.setTimeout(start, 5000);
+        },
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 },
+      );
+    };
+    start();
+    const heartbeat = window.setInterval(() => { if (latestFix.current) void pushLocation(latestFix.current); }, 5000);
 
-    const watchId = navigator.geolocation.watchPosition(
-      async (position) => {
-        const now = Date.now();
-        if (now - lastGpsSentAt.current < 15000) return;
-        const session = await getTaxiyaSession();
-        if (!session) return;
-        const accessToken = session.access_token;
-        const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
-        const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-        if (!accessToken || !url || !key) return;
-        lastGpsSentAt.current = now;
-        try {
-          const response = await fetch(url + "/rest/v1/rpc/update_driver_trip_location", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + accessToken },
-            body: JSON.stringify({
-              p_trip_id: activeTripId,
-              p_latitude: position.coords.latitude,
-              p_longitude: position.coords.longitude,
-            }),
-          });
-          const updated = response.ok ? await response.json().catch(() => false) : false;
-          if (updated === true) setGpsMessage(t.gpsActive);
-          else setGpsMessage(t.gpsDenied);
-        } catch {
-          setGpsMessage(t.gpsDenied);
-        }
-      },
-      () => setGpsMessage(t.gpsDenied),
-      { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 },
-    );
+    let wakeLock: { release(): Promise<void> } | null = null;
+    const nav = navigator as Navigator & { wakeLock?: { request(type: "screen"): Promise<{ release(): Promise<void> }> } };
+    const keepAwake = () => {
+      if (document.visibilityState === "visible" && nav.wakeLock) nav.wakeLock.request("screen").then((lock) => { wakeLock = lock; }).catch(() => undefined);
+    };
+    keepAwake();
+    document.addEventListener("visibilitychange", keepAwake);
 
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [activeTripId, t]);
+    return () => {
+      stopped = true;
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      window.clearTimeout(restartTimer);
+      window.clearInterval(heartbeat);
+      document.removeEventListener("visibilitychange", keepAwake);
+      void wakeLock?.release().catch(() => undefined);
+    };
+  }, [needGps, pushLocation, t]);
+
 
   useEffect(() => {
     const currentIds = new Set(openTrips.map((trip) => trip.trip_id));
@@ -413,17 +439,11 @@ export default function DriverPage() {
   return (
     <TaxiyaShell wide>
       <ReferralClaim />
-      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#E2001A_0%,#E2001A_33.33%,#FFCC00_33.33%,#FFCC00_66.66%,#E2001A_66.66%,#E2001A_100%)]" />
       <div className="mx-auto max-w-3xl">
-        <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-1 rounded-full border border-[#E5E5E5] bg-white p-1">
-            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={`rounded-full px-3 py-2 text-xs font-extrabold uppercase ${language === code ? "bg-[#E2001A] text-white" : "text-[#625B5B]"}`}>{code}</button>)}
-          </div>
-        </header>
-        <section className="rounded-[2rem] border border-[#E5E5E5] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">
+        <section className="p-2 sm:p-3">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div><h1 className="text-3xl font-black tracking-tight">{t.title}</h1><p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p><div className="mt-4"><DocumentStatusBanner /></div></div>
-            <button type="button" onClick={() => void loadData()} disabled={loading} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#E2001A] disabled:opacity-50">{t.refresh}</button>
+            <div><h1 className="text-[34px] font-black tracking-[-0.03em]">{t.title}</h1><p className="mt-1 text-[16px] text-[#5B5F6B]">{t.subtitle}</p><div className="mt-4"><DocumentStatusBanner /></div></div>
+            <button type="button" onClick={() => void loadData()} disabled={loading} className="flex h-12 items-center gap-2 rounded-2xl bg-[#F1F2F5] px-4 text-[15px] font-extrabold text-[#14151A] disabled:opacity-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" className={loading ? "animate-spin" : ""}><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" /></svg>{t.refresh}</button>
           </div>
           {!loading && (() => {
             const signedOut = message === SIGNED_OUT;
@@ -438,23 +458,31 @@ export default function DriverPage() {
               : openTrips.length > 0 ? "offer" : "wait";
             const step = driverStep(key, language);
             const href = key === "login" ? "/login" : key === "vehicle" ? "/register?role=driver" : key === "verify" ? "/driver/documents" : null;
-            return <div role="status" aria-live="polite" className={"mt-6 rounded-2xl border-4 p-5 " + (key === "offer" ? "animate-pulse border-[#E2001A] bg-[#E2001A] text-white" : "border-[#E2001A] bg-[#FFCC00] text-[#1A1A1A]")}>
-              <p className="text-xs font-black uppercase tracking-widest">{step.n === "!" ? "TAXIYA" : STEP_WORD[language] + " " + step.n}</p>
-              <p className="mt-1 text-2xl font-black">{step.title}</p>
-              <p className="mt-2 text-base font-semibold leading-6">{step.text}</p>
-              {href && <Link href={href} className="mt-4 inline-block rounded-xl bg-[#E2001A] px-6 py-4 text-lg font-black text-white">{STEP_BUTTON[key as "login" | "vehicle" | "verify"][language]} →</Link>}
+            return <div role="status" aria-live="polite" className={"ty-rise mt-6 rounded-[28px] p-5 sm:p-6 " + (key === "offer" ? "bg-[#E2001A] text-white shadow-[0_20px_50px_-15px_rgba(226,0,26,0.8)]" : "border-[3px] border-[#E2001A] bg-[#FFCC00] text-[#14151A]")}>
+              <div className="flex items-start gap-4">
+                <span className={"relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-2xl font-black " + (key === "offer" ? "bg-[#FFCC00] text-[#E2001A]" : "bg-[#E2001A] text-white")}>
+                  {key === "wait" && <><span className="ty-radar" /><span className="ty-radar r2" /></>}
+                  <span className="relative">{step.n}</span>
+                </span>
+                <div className="min-w-0">
+                  <p className={"text-[13px] font-black uppercase tracking-[0.14em] " + (key === "offer" ? "text-[#FFCC00]" : "text-[#B8000F]")}>{step.n === "!" ? "TAXIYA" : STEP_WORD[language] + " " + step.n + " / 8"}</p>
+                  <p className="mt-1 text-[26px] font-black leading-tight tracking-tight">{step.title}</p>
+                  <p className={"mt-1.5 text-[17px] leading-snug " + (key === "offer" ? "text-white" : "font-semibold text-[#14151A]")}>{step.text}</p>
+                </div>
+              </div>
+              {href && <Link href={href} className="ty-btn ty-btn-red mt-5 w-full !min-h-[60px] text-lg">{STEP_BUTTON[key as "login" | "vehicle" | "verify"][language]} →</Link>}
             </div>;
           })()}
           {!STRIPE_PAYOUTS && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div><h2 className="font-extrabold">{PAY_LABEL[language].title}</h2><p className="mt-1 text-sm text-[#625B5B]">{PAY_LABEL[language].text}</p></div>
-              <Link href="/driver/payments" className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white">{PAY_LABEL[language].open} →</Link>
+              <Link href="/driver/payments" className="ty-btn ty-btn-primary text-[17px]">{PAY_LABEL[language].open} →</Link>
             </div>
           </div>}
           {STRIPE_PAYOUTS && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div><h2 className="font-extrabold">{t.payouts}</h2><p className="mt-1 text-sm text-[#625B5B]">{t.payoutsText}</p></div>
-              <button type="button" onClick={() => void setupPayouts()} disabled={payoutBusy} className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{payoutBusy ? t.payoutsBusy : t.payouts} →</button>
+              <button type="button" onClick={() => void setupPayouts()} disabled={payoutBusy} className="ty-btn ty-btn-primary text-[17px]">{payoutBusy ? t.payoutsBusy : t.payouts} →</button>
             </div>
             {payoutStatusChecked && <p className={`mt-3 text-sm font-semibold ${payoutReady ? "text-[#E2001A]" : "text-[#80551b]"}`}>{payoutReady ? t.payoutReady : t.payoutPending}</p>}
             {payoutMessage && <p role="status" className="mt-3 text-sm text-[#80551b]">{payoutMessage}</p>}
@@ -465,9 +493,9 @@ export default function DriverPage() {
           </div>}
           {loading && <p className="mt-8 text-sm text-[#625B5B]">{t.loading}</p>}
           {!loading && message && <p role="status" className="mt-7 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message === SIGNED_OUT ? <>{t.login} <Link href="/login" className="font-bold text-[#E2001A] underline">→</Link><span className="mt-3 block"><Link href="/register?role=driver" className="inline-block rounded-xl bg-[#E2001A] px-4 py-3 font-bold text-white no-underline">{pick(language, { es: "Registrarme como conductor", en: "Sign up as a driver", ru: "Зарегистрироваться водителем", fr: "M’inscrire comme chauffeur", de: "Als Fahrer registrieren", it: "Registrati come autista", zh: "注册成为司机" })}</Link></span></> : message}</p>}
-          {!loading && vehicles.length === 0 && !message && <div className="mt-7 rounded-xl bg-[#FFCC00] p-5"><p className="text-sm text-[#625B5B]">{t.empty}</p><Link href="/register" className="mt-4 inline-block text-sm font-bold text-[#E2001A] hover:underline">{t.register} →</Link></div>}
+          {!loading && vehicles.length === 0 && !message && <div className="mt-7 rounded-2xl bg-[#F1F2F5] p-5"><p className="text-[16px] font-semibold text-[#5B5F6B]">{t.empty}</p><Link href="/register" className="mt-4 inline-block text-sm font-bold text-[#E2001A] hover:underline">{t.register} →</Link></div>}
           {!loading && vehicles.length > 0 && <div className="mt-7 space-y-4">
-            {vehicles.map((vehicle) => <article key={vehicle.id} className="rounded-2xl border border-[#E5E5E5] p-5">
+            {vehicles.map((vehicle) => <article key={vehicle.id} className="ty-rise rounded-3xl border-2 border-[#EEF0F3] bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="rounded-full bg-[#FFCC00] px-3 py-1 text-xs font-extrabold uppercase text-[#E2001A]">{vehicle.service_type === "taxi" ? t.taxi : t.vtc}</span>
                 <span className="text-xs font-bold text-[#625B5B]">{statusLabel(vehicle.verification_status)}</span>
@@ -476,8 +504,8 @@ export default function DriverPage() {
               <p className="mt-1 text-sm text-[#625B5B]">{vehicle.plate_number}</p>
               <p className="mt-2 text-xs text-[#625B5B]">{t.permit}: {vehicle.permit_reference || "—"}</p>
               {vehicle.verification_status === "approved" ? <>
-                <p className={`mt-4 text-sm font-bold ${vehicle.is_online ? "text-[#E2001A]" : "text-[#625B5B]"}`}>{vehicle.is_online ? t.available : t.unavailable}</p>
-                <button type="button" disabled={saving === vehicle.id} onClick={() => void toggleAvailability(vehicle)} className="mt-3 rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#B8000F] disabled:opacity-60">{saving === vehicle.id ? t.saving : vehicle.is_online ? t.disable : t.enable}</button>
+                <p className={`mt-4 flex items-center gap-2 text-[16px] font-extrabold ${vehicle.is_online ? "text-[#15803D]" : "text-[#5B5F6B]"}`}>{vehicle.is_online ? <span className="ty-live-dot" /> : <span className="h-[9px] w-[9px] rounded-full bg-[#C2C6CF]" />}{vehicle.is_online ? t.available : t.unavailable}</p>
+                <button type="button" disabled={saving === vehicle.id} onClick={() => void toggleAvailability(vehicle)} className={"ty-btn mt-3 w-full !min-h-[60px] text-lg " + (vehicle.is_online ? "ty-btn-dark" : "ty-btn-primary")}>{saving === vehicle.id ? t.saving : vehicle.is_online ? "⏸ " + t.disable : "▶ " + t.enable}</button>
               </> : <div className="mt-4 rounded-xl bg-[#fff4e5] p-4">
                 <p className="text-sm font-bold text-[#80551b]">{statusLabel(vehicle.verification_status)}</p>
                 {vehicle.verification_status !== "suspended" && <>
@@ -490,18 +518,18 @@ export default function DriverPage() {
                     it: "Prossimo passo: carica i documenti (licenza o autorizzazione, patente, libretto e assicurazione). TAXIYA li verificherà e attiverà il veicolo.",
                     zh: "下一步：上传证件（营运执照或许可、驾照、车辆行驶证和保险）。TAXIYA 审核后将启用你的车辆。",
                   })}</p>
-                  <Link href="/driver/documents" className="mt-3 inline-block rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white hover:bg-[#B8000F]">{pick(language, { es: "Subir documentos", en: "Upload documents", ru: "Загрузить документы", fr: "Déposer les documents", de: "Dokumente hochladen", it: "Carica documenti", zh: "上传证件" })}</Link>
+                  <Link href="/driver/documents" className="mt-3 inline-block ty-btn ty-btn-primary text-[17px]">{pick(language, { es: "Subir documentos", en: "Upload documents", ru: "Загрузить документы", fr: "Déposer les documents", de: "Dokumente hochladen", it: "Carica documenti", zh: "上传证件" })}</Link>
                 </>}
               </div>}
             </article>)}
           </div>}
           <div className="mt-10 border-t border-[#E5E5E5] pt-7">
             <h2 className="text-xl font-black">{t.openRequests}</h2>
-            {!loading && openTrips.length === 0 && <p className="mt-4 rounded-xl bg-[#FFCC00] p-5 text-sm text-[#625B5B]">{t.noOpenRequests}</p>}
+            {!loading && openTrips.length === 0 && <p className="mt-4 rounded-2xl bg-[#F1F2F5] p-5 text-[16px] font-semibold text-[#5B5F6B]">{t.noOpenRequests}</p>}
             <div className="mt-4 space-y-4">
               {openTrips.map((trip) => {
                 const matchingVehicle = vehicles.find((vehicle) => vehicle.id === trip.vehicle_id && vehicle.verification_status === "approved" && vehicle.is_online && vehicle.is_available);
-                return <article key={trip.offer_id} className="rounded-2xl border border-[#E5E5E5] p-5">
+                return <article key={trip.offer_id} className="ty-pop rounded-3xl border-[3px] border-[#FFCC00] bg-[#FFFBEA] p-5 shadow-[0_20px_40px_-20px_rgba(255,204,0,0.9)]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="rounded-full bg-[#FFCC00] px-3 py-1 text-xs font-extrabold uppercase text-[#E2001A]">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
                     <span className="text-xs font-semibold text-[#625B5B]">{new Date(trip.requested_at).toLocaleString(TAXIYA_LOCALES[language])}</span>
@@ -512,8 +540,8 @@ export default function DriverPage() {
                   </div>
                   <p className="mt-4 text-xs font-semibold text-[#80551b]">{t.offerExpires} {new Date(trip.expires_at).toLocaleTimeString(TAXIYA_LOCALES[language])}</p>
                   <div className="mt-4 flex flex-wrap gap-3">
-                    {matchingVehicle ? <button type="button" disabled={saving !== null || trips.length > 0} onClick={() => void acceptTrip(trip)} className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.trip_id ? t.accepting : t.accept}</button> : <p className="self-center text-xs text-[#625B5B]">{t.unavailable}</p>}
-                    <button type="button" disabled={saving !== null} onClick={() => void declineTrip(trip)} className="rounded-xl border border-[#E5E5E5] px-4 py-3 text-sm font-bold text-[#625B5B] disabled:opacity-60">{t.decline}</button>
+                    {matchingVehicle ? <button type="button" disabled={saving !== null || trips.length > 0} onClick={() => void acceptTrip(trip)} className="ty-btn ty-btn-primary !min-h-[62px] flex-1 text-lg">{saving === trip.trip_id ? t.accepting : "✓ " + t.accept}</button> : <p className="self-center text-xs text-[#625B5B]">{t.unavailable}</p>}
+                    <button type="button" disabled={saving !== null} onClick={() => void declineTrip(trip)} className="ty-btn ty-btn-ghost !min-h-[62px] text-[16px]">{t.decline}</button>
                   </div>
                 </article>;
               })}
@@ -522,10 +550,10 @@ export default function DriverPage() {
           <div className="mt-10 border-t border-[#E5E5E5] pt-7">
             <h2 className="text-xl font-black">{t.trips}</h2>
             {message && message !== SIGNED_OUT && <p role="alert" className={"mt-4 rounded-xl p-4 text-sm font-bold text-white " + (message === t.tripSaved || message === t.acceptedRequest ? "bg-[#138A36]" : "bg-[#E2001A]")}>{message === t.tripSaved || message === t.acceptedRequest ? "✓ " : ""}{message}</p>}
-            <p className="mt-2 rounded-xl bg-[#FFCC00] px-4 py-3 text-xs font-semibold text-[#B8000F]" role="status">{gpsMessage || t.gpsWaiting}</p>
-            {!loading && trips.length === 0 && <p className="mt-4 rounded-xl bg-[#FFCC00] p-5 text-sm text-[#625B5B]">{t.noTrips}</p>}
+            <p className="mt-3 flex items-center gap-2.5 rounded-2xl bg-[#F1F2F5] px-4 py-3 text-[15px] font-semibold text-[#14151A]" role="status">{gpsMessage === t.gpsActive ? <span className="ty-live-dot shrink-0" /> : <span className="h-[9px] w-[9px] shrink-0 rounded-full bg-[#F59E0B]" />}{gpsMessage || t.gpsWaiting}{myPos && <span className="ml-auto shrink-0 text-[13px] text-[#5B5F6B]">±{Math.round(myPos.accuracy)} m</span>}</p>
+            {!loading && trips.length === 0 && <p className="mt-4 rounded-2xl bg-[#F1F2F5] p-5 text-[16px] font-semibold text-[#5B5F6B]">{t.noTrips}</p>}
             <div className="mt-4 space-y-4">
-              {trips.map((trip) => <article key={trip.id} className="rounded-2xl border border-[#E5E5E5] p-5">
+              {trips.map((trip) => <article key={trip.id} className="ty-rise rounded-3xl border-[3px] border-[#E2001A] bg-white p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="rounded-full bg-[#FFCC00] px-3 py-1 text-xs font-extrabold uppercase text-[#E2001A]">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
                   <span className="text-sm font-bold text-[#E2001A]">{tripStatus(trip.status)}</span>
@@ -534,6 +562,7 @@ export default function DriverPage() {
                   <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.from}</p><p className="mt-1 text-sm font-semibold">{trip.pickup_address}</p></div>
                   <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.to}</p><p className="mt-1 text-sm font-semibold">{trip.destination_address}</p></div>
                 </div>
+                <DriverTripMap trip={trip} me={myPos} language={language} />
                 {!STRIPE_PAYOUTS && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#FFF9E5] p-3 text-sm">
                   <label className="flex flex-wrap items-center gap-2">{PAY_LABEL[language].switchTo}:
                     <select value={trip.payment_method || "in_car_card"} disabled={saving === trip.id} onChange={(e) => void switchPayment(trip, e.target.value as "in_car_card" | "in_car_cash" | "in_car_mixed")} className="rounded-lg border border-[#E8D9D4] bg-white px-2 py-1 font-bold">
@@ -544,16 +573,16 @@ export default function DriverPage() {
                   </label>
                 </div>}
                 {trip.status === "in_progress" && trip.service_type === "taxi" && <label className="mt-5 block text-sm font-bold text-[#625B5B]">{pick(language, FARE_LABEL)}<input type="text" inputMode="decimal" value={fareInput[trip.id] || ""} onChange={(e) => setFareInput((prev) => ({ ...prev, [trip.id]: e.target.value }))} className="mt-2 block w-40 rounded-xl border-2 border-[#E2001A] px-4 py-3 text-2xl font-black text-[#1A1A1A]" /></label>}
-                <button type="button" disabled={saving === trip.id} onClick={() => void advanceTrip(trip)} className="mt-5 rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving === trip.id ? t.saving : trip.status === "accepted" ? t.go : trip.status === "driver_arriving" ? t.start : t.complete}</button>
+                <button type="button" disabled={saving === trip.id} onClick={() => void advanceTrip(trip)} className={"ty-btn mt-5 w-full !min-h-[66px] text-[20px] " + (trip.status === "in_progress" ? "ty-btn-red" : "ty-btn-primary")}>{saving === trip.id ? t.saving : trip.status === "accepted" ? t.go : trip.status === "driver_arriving" ? t.start : t.complete}</button>
               </article>)}
             </div>
           </div>
-          <div className="mt-8 flex flex-wrap items-center gap-5">
-            <Link href="/" className="text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link>
-            <Link href="/trips" className="text-sm font-bold text-[#E2001A] hover:underline">{pick(language, { es: "Mis viajes", en: "My rides", ru: "Мои поездки", fr: "Mes trajets", de: "Meine Fahrten", it: "Le mie corse", zh: "我的行程" })}</Link>
-            {!STRIPE_PAYOUTS && <Link href="/driver/payments" className="text-sm font-bold text-[#E2001A] hover:underline">{PAY_LABEL[language].title}</Link>}
-            <Link href="/driver/earnings" className="text-sm font-bold text-[#E2001A] hover:underline">{pick(language, { es: "Ganancias", en: "Earnings", ru: "Заработок", fr: "Gains", de: "Einnahmen", it: "Guadagni", zh: "收入" })}</Link>
-            <Link href="/driver/documents" className="text-sm font-bold text-[#E2001A] hover:underline">{pick(language, { es: "Documentos", en: "Documents", ru: "Документы", fr: "Documents", de: "Dokumente", it: "Documenti", zh: "证件" })}</Link>
+          <div className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <Link href="/" className="flex min-h-[56px] items-center justify-center rounded-2xl bg-[#F1F2F5] px-3 text-center text-[15px] font-extrabold text-[#14151A] hover:bg-[#E6E8EC]">← {t.back}</Link>
+            <Link href="/trips" className="flex min-h-[56px] items-center justify-center rounded-2xl bg-[#F1F2F5] px-3 text-center text-[15px] font-extrabold text-[#14151A] hover:bg-[#E6E8EC]">{pick(language, { es: "Mis viajes", en: "My rides", ru: "Мои поездки", fr: "Mes trajets", de: "Meine Fahrten", it: "Le mie corse", zh: "我的行程" })}</Link>
+            {!STRIPE_PAYOUTS && <Link href="/driver/payments" className="flex min-h-[56px] items-center justify-center rounded-2xl bg-[#F1F2F5] px-3 text-center text-[15px] font-extrabold text-[#14151A] hover:bg-[#E6E8EC]">{PAY_LABEL[language].title}</Link>}
+            <Link href="/driver/earnings" className="flex min-h-[56px] items-center justify-center rounded-2xl bg-[#F1F2F5] px-3 text-center text-[15px] font-extrabold text-[#14151A] hover:bg-[#E6E8EC]">{pick(language, { es: "Ganancias", en: "Earnings", ru: "Заработок", fr: "Gains", de: "Einnahmen", it: "Guadagni", zh: "收入" })}</Link>
+            <Link href="/driver/documents" className="flex min-h-[56px] items-center justify-center rounded-2xl bg-[#F1F2F5] px-3 text-center text-[15px] font-extrabold text-[#14151A] hover:bg-[#E6E8EC]">{pick(language, { es: "Documentos", en: "Documents", ru: "Документы", fr: "Documents", de: "Dokumente", it: "Documenti", zh: "证件" })}</Link>
           </div>
         </section>
       </div>
