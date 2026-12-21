@@ -8,6 +8,7 @@ import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaL
 import { useCallback, useEffect, useRef, useState } from "react";
 import DocumentStatusBanner from "./DocumentStatusBanner";
 import ReferralClaim from "./ReferralClaim";
+import { driverStep, playOfferSound, STEP_BUTTON, STEP_WORD, type DriverStepKey } from "./next-step";
 
 type Vehicle = {
   id: string;
@@ -233,6 +234,7 @@ export default function DriverPage() {
     const newlyOffered = openTrips.filter((trip) => !seenOpenTripIds.current?.has(trip.trip_id));
     seenOpenTripIds.current = currentIds;
     const online = vehicles.some((vehicle) => vehicle.verification_status === "approved" && vehicle.is_online && vehicle.is_available);
+    if (online && newlyOffered.length > 0) playOfferSound();
     if (!online || !("Notification" in window) || Notification.permission !== "granted") return;
     for (const trip of newlyOffered) {
       new Notification("TAXIYA · " + t.openRequests, {
@@ -423,6 +425,26 @@ export default function DriverPage() {
             <div><h1 className="text-3xl font-black tracking-tight">{t.title}</h1><p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p><div className="mt-4"><DocumentStatusBanner /></div></div>
             <button type="button" onClick={() => void loadData()} disabled={loading} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#E2001A] disabled:opacity-50">{t.refresh}</button>
           </div>
+          {!loading && (() => {
+            const signedOut = message === SIGNED_OUT;
+            const anyApproved = vehicles.some((v) => v.verification_status === "approved");
+            const anyOnline = vehicles.some((v) => v.verification_status === "approved" && v.is_online);
+            const active = trips[0];
+            const key: DriverStepKey = signedOut ? "login"
+              : vehicles.length === 0 ? "vehicle"
+              : active ? (active.status === "accepted" ? "go" : active.status === "driver_arriving" ? "start" : active.service_type === "taxi" ? "completeTaxi" : "completeVtc")
+              : !anyApproved ? "verify"
+              : !anyOnline ? "online"
+              : openTrips.length > 0 ? "offer" : "wait";
+            const step = driverStep(key, language);
+            const href = key === "login" ? "/login" : key === "vehicle" ? "/register?role=driver" : key === "verify" ? "/driver/documents" : null;
+            return <div role="status" aria-live="polite" className={"mt-6 rounded-2xl border-4 p-5 " + (key === "offer" ? "animate-pulse border-[#E2001A] bg-[#E2001A] text-white" : "border-[#E2001A] bg-[#FFCC00] text-[#1A1A1A]")}>
+              <p className="text-xs font-black uppercase tracking-widest">{step.n === "!" ? "TAXIYA" : STEP_WORD[language] + " " + step.n}</p>
+              <p className="mt-1 text-2xl font-black">{step.title}</p>
+              <p className="mt-2 text-base font-semibold leading-6">{step.text}</p>
+              {href && <Link href={href} className="mt-4 inline-block rounded-xl bg-[#E2001A] px-6 py-4 text-lg font-black text-white">{STEP_BUTTON[key as "login" | "vehicle" | "verify"][language]} →</Link>}
+            </div>;
+          })()}
           {!STRIPE_PAYOUTS && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div><h2 className="font-extrabold">{PAY_LABEL[language].title}</h2><p className="mt-1 text-sm text-[#625B5B]">{PAY_LABEL[language].text}</p></div>

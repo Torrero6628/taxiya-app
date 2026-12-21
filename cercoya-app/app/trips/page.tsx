@@ -5,6 +5,7 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 import Link from "next/link";
 import SpainMap from "../components/SpainMap";
+import { BOOK_BUTTON, PAID_IN_CAR, passengerStep, type PassengerStepKey } from "./passenger-step";
 import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -21,6 +22,7 @@ type Trip = {
   driver_location_updated_at: string | null;
   final_fare_cents: number | null;
   payment_status?: string | null;
+  payment_method?: string | null;
 };
 
 const words = {
@@ -56,7 +58,7 @@ export default function TripsPage() {
       const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       if (!url || !key) throw new Error(t.error);
       const query = new URLSearchParams({
-        select: "id,service_type,pickup_address,destination_address,status,requested_at,driver_latitude,driver_longitude,driver_location_updated_at,final_fare_cents",
+        select: "id,service_type,pickup_address,destination_address,status,requested_at,driver_latitude,driver_longitude,driver_location_updated_at,final_fare_cents,payment_method",
         passenger_id: "eq." + session.user_id,
         order: "requested_at.desc",
         limit: "50",
@@ -192,7 +194,7 @@ export default function TripsPage() {
   }
 
   useEffect(() => {
-    const hasActiveTrip = trips.some((trip) => ["requested", "accepted", "driver_arriving", "in_progress"].includes(trip.status) || (trip.status === "completed" && trip.payment_status !== "paid"));
+    const hasActiveTrip = trips.some((trip) => ["requested", "accepted", "driver_arriving", "in_progress"].includes(trip.status) || (trip.status === "completed" && trip.payment_status !== "paid" && !String(trip.payment_method || "").startsWith("in_car")));
     if (!hasActiveTrip) return;
     const timer = window.setInterval(() => { void loadTrips(false); }, 5000);
     return () => window.clearInterval(timer);
@@ -212,6 +214,17 @@ export default function TripsPage() {
             <div><h1 className="text-3xl font-black tracking-tight">{t.title}</h1><p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p></div>
             <button type="button" onClick={() => void loadTrips()} disabled={loading} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#E2001A] disabled:opacity-50">{t.refresh}</button>
           </div>
+          {!loading && !message && (() => {
+            const current = trips.find((trip) => ["requested", "accepted", "driver_arriving", "in_progress"].includes(trip.status));
+            const unrated = trips.some((trip) => trip.status === "completed" && !ratedTrips.has(trip.id));
+            const key: PassengerStepKey = current ? current.status as PassengerStepKey : unrated ? "rate" : trips.length > 0 ? "done" : "none";
+            const step = passengerStep(key, language);
+            return <div role="status" aria-live="polite" className="mt-6 rounded-2xl border-4 border-[#E2001A] bg-[#FFCC00] p-5 text-[#1A1A1A]">
+              <p className="text-2xl font-black">{step.title}</p>
+              <p className="mt-2 text-base font-semibold leading-6">{step.text}</p>
+              {(key === "none" || key === "done") && <Link href="/" className="mt-4 inline-block rounded-xl bg-[#E2001A] px-6 py-4 text-lg font-black text-white">{BOOK_BUTTON[language]} →</Link>}
+            </div>;
+          })()}
           {loading && <p className="mt-8 text-sm text-[#625B5B]">{t.loading}</p>}
           {!loading && trips.some((trip) => trip.status === "completed" && !ratedTrips.has(trip.id)) && <p role="alert" className="mt-8 rounded-xl border-2 border-[#E2001A] bg-[#FFF5F5] p-4 text-sm font-bold leading-6 text-[#E2001A]">{t.ratingBanner}</p>}
           {!loading && message && <p role="status" className="mt-8 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message}</p>}
@@ -249,7 +262,9 @@ export default function TripsPage() {
               </div>}
               {trip.status === "completed" && trip.final_fare_cents !== null && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FFCC00] p-4">
                 <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.fare}</p><p className="mt-1 text-lg font-black">{(trip.final_fare_cents / 100).toLocaleString(TAXIYA_LOCALES[language], { style: "currency", currency: "EUR" })}</p></div>
-                {trip.payment_status === "paid"
+                {String(trip.payment_method || "").startsWith("in_car")
+                  ? <span className="text-sm font-extrabold text-[#138A36]">✓ {PAID_IN_CAR[language]}</span>
+                  : trip.payment_status === "paid"
                   ? <span className="text-sm font-extrabold text-[#E2001A]">{t.paid}</span>
                   : <button type="button" disabled={paymentBusy === trip.id} onClick={() => void payTrip(trip)} className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{paymentBusy === trip.id ? t.paying : t.pay}</button>}
               </div>}
