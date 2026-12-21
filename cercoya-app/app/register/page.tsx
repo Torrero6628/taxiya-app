@@ -6,6 +6,7 @@ import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 import Link from "next/link";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { VTC_ENABLED } from "@/lib/brand";
 import { REFERRAL_STORAGE_KEY } from "@/app/driver/ReferralClaim";
 import { type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import { useRouter } from "next/navigation";
@@ -149,7 +150,7 @@ export default function RegisterPage() {
     { key: "me", title: W({ es: "¿Cómo te llamas?", en: "What's your name?", ru: "Как тебя зовут?", fr: "Comment vous appelez-vous ?", de: "Wie heißt du?", it: "Come ti chiami?", zh: "你叫什么名字？" }), hint: W({ es: "Para que el conductor sepa a quién recoge", en: "So the driver knows who to pick up", ru: "Чтобы водитель знал, кого забирает", fr: "Pour que le chauffeur vous reconnaisse", de: "Damit der Fahrer weiß, wen er abholt", it: "Così l'autista sa chi prendere", zh: "让司机知道接谁" }) },
     { key: "account", title: W({ es: "Tu cuenta", en: "Your account", ru: "Твой аккаунт", fr: "Votre compte", de: "Dein Konto", it: "Il tuo account", zh: "你的账户" }), hint: W({ es: "Con esto entrarás la próxima vez", en: "You'll use this to sign in next time", ru: "С этим ты будешь входить в следующий раз", fr: "Pour vous connecter la prochaine fois", de: "Damit meldest du dich nächstes Mal an", it: "Per accedere la prossima volta", zh: "下次用它登录" }) },
     ...(role === "driver" ? [
-      { key: "car", title: W({ es: "Tu coche", en: "Your car", ru: "Твоя машина", fr: "Votre voiture", de: "Dein Auto", it: "La tua auto", zh: "你的车" }), hint: W({ es: "Taxi o VTC, marca, modelo y matrícula", en: "Taxi or VTC, make, model and plate", ru: "Такси или VTC, марка, модель и номер", fr: "Taxi ou VTC, marque, modèle, plaque", de: "Taxi oder VTC, Marke, Modell, Kennzeichen", it: "Taxi o VTC, marca, modello e targa", zh: "出租车或 VTC、品牌、型号和车牌" }) },
+      { key: "car", title: W({ es: "Tu coche", en: "Your car", ru: "Твоя машина", fr: "Votre voiture", de: "Dein Auto", it: "La tua auto", zh: "你的车" }), hint: !VTC_ENABLED ? W({ es: "Marca, modelo y matrícula de tu taxi", en: "Make, model and plate of your taxi", ru: "Марка, модель и номер твоего такси", fr: "Marque, modèle et plaque de votre taxi", de: "Marke, Modell und Kennzeichen deines Taxis", it: "Marca, modello e targa del tuo taxi", zh: "你的出租车品牌、型号和车牌" }) : W({ es: "Taxi o VTC, marca, modelo y matrícula", en: "Taxi or VTC, make, model and plate", ru: "Такси или VTC, марка, модель и номер", fr: "Taxi ou VTC, marque, modèle, plaque", de: "Taxi oder VTC, Marke, Modell, Kennzeichen", it: "Taxi o VTC, marca, modello e targa", zh: "出租车或 VTC、品牌、型号和车牌" }) },
       { key: "permit", title: W({ es: "Tu licencia", en: "Your licence", ru: "Твоя лицензия", fr: "Votre licence", de: "Deine Lizenz", it: "La tua licenza", zh: "你的营运执照" }), hint: t.permitVerification },
     ] : []),
   ];
@@ -223,8 +224,8 @@ export default function RegisterPage() {
           {role === "driver" && <>
             {/* Step: car */}
             <div ref={(node) => { stepRefs.current[3] = node; }} hidden={steps[current].key !== "car"} className="ty-step-in space-y-5">
-              <div className="grid grid-cols-2 gap-3">
-                {(["taxi", "vtc"] as const).map((item) => <button key={item} type="button" onClick={() => setService(item)} className={`min-h-[64px] rounded-2xl border-2 text-[20px] font-black ${service === item ? "border-[#14151A] bg-[#FFCC00] text-[#111]" : "border-[#E3E5EA] bg-white text-[#5B5F6B]"}`}>{t[item]}</button>)}
+              <div className={VTC_ENABLED ? "grid grid-cols-2 gap-3" : "grid grid-cols-1"}>
+                {(VTC_ENABLED ? (["taxi", "vtc"] as const) : (["taxi"] as const)).map((item) => <button key={item} type="button" onClick={() => setService(item)} className={`min-h-[64px] rounded-2xl border-2 text-[20px] font-black ${service === item ? "border-[#14151A] bg-[#FFCC00] text-[#111]" : "border-[#E3E5EA] bg-white text-[#5B5F6B]"}`}>{t[item]}</button>)}
               </div>
               <label className="block text-[16px] font-extrabold">{t.make}<input className={field} name="make" required placeholder="Toyota" /></label>
               <label className="block text-[16px] font-extrabold">{t.model}<input className={field} name="model" required placeholder="Corolla" /></label>

@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "TAXIYA — Taxi y VTC en España",
+    name: "TAXIYA — Taxi oficial en España",
     short_name: "TAXIYA",
-    description: "Solicita taxi o VTC y conecta con conductores en España.",
+    description: "Pide un taxi oficial y conecta con taxistas en España.",
     start_url: "/",
     scope: "/",
     display: "standalone",

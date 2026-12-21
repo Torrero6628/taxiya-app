@@ -47,6 +47,7 @@ function configureEnv(extra = {}) {
     TAXIYA_ACCOUNT_PREVIEW_ENABLED: "true",
     TAXIYA_QUOTE_SIGNING_SECRET: "test-quote-signing-secret-with-at-least-32-characters",
     GOOGLE_MAPS_SERVER_API_KEY: "maps_test",
+    NEXT_PUBLIC_ENABLE_VTC: "1",
     VTC_TARIFFS_JSON: JSON.stringify({
       Madrid: { base_fare_cents: 300, per_km_cents: 120, per_minute_cents: 20, minimum_fare_cents: 500 }
     }),
@@ -146,6 +147,30 @@ test("TAXI booking creates a passenger-owned request with a stable request ID", 
     assert.equal(inserted.passenger_id, passengerId);
     assert.equal(inserted.service_type, "taxi");
     assert.equal(inserted.id, tripId);
+  } finally {
+    restoreEnv();
+  }
+});
+
+test("Taxi-only app refuses VTC quotes when VTC is switched off", async () => {
+  configureEnv({ NEXT_PUBLIC_ENABLE_VTC: "0" });
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    const auth = authAndPassengerProfile(url);
+    if (auth) return auth;
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const response = await createTrip(request("https://taxiya.test/api/trips/book", {
+      action: "quote",
+      service_type: "vtc",
+      pickup_address: "Puerta del Sol, Madrid",
+      destination_address: "Atocha, Madrid",
+      pickup_province: "Madrid",
+      pickup_latitude: 40.4168,
+      pickup_longitude: -3.7038,
+    }, { authorization: "Bearer passenger-token" }));
+    assert.equal(response.status, 403);
   } finally {
     restoreEnv();
   }
