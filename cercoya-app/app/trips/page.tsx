@@ -4,9 +4,9 @@ import TaxiyaShell from "../components/TaxiyaShell";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 import Link from "next/link";
-import SpainMap from "../components/SpainMap";
-import { BOOK_BUTTON, PAID_IN_CAR, passengerStep, type PassengerStepKey } from "./passenger-step";
-import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import ActiveTripHero from "./ActiveTripHero";
+import { PAID_IN_CAR, type PassengerStepKey } from "./passenger-step";
+import { TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
@@ -20,6 +20,10 @@ type Trip = {
   driver_latitude: number | null;
   driver_longitude: number | null;
   driver_location_updated_at: string | null;
+  pickup_latitude?: number | null;
+  pickup_longitude?: number | null;
+  destination_latitude?: number | null;
+  destination_longitude?: number | null;
   final_fare_cents: number | null;
   payment_status?: string | null;
   payment_method?: string | null;
@@ -35,7 +39,7 @@ const words = {
 type Language = keyof typeof words;
 
 export default function TripsPage() {
-  const [language, setLanguage] = useTaxiyaLanguage();
+  const [language] = useTaxiyaLanguage();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
@@ -58,7 +62,7 @@ export default function TripsPage() {
       const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       if (!url || !key) throw new Error(t.error);
       const query = new URLSearchParams({
-        select: "id,service_type,pickup_address,destination_address,status,requested_at,driver_latitude,driver_longitude,driver_location_updated_at,final_fare_cents,payment_method",
+        select: "id,service_type,pickup_address,destination_address,status,requested_at,driver_latitude,driver_longitude,driver_location_updated_at,pickup_latitude,pickup_longitude,destination_latitude,destination_longitude,final_fare_cents,payment_method",
         passenger_id: "eq." + session.user_id,
         order: "requested_at.desc",
         limit: "50",
@@ -202,38 +206,27 @@ export default function TripsPage() {
 
   return (
     <TaxiyaShell wide>
-      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-2 bg-[linear-gradient(to_right,#E2001A_0%,#E2001A_33.33%,#FFCC00_33.33%,#FFCC00_66.66%,#E2001A_66.66%,#E2001A_100%)]" />
       <div className="mx-auto max-w-3xl">
-        <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-1 rounded-full border border-[#E5E5E5] bg-white p-1">
-            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={`rounded-full px-3 py-2 text-xs font-extrabold uppercase ${language === code ? "bg-[#E2001A] text-white" : "text-[#625B5B]"}`}>{code}</button>)}
-          </div>
-        </header>
-        <section className="rounded-[2rem] border border-[#E5E5E5] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">
+        <section className="p-2 sm:p-3">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div><h1 className="text-3xl font-black tracking-tight">{t.title}</h1><p className="mt-2 text-sm text-[#625B5B]">{t.subtitle}</p></div>
-            <button type="button" onClick={() => void loadTrips()} disabled={loading} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#E2001A] disabled:opacity-50">{t.refresh}</button>
+            <div><h1 className="text-[34px] font-black tracking-[-0.03em]">{t.title}</h1><p className="mt-1 text-[16px] text-[#5B5F6B]">{t.subtitle}</p></div>
+            <button type="button" onClick={() => void loadTrips()} disabled={loading} className="flex h-12 items-center gap-2 rounded-2xl bg-[#F1F2F5] px-4 text-[15px] font-extrabold text-[#14151A] disabled:opacity-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" className={loading ? "animate-spin" : ""}><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" /></svg>{t.refresh}</button>
           </div>
           {!loading && !message && (() => {
             const current = trips.find((trip) => ["requested", "accepted", "driver_arriving", "in_progress"].includes(trip.status));
             const unrated = trips.some((trip) => trip.status === "completed" && !ratedTrips.has(trip.id));
             const key: PassengerStepKey = current ? current.status as PassengerStepKey : unrated ? "rate" : trips.length > 0 ? "done" : "none";
-            const step = passengerStep(key, language);
-            return <div role="status" aria-live="polite" className="mt-6 rounded-2xl border-4 border-[#E2001A] bg-[#FFCC00] p-5 text-[#1A1A1A]">
-              <p className="text-2xl font-black">{step.title}</p>
-              <p className="mt-2 text-base font-semibold leading-6">{step.text}</p>
-              {(key === "none" || key === "done") && <Link href="/" className="mt-4 inline-block rounded-xl bg-[#E2001A] px-6 py-4 text-lg font-black text-white">{BOOK_BUTTON[language]} →</Link>}
-            </div>;
+            return <ActiveTripHero trip={current || null} stepKey={key} language={language} />;
           })()}
           {loading && <p className="mt-8 text-sm text-[#625B5B]">{t.loading}</p>}
           {!loading && trips.some((trip) => trip.status === "completed" && !ratedTrips.has(trip.id)) && <p role="alert" className="mt-8 rounded-xl border-2 border-[#E2001A] bg-[#FFF5F5] p-4 text-sm font-bold leading-6 text-[#E2001A]">{t.ratingBanner}</p>}
           {!loading && message && <p role="status" className="mt-8 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message}</p>}
-          {!loading && !message && trips.length === 0 && <p className="mt-8 rounded-xl bg-[#FFCC00] p-5 text-sm text-[#625B5B]">{t.empty}</p>}
+          {!loading && !message && trips.length === 0 && <p className="mt-8 rounded-2xl bg-[#F1F2F5] p-5 text-[16px] font-semibold text-[#5B5F6B]">{t.empty}</p>}
           {!loading && !message && trips.length > 0 && <div className="mt-7 space-y-4">
-            {trips.map((trip) => <article key={trip.id} className="rounded-2xl border border-[#E5E5E5] p-5">
+            {trips.map((trip) => <article key={trip.id} className="ty-rise rounded-3xl border-2 border-[#EEF0F3] bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="rounded-full bg-[#FFCC00] px-3 py-1 text-xs font-extrabold uppercase text-[#E2001A]">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
-                <span className="text-xs font-bold text-[#625B5B]">{t[trip.status as keyof typeof t] || trip.status}</span>
+                <span className="ty-chip bg-[#14151A] uppercase text-[#FFCC00]">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
+                <span className="ty-chip bg-[#F1F2F5] text-[#14151A]">{t[trip.status as keyof typeof t] || trip.status}</span>
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div><p className="text-xs font-bold uppercase tracking-wide text-[#625B5B]">{pick(language, { es: "Recogida", en: "Pickup", ru: "Откуда", fr: "Départ", de: "Abholung", it: "Partenza", zh: "上车点" })}</p><p className="mt-1 text-sm font-semibold">{trip.pickup_address}</p></div>
@@ -266,23 +259,7 @@ export default function TripsPage() {
                   ? <span className="text-sm font-extrabold text-[#138A36]">✓ {PAID_IN_CAR[language]}</span>
                   : trip.payment_status === "paid"
                   ? <span className="text-sm font-extrabold text-[#E2001A]">{t.paid}</span>
-                  : <button type="button" disabled={paymentBusy === trip.id} onClick={() => void payTrip(trip)} className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{paymentBusy === trip.id ? t.paying : t.pay}</button>}
-              </div>}
-              {["accepted", "driver_arriving", "in_progress"].includes(trip.status) && <div className="mt-4 rounded-xl bg-[#FFCC00] p-4">
-                <p className="text-xs font-extrabold uppercase tracking-wide text-[#B8000F]">{t.driverLocation}</p>
-                {trip.driver_latitude !== null && trip.driver_longitude !== null ? <>
-                  <div className="mt-3">
-                    <SpainMap
-                      language={language}
-                      pickup={{ latitude: trip.driver_latitude, longitude: trip.driver_longitude }}
-                      pickupLabel={t.driverLocation}
-                      title={"TAXIYA · " + t.driverLocation}
-                      showCities={false}
-                      showVehicleCount={false}
-                    />
-                  </div>
-                  {trip.driver_location_updated_at && <p className="mt-1 text-xs text-[#625B5B]">{new Date(trip.driver_location_updated_at).toLocaleTimeString(TAXIYA_LOCALES[language])}</p>}
-                </> : <p className="mt-2 text-sm text-[#625B5B]">{t.gpsPending}</p>}
+                  : <button type="button" disabled={paymentBusy === trip.id} onClick={() => void payTrip(trip)} className="ty-btn ty-btn-primary text-[17px]">{paymentBusy === trip.id ? t.paying : t.pay}</button>}
               </div>}
             </article>)}
           </div>}

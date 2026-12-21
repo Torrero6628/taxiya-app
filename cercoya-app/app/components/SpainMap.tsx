@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { provinceMapPoints } from "@/lib/spanish-coverage";
 import { type TaxiyaLanguage, pick } from "@/lib/use-taxiya-language";
+import { loadLeaflet, TILE_ATTRIBUTION, TILE_URL } from "@/lib/leaflet-loader";
 
 type LeafletMap = {
   setView(center: [number, number], zoom: number): LeafletMap;
@@ -13,7 +14,7 @@ type LeafletMarker = { addTo(map: LeafletMap): LeafletMarker; bindPopup(text: st
 type LeafletLayer = { addTo(map: LeafletMap): LeafletLayer };
 type LeafletIcon = object;
 type LeafletNamespace = {
-  map(element: HTMLElement, options: { scrollWheelZoom: boolean }): LeafletMap;
+  map(element: HTMLElement, options: { scrollWheelZoom: boolean; zoomControl?: boolean }): LeafletMap;
   tileLayer(url: string, options: { attribution: string; maxZoom: number }): LeafletLayer;
   circleMarker(point: [number, number], options: { radius: number; color: string; fillColor: string; fillOpacity: number }): LeafletMarker;
   marker(point: [number, number], options: { icon: LeafletIcon; zIndexOffset?: number }): LeafletMarker;
@@ -72,7 +73,7 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
     const start = () => {
       if (cancelled || !element.current || !window.L || map.current) return;
       const leaflet = window.L;
-      const instance = leaflet.map(element.current, { scrollWheelZoom: false });
+      const instance = leaflet.map(element.current, { scrollWheelZoom: false, zoomControl: variant !== "hero" });
       const latitudes = provinces.map((province) => province.point[0]);
       const longitudes = provinces.map((province) => province.point[1]);
       if (variant === "hero") instance.setView([38.5411, -0.1225], 13);
@@ -80,8 +81,8 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
         [Math.min(...latitudes), Math.min(...longitudes)],
         [Math.max(...latitudes), Math.max(...longitudes)],
       ], { padding: [24, 24], maxZoom: 6 });
-      const tileUrl = process.env.NEXT_PUBLIC_MAP_TILE_URL || "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-      const tileAttribution = process.env.NEXT_PUBLIC_MAP_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+      const tileUrl = TILE_URL;
+      const tileAttribution = TILE_ATTRIBUTION;
       leaflet.tileLayer(tileUrl, {
         maxZoom: 19,
         attribution: tileAttribution,
@@ -96,22 +97,7 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
     };
 
     if (window.L) start();
-    else {
-      const existing = document.querySelector<HTMLScriptElement>('script[data-taxiya-leaflet="true"]');
-      const script = existing || document.createElement("script");
-      if (!existing) {
-        script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-        script.async = true;
-        script.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
-        script.crossOrigin = "anonymous";
-        script.dataset.taxiyaLeaflet = "true";
-        document.head.appendChild(script);
-      }
-      script.addEventListener("load", start);
-      script.addEventListener("error", () => {
-        if (!cancelled) setStatus("mapError");
-      });
-    }
+    else loadLeaflet().then(start).catch(() => { if (!cancelled) setStatus("mapError"); });
     return () => {
       cancelled = true;
       map.current?.remove();

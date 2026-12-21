@@ -1,12 +1,22 @@
 @import "tailwindcss";
 
+/* ───────────────────────── TAXIYA design system ─────────────────────────
+   Night graphite chrome, taxi-yellow primary, Spanish red for brand and alerts.
+   Content cards stay light for daylight readability in the car. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0B0C10;
+  --foreground: #14151A;
   --taxiya-yellow: #FFCC00;
   --taxiya-red: #E2001A;
-  --taxiya-yellow-soft: #FFCC00;
+  --taxiya-yellow-soft: #FFE680;
   --taxiya-red-dark: #B8000F;
+  --ty-ink: #14151A;
+  --ty-ink-2: #5B5F6B;
+  --ty-line: rgba(20, 21, 26, 0.08);
+  --ty-glass: rgba(18, 19, 24, 0.72);
+  --ty-radius: 28px;
+  --ty-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ty-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @theme inline {
@@ -20,43 +30,172 @@
   --font-mono: var(--font-geist-mono);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-
-/* Mobile app ergonomics: safe areas, readable form controls and touch targets. */
 html {
   min-height: 100%;
   -webkit-text-size-adjust: 100%;
+  background: var(--background);
 }
 
 body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), "SF Pro Display", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-feature-settings: "ss01", "cv11";
+  letter-spacing: -0.011em;
   min-width: 320px;
   min-height: 100dvh;
   padding-bottom: env(safe-area-inset-bottom);
   overscroll-behavior-y: contain;
 }
 
-a,
-button,
-input,
-select,
-textarea {
-  -webkit-tap-highlight-color: transparent;
+::selection { background: var(--taxiya-yellow); color: #111; }
+
+a, button, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+
+/* Every button and link feels physical: a soft press and smooth color changes. */
+button, a[class*="rounded"], [role="button"], [role="radio"] {
+  transition: transform 180ms var(--ty-ease), background-color 220ms var(--ty-ease), color 220ms var(--ty-ease), box-shadow 260ms var(--ty-ease), border-color 220ms var(--ty-ease), opacity 200ms;
+}
+button:not(:disabled):active, a[class*="rounded"]:active, [role="radio"]:active { transform: scale(0.965); }
+:focus-visible { outline: 3px solid var(--taxiya-yellow); outline-offset: 2px; border-radius: 12px; }
+
+input, select, textarea {
+  transition: border-color 200ms var(--ty-ease), box-shadow 200ms var(--ty-ease), background-color 200ms;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #14151A !important;
+  box-shadow: 0 0 0 4px rgba(255, 204, 0, 0.45) !important;
 }
 
 @media (max-width: 640px) {
-  input,
-  select,
-  textarea {
-    font-size: 16px;
-  }
-
-  button,
-  [role="button"] {
-    touch-action: manipulation;
-  }
+  input, select, textarea { font-size: 16px; }
+  button, [role="button"] { touch-action: manipulation; }
 }
+
+/* ───────── Backdrop: deep night with slow moving brand glow ───────── */
+.ty-backdrop {
+  position: fixed; inset: 0; z-index: -20; overflow: hidden;
+  background:
+    radial-gradient(1200px 700px at 110% -10%, rgba(255, 204, 0, 0.20), transparent 60%),
+    radial-gradient(900px 600px at -20% 110%, rgba(226, 0, 26, 0.22), transparent 60%),
+    linear-gradient(180deg, #111218 0%, #0B0C10 100%);
+}
+.ty-backdrop::before, .ty-backdrop::after {
+  content: ""; position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%;
+  filter: blur(80px); opacity: 0.35; animation: ty-drift 22s ease-in-out infinite alternate;
+}
+.ty-backdrop::before { background: #FFCC00; top: -30vmax; right: -25vmax; opacity: 0.16; }
+.ty-backdrop::after { background: #E2001A; bottom: -35vmax; left: -25vmax; opacity: 0.18; animation-delay: -11s; }
+.ty-grid {
+  position: fixed; inset: 0; z-index: -19; pointer-events: none;
+  background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 70%);
+}
+
+/* ───────── Surfaces ───────── */
+.ty-glass {
+  background: var(--ty-glass);
+  backdrop-filter: saturate(170%) blur(22px);
+  -webkit-backdrop-filter: saturate(170%) blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ty-card {
+  background: rgba(255, 255, 255, 0.985);
+  border-radius: var(--ty-radius);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.6) inset, 0 30px 80px -30px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0,0,0,0.08);
+}
+.ty-sheet {
+  background: #fff;
+  border-radius: 32px 32px 0 0;
+  box-shadow: 0 -20px 60px -20px rgba(0, 0, 0, 0.55);
+}
+.ty-handle { width: 44px; height: 5px; border-radius: 99px; background: #D9DBE1; margin: 0 auto; }
+
+/* ───────── Buttons ───────── */
+.ty-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+  min-height: 56px; padding: 0 1.5rem; border-radius: 18px;
+  font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em;
+  position: relative; overflow: hidden; isolation: isolate;
+}
+.ty-btn:disabled { opacity: 0.55; cursor: wait; }
+.ty-btn-primary {
+  background: linear-gradient(180deg, #FFD633 0%, #FFC400 100%); color: #111;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.7) inset, 0 12px 28px -10px rgba(255, 196, 0, 0.75);
+}
+.ty-btn-primary:hover { box-shadow: 0 1px 0 rgba(255,255,255,0.7) inset, 0 16px 34px -10px rgba(255, 196, 0, 0.9); }
+.ty-btn-dark { background: #14151A; color: #fff; box-shadow: 0 12px 28px -14px rgba(0,0,0,0.8); }
+.ty-btn-red { background: linear-gradient(180deg, #F0142E 0%, #D10018 100%); color: #fff; box-shadow: 0 12px 28px -12px rgba(226, 0, 26, 0.7); }
+.ty-btn-ghost { background: #F2F3F6; color: #14151A; }
+/* A light sweep crosses primary buttons now and then: draws the eye to the next action. */
+.ty-btn-primary::after, .ty-btn-red::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.55) 50%, transparent 65%);
+  transform: translateX(-120%); animation: ty-sheen 4.5s var(--ty-ease) infinite 1.2s;
+}
+
+.ty-chip {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  border-radius: 999px; padding: 0.35rem 0.75rem; font-size: 0.75rem; font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* ───────── Motion ───────── */
+.ty-page { animation: ty-page-in 520ms var(--ty-ease) both; }
+.ty-rise { animation: ty-rise 600ms var(--ty-ease) both; }
+.ty-rise-1 { animation-delay: 60ms; } .ty-rise-2 { animation-delay: 120ms; } .ty-rise-3 { animation-delay: 180ms; } .ty-rise-4 { animation-delay: 240ms; }
+.ty-pop { animation: ty-pop 420ms var(--ty-spring) both; }
+.ty-sheet-in { animation: ty-sheet-in 620ms var(--ty-ease) both; }
+.ty-step-in { animation: ty-step-in 420ms var(--ty-ease) both; }
+.ty-pulse-ring { position: relative; }
+.ty-pulse-ring::before {
+  content: ""; position: absolute; inset: -6px; border-radius: inherit; border: 3px solid currentColor;
+  animation: ty-ring 1.8s var(--ty-ease) infinite; opacity: 0;
+}
+.ty-shimmer {
+  background: linear-gradient(90deg, #EEF0F3 25%, #F8F9FB 37%, #EEF0F3 63%);
+  background-size: 400% 100%; animation: ty-shimmer 1.4s ease infinite;
+}
+.ty-live-dot { width: 9px; height: 9px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 0 rgba(34,197,94,0.7); animation: ty-live 1.6s infinite; }
+
+@keyframes ty-page-in { from { opacity: 0; transform: translateY(14px) scale(0.992); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes ty-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes ty-pop { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes ty-sheet-in { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ty-step-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes ty-ring { 0% { transform: scale(0.9); opacity: 0.7; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes ty-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@keyframes ty-sheen { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
+@keyframes ty-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(-6vmax, 4vmax) scale(1.15); } }
+@keyframes ty-live { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.7); } 70% { box-shadow: 0 0 0 9px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+@keyframes ty-radar { from { transform: scale(0.3); opacity: 0.85; } to { transform: scale(2.6); opacity: 0; } }
+
+/* Smooth page swaps in browsers that support view transitions. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 220ms var(--ty-ease) both ty-vt-out; }
+::view-transition-new(root) { animation: 420ms var(--ty-ease) both ty-vt-in; }
+@keyframes ty-vt-out { to { opacity: 0; transform: scale(0.985); } }
+@keyframes ty-vt-in { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
+
+/* ───────── Map markers ───────── */
+.leaflet-container { font-family: inherit; background: #E9ECEF; }
+.taxiya-car, .taxiya-pin, .taxiya-me, .ty-marker { background: none !important; border: none !important; }
+.ty-car-rot { transition: transform 900ms var(--ty-ease); transform-origin: 50% 50%; }
+.ty-radar { position: absolute; inset: 0; border-radius: 50%; background: rgba(255, 204, 0, 0.45); animation: ty-radar 2.4s var(--ty-ease) infinite; }
+.ty-radar.r2 { animation-delay: 0.8s; } .ty-radar.r3 { animation-delay: 1.6s; }
+.leaflet-control-attribution { font-size: 9px !important; background: rgba(255,255,255,0.7) !important; border-radius: 8px 0 0 0; }
+.leaflet-control-zoom { border: none !important; box-shadow: 0 8px 24px -8px rgba(0,0,0,0.35) !important; border-radius: 14px !important; overflow: hidden; }
+.leaflet-control-zoom a { width: 40px !important; height: 40px !important; line-height: 40px !important; }
+
+/* ───────── Readability for everyone (kids and older people) ─────────
+   Base text is a little larger and the smallest utility sizes are lifted,
+   so no label anywhere drops below ~13.5px. */
+html { font-size: 17px; }
+.text-xs { font-size: 0.8rem !important; line-height: 1.15rem !important; }
+.text-sm { font-size: 0.9rem !important; line-height: 1.35rem !important; }
+.text-\[10px\], .text-\[11px\] { font-size: 12.5px !important; }

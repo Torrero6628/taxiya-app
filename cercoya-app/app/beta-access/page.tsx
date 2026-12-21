@@ -56,7 +56,7 @@ export default function BetaAccessPage() {
           />
           <button
             disabled={busy || accessKey.length === 0}
-            className="w-full rounded-xl bg-[#E2001A] px-5 py-4 font-extrabold text-white disabled:opacity-60"
+            className="w-full ty-btn ty-btn-primary text-[17px]"
             type="submit"
           >
             {busy ? "Checking…" : "Enter private test"}

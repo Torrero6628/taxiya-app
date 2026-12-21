@@ -5,9 +5,9 @@ import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 
 import Link from "next/link";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { REFERRAL_STORAGE_KEY } from "@/app/driver/ReferralClaim";
-import { TAXIYA_LANGUAGES, type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import { useRouter } from "next/navigation";
 
 type Role = "passenger" | "driver";
@@ -21,7 +21,10 @@ const words = {
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [language, setLanguage] = useTaxiyaLanguage();
+  const [language] = useTaxiyaLanguage();
+  const [stepIndex, setStepIndex] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
+  const stepRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [role, setRole] = useState<Role>("passenger");
   const [service, setService] = useState<Service>("taxi");
   const [message, setMessage] = useState("");
@@ -42,7 +45,7 @@ export default function RegisterPage() {
     const params = new URLSearchParams(window.location.search);
     const ref = (params.get("ref") || "").trim().toUpperCase();
     const frame = window.requestAnimationFrame(() => {
-      if (params.get("role") === "driver" || ref) setRole("driver");
+      if (params.get("role") === "driver" || ref) { setRole("driver"); setStepIndex(1); }
     });
     if (/^[A-Z0-9]{8}$/.test(ref)) {
       try { window.localStorage.setItem(REFERRAL_STORAGE_KEY, ref); } catch { /* ignore */ }
@@ -139,47 +142,113 @@ export default function RegisterPage() {
     }
   }
 
-  const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3.5 text-sm outline-none transition focus:border-[#E2001A] focus:ring-4 focus:ring-[#E2001A]/10";
+  const field = "mt-2 w-full rounded-2xl border-2 border-[#E3E5EA] bg-white px-4 py-4 text-[18px] font-semibold outline-none placeholder:font-normal placeholder:text-[#9AA0AB]";
+  const W = (v: Record<TaxiyaLanguage, string>) => v[language] || v.es;
+  const steps: { key: string; title: string; hint: string }[] = [
+    { key: "role", title: W({ es: "¿Quién eres?", en: "Who are you?", ru: "Кто ты?", fr: "Qui êtes-vous ?", de: "Wer bist du?", it: "Chi sei?", zh: "你是谁？" }), hint: W({ es: "Toca una tarjeta", en: "Tap a card", ru: "Нажми на карточку", fr: "Touchez une carte", de: "Tippe auf eine Karte", it: "Tocca una scheda", zh: "点选一项" }) },
+    { key: "me", title: W({ es: "¿Cómo te llamas?", en: "What's your name?", ru: "Как тебя зовут?", fr: "Comment vous appelez-vous ?", de: "Wie heißt du?", it: "Come ti chiami?", zh: "你叫什么名字？" }), hint: W({ es: "Para que el conductor sepa a quién recoge", en: "So the driver knows who to pick up", ru: "Чтобы водитель знал, кого забирает", fr: "Pour que le chauffeur vous reconnaisse", de: "Damit der Fahrer weiß, wen er abholt", it: "Così l'autista sa chi prendere", zh: "让司机知道接谁" }) },
+    { key: "account", title: W({ es: "Tu cuenta", en: "Your account", ru: "Твой аккаунт", fr: "Votre compte", de: "Dein Konto", it: "Il tuo account", zh: "你的账户" }), hint: W({ es: "Con esto entrarás la próxima vez", en: "You'll use this to sign in next time", ru: "С этим ты будешь входить в следующий раз", fr: "Pour vous connecter la prochaine fois", de: "Damit meldest du dich nächstes Mal an", it: "Per accedere la prossima volta", zh: "下次用它登录" }) },
+    ...(role === "driver" ? [
+      { key: "car", title: W({ es: "Tu coche", en: "Your car", ru: "Твоя машина", fr: "Votre voiture", de: "Dein Auto", it: "La tua auto", zh: "你的车" }), hint: W({ es: "Taxi o VTC, marca, modelo y matrícula", en: "Taxi or VTC, make, model and plate", ru: "Такси или VTC, марка, модель и номер", fr: "Taxi ou VTC, marque, modèle, plaque", de: "Taxi oder VTC, Marke, Modell, Kennzeichen", it: "Taxi o VTC, marca, modello e targa", zh: "出租车或 VTC、品牌、型号和车牌" }) },
+      { key: "permit", title: W({ es: "Tu licencia", en: "Your licence", ru: "Твоя лицензия", fr: "Votre licence", de: "Deine Lizenz", it: "La tua licenza", zh: "你的营运执照" }), hint: t.permitVerification },
+    ] : []),
+  ];
+  const last = steps.length - 1;
+  const current = Math.min(stepIndex, last);
+
+  function goNext() {
+    const box = stepRefs.current[current];
+    const inputs = box ? Array.from(box.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select")) : [];
+    for (const input of inputs) { if (!input.reportValidity()) return; }
+    setMessage("");
+    setStepIndex(current + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const next = W({ es: "Siguiente", en: "Next", ru: "Дальше", fr: "Suivant", de: "Weiter", it: "Avanti", zh: "下一步" });
+  const prev = W({ es: "Atrás", en: "Back", ru: "Назад", fr: "Retour", de: "Zurück", it: "Indietro", zh: "返回" });
+  const stepWord = W({ es: "Paso", en: "Step", ru: "Шаг", fr: "Étape", de: "Schritt", it: "Passo", zh: "步骤" });
+  const of = W({ es: "de", en: "of", ru: "из", fr: "sur", de: "von", it: "di", zh: "/" });
+
   return (
     <TaxiyaShell>
-      <div className="mx-auto max-w-xl">
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex flex-wrap justify-center gap-1 rounded-2xl border border-[#E5E5E5] bg-white p-1">
-            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={`rounded-full px-3 py-2 text-xs font-extrabold uppercase ${language === code ? "bg-[#E2001A] text-white" : "text-[#625B5B]"}`}>{code}</button>)}
-          </div>
+      <div className="mx-auto max-w-xl px-1 sm:px-2">
+        {/* Progress */}
+        <div className="flex items-center justify-between">
+          <p className="text-[15px] font-extrabold text-[#5B5F6B]">{stepWord} {current + 1} {of} {steps.length}</p>
+          <Link href="/login" className="text-[15px] font-extrabold text-[#14151A] underline decoration-[#FFCC00] decoration-[3px] underline-offset-4">{t.signIn}</Link>
         </div>
-        <section className="rounded-[2rem] border border-[#E5E5E5] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">
-          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#E2001A]">TAXIYA · España</p>
-          <h1 className="mt-3 text-3xl font-black tracking-tight">{t.title}</h1>
-          <p className="mt-2 text-sm leading-6 text-[#625B5B]">{t.subtitle}</p>
-          <div className="mt-7 grid grid-cols-2 gap-2 rounded-2xl bg-[#FFCC00] p-1.5">
-            {(["passenger", "driver"] as const).map((item) => <button key={item} type="button" onClick={() => { setRole(item); setMessage(""); }} className={`rounded-xl px-3 py-3 text-sm font-bold ${role === item ? "bg-[#E2001A] text-white shadow" : "text-[#625B5B]"}`}>{item === "passenger" ? t.passenger : t.driver}</button>)}
+        <div className="mt-2 flex gap-1.5" aria-hidden="true">
+          {steps.map((s, i) => <span key={s.key} className={`h-2 flex-1 rounded-full transition-all duration-500 ${i < current ? "bg-[#14151A]" : i === current ? "bg-[#FFCC00]" : "bg-[#E3E5EA]"}`} />)}
+        </div>
+
+        <h1 key={"h" + current} className="ty-step-in mt-6 text-[34px] font-black leading-tight tracking-[-0.03em]">{steps[current].title}</h1>
+        <p key={"p" + current} className="ty-step-in mt-1 text-[17px] leading-snug text-[#5B5F6B]">{steps[current].hint}</p>
+
+        <form onSubmit={submit} className="mt-6" noValidate={false}>
+          {/* Step: role */}
+          <div ref={(node) => { stepRefs.current[0] = node; }} hidden={steps[current].key !== "role"} className="ty-step-in grid gap-3">
+            {(["passenger", "driver"] as const).map((item) => (
+              <button key={item} type="button" onClick={() => { setRole(item); setMessage(""); setStepIndex(1); }} className={`flex items-center gap-4 rounded-3xl border-2 p-5 text-left ${role === item ? "border-[#14151A] bg-[#FFF8D6]" : "border-[#E3E5EA] bg-white"}`}>
+                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#14151A] text-4xl">{item === "passenger" ? "🙋" : "🚖"}</span>
+                <span className="flex-1">
+                  <span className="block text-[24px] font-black leading-tight">{t[item]}</span>
+                  <span className="mt-0.5 block text-[16px] text-[#5B5F6B]">{item === "passenger"
+                    ? W({ es: "Quiero pedir taxis", en: "I want to book rides", ru: "Хочу заказывать такси", fr: "Je veux commander des taxis", de: "Ich will Fahrten bestellen", it: "Voglio prenotare corse", zh: "我要叫车" })
+                    : W({ es: "Quiero trabajar con mi coche", en: "I want to drive and earn", ru: "Хочу работать на своей машине", fr: "Je veux conduire et gagner", de: "Ich will fahren und verdienen", it: "Voglio guidare e guadagnare", zh: "我要开车赚钱" })}</span>
+                </span>
+                <span aria-hidden="true" className="text-3xl text-[#14151A]">›</span>
+              </button>
+            ))}
           </div>
-          <form onSubmit={submit} className="mt-6 space-y-4">
-            <label className="block text-sm font-bold">{t.name}<input className={field + " mt-2"} name="fullName" autoComplete="name" required /></label>
-            <label className="block text-sm font-bold">{t.phone}<input className={field + " mt-2"} name="phone" type="tel" autoComplete="tel" /></label>
-            <label className="block text-sm font-bold">{t.email}<input className={field + " mt-2"} name="email" type="email" autoComplete="email" required /></label>
-            <label className="block text-sm font-bold">{t.password}<input className={field + " mt-2"} name="password" type="password" minLength={8} autoComplete="new-password" required /></label>
-            <label className="block text-sm font-bold">{t.city}<input className={field + " mt-2"} name="city" autoComplete="address-level2" required /></label>
-            {role === "driver" && <>
-              <div className="border-t border-[#E5E5E5] pt-4">
-                <p className="mb-3 text-sm font-extrabold">{t.service}</p>
-                <div className="grid grid-cols-2 gap-2">
-                  {(["taxi", "vtc"] as const).map((item) => <button key={item} type="button" onClick={() => setService(item)} className={`rounded-xl border px-4 py-3 text-sm font-bold ${service === item ? "border-[#E2001A] bg-[#FFCC00] text-[#E2001A]" : "border-[#E5E5E5]"}`}>{item === "taxi" ? t.taxi : t.vtc}</button>)}
-                </div>
+
+          {/* Step: me */}
+          <div ref={(node) => { stepRefs.current[1] = node; }} hidden={steps[current].key !== "me"} className="ty-step-in space-y-5">
+            <label className="block text-[16px] font-extrabold">{t.name}<input className={field} name="fullName" autoComplete="name" required /></label>
+            <label className="block text-[16px] font-extrabold">{t.phone}<input className={field} name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+34 600 000 000" /></label>
+          </div>
+
+          {/* Step: account */}
+          <div ref={(node) => { stepRefs.current[2] = node; }} hidden={steps[current].key !== "account"} className="ty-step-in space-y-5">
+            <label className="block text-[16px] font-extrabold">{t.email}<input className={field} name="email" type="email" inputMode="email" autoComplete="email" required placeholder="nombre@correo.com" /></label>
+            <label className="block text-[16px] font-extrabold">{t.password}
+              <span className="relative block">
+                <input className={field + " pr-24"} name="password" type={showPassword ? "text" : "password"} minLength={8} autoComplete="new-password" required />
+                <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-2 top-1/2 mt-1 h-11 -translate-y-1/2 rounded-xl bg-[#F1F2F5] px-3 text-[14px] font-extrabold">{showPassword ? "🙈" : "👁"}</button>
+              </span>
+            </label>
+            <label className="block text-[16px] font-extrabold">{t.city}<input className={field} name="city" autoComplete="address-level2" required /></label>
+          </div>
+
+          {role === "driver" && <>
+            {/* Step: car */}
+            <div ref={(node) => { stepRefs.current[3] = node; }} hidden={steps[current].key !== "car"} className="ty-step-in space-y-5">
+              <div className="grid grid-cols-2 gap-3">
+                {(["taxi", "vtc"] as const).map((item) => <button key={item} type="button" onClick={() => setService(item)} className={`min-h-[64px] rounded-2xl border-2 text-[20px] font-black ${service === item ? "border-[#14151A] bg-[#FFCC00] text-[#111]" : "border-[#E3E5EA] bg-white text-[#5B5F6B]"}`}>{t[item]}</button>)}
               </div>
-              <label className="block text-sm font-bold">{t.make}<input className={field + " mt-2"} name="make" required /></label>
-              <label className="block text-sm font-bold">{t.model}<input className={field + " mt-2"} name="model" required /></label>
-              <label className="block text-sm font-bold">{t.plate}<input className={field + " mt-2 uppercase"} name="plate" required /></label>
-              <label className="block text-sm font-bold">{t.permit}<input className={field + " mt-2"} name="permit" autoComplete="off" required /></label>
-              <label className="block text-sm font-bold">{t.serviceProvince}<select className={field + " mt-2"} name="serviceProvince" autoComplete="address-level1" required defaultValue=""><option value="" disabled>—</option>{spanishProvinces.map((province) => <option key={province} value={province}>{province}</option>)}</select></label>
-              <p className="text-xs leading-5 text-[#625B5B]">{t.permitVerification}</p>
-            </>}
-            <button disabled={busy} type="submit" className="w-full rounded-xl bg-[#E2001A] px-5 py-4 font-extrabold text-white transition hover:bg-[#B8000F] disabled:cursor-wait disabled:opacity-60">{busy ? "…" : t.submit} →</button>
-            {message && <p role="status" className="rounded-xl bg-[#FFCC00] p-4 text-sm leading-6 text-[#B8000F]">{message}</p>}
-          </form>
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><Link href="/" className="text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link><Link href="/login" className="text-sm font-bold text-[#E2001A] hover:underline">{t.signIn}</Link></div>
-        </section>
+              <label className="block text-[16px] font-extrabold">{t.make}<input className={field} name="make" required placeholder="Toyota" /></label>
+              <label className="block text-[16px] font-extrabold">{t.model}<input className={field} name="model" required placeholder="Corolla" /></label>
+              <label className="block text-[16px] font-extrabold">{t.plate}<input className={field + " uppercase tracking-widest"} name="plate" required placeholder="1234 ABC" /></label>
+            </div>
+            {/* Step: permit */}
+            <div ref={(node) => { stepRefs.current[4] = node; }} hidden={steps[current].key !== "permit"} className="ty-step-in space-y-5">
+              <label className="block text-[16px] font-extrabold">{t.permit}<input className={field} name="permit" autoComplete="off" required /></label>
+              <label className="block text-[16px] font-extrabold">{t.serviceProvince}<select className={field} name="serviceProvince" autoComplete="address-level1" required defaultValue=""><option value="" disabled>—</option>{spanishProvinces.map((province) => <option key={province} value={province}>{province}</option>)}</select></label>
+            </div>
+          </>}
+
+          {message && <p role="status" className="ty-pop mt-5 flex gap-3 rounded-2xl bg-[#FFF4D1] p-4 text-[16px] font-semibold leading-6 text-[#5A3B00]"><span aria-hidden="true">💡</span><span>{message}</span></p>}
+
+          {current > 0 && (
+            <div className="mt-7 grid grid-cols-[auto_1fr] gap-2">
+              <button type="button" onClick={() => setStepIndex(current - 1)} className="ty-btn ty-btn-ghost !min-h-[62px] px-5 text-[16px]">← {prev}</button>
+              {current < last
+                ? <button type="button" onClick={goNext} className="ty-btn ty-btn-primary !min-h-[62px] text-[19px]">{next} →</button>
+                : <button disabled={busy} type="submit" className="ty-btn ty-btn-primary !min-h-[62px] text-[19px]">{busy ? <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-[#111]/25 border-t-[#111]" /> : "✓ " + t.submit}</button>}
+            </div>
+          )}
+        </form>
+        <Link href="/" className="mt-8 inline-block text-[15px] font-bold text-[#5B5F6B]">← {t.back}</Link>
       </div>
     </TaxiyaShell>
   );

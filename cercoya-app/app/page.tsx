@@ -11,7 +11,8 @@ import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
 import InstallAppButton from "./components/InstallAppButton";
 import DownloadQr from "./components/DownloadQr";
 import { CardIcon, CashIcon, TaxiIcon, TaxiyaPin, VtcIcon } from "./components/TaxiyaLogo";
-import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { BottomNav, TopBar } from "./components/TaxiyaChrome";
 
 type Service = "taxi" | "vtc";
 type Language = TaxiyaLanguage;
@@ -107,7 +108,7 @@ export default function Home() {
   const router = useRouter();
   const [service, setService] = useState<Service>("taxi");
   const [payMethod, setPayMethod] = useState<"in_car_card" | "in_car_cash">("in_car_card");
-  const [language, setLanguage] = useTaxiyaLanguage();
+  const [language] = useTaxiyaLanguage();
   const [pickup, setPickup] = useState("");
   const [pickupProvince, setPickupProvince] = useState("");
   const [destination, setDestination] = useState("");
@@ -116,6 +117,7 @@ export default function Home() {
   const [locationBusy, setLocationBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [quote, setQuote] = useState<{ token: string; amount: string; text: string } | null>(null);
   const t = copy[language];
   const noticeRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -260,12 +262,9 @@ export default function Home() {
           it: "Prezzo VTC per questo percorso: " + amount + ".\nIl prezzo è valido per 5 minuti. Confermi la prenotazione?",
           zh: "此路线的 VTC 价格：" + amount + "。\n价格锁定 5 分钟。确认预订吗？",
         });
-        if (!window.confirm(confirmation)) return;
-        response = await fetch("/api/trips/book", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ action: "create", quote_token: quote.quote_token, payment_method: payMethod }),
-        });
+        // Show the price on a clear confirmation card instead of a browser pop-up.
+        setQuote({ token: quote.quote_token, amount, text: confirmation.split("\n")[1] || "" });
+        return;
       } else {
         const requestId = sessionStorage.getItem("taxiya_taxi_request_id") || crypto.randomUUID();
         sessionStorage.setItem("taxiya_taxi_request_id", requestId);
@@ -285,187 +284,208 @@ export default function Home() {
           }),
         });
       }
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({})) as { error?: string; code?: string };
-        if (result.code === "RATING_REQUIRED") {
-          setNotice(t.ratingRequired);
-          window.setTimeout(() => router.push("/trips"), 2500);
-          return;
-        }
-        throw new Error(translateBookingError(result.error, language, t.requestError));
+      await finishBooking(response);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : t.requestError);
+    } finally { setBusy(false); }
+  }
+
+  async function finishBooking(response: Response) {
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({})) as { error?: string; code?: string };
+      if (result.code === "RATING_REQUIRED") {
+        setNotice(t.ratingRequired);
+        window.setTimeout(() => router.push("/trips"), 2500);
+        return;
       }
-      const created = await response.json().catch(() => ({})) as { trip_id?: string };
-      if (!created.trip_id) throw new Error(t.requestError);
-      sessionStorage.removeItem("taxiya_taxi_request_id");
-      setNotice(t.ready);
-      setPickup(""); setDestination(""); setPickupCoordinates(null); setNearbyVehicles([]);
-      router.push("/trips");
+      throw new Error(translateBookingError(result.error, language, t.requestError));
+    }
+    const created = await response.json().catch(() => ({})) as { trip_id?: string };
+    if (!created.trip_id) throw new Error(t.requestError);
+    sessionStorage.removeItem("taxiya_taxi_request_id");
+    setNotice(t.ready);
+    setPickup(""); setDestination(""); setPickupCoordinates(null); setNearbyVehicles([]);
+    router.push("/trips");
+  }
+
+  async function confirmQuote() {
+    if (!quote || busy) return;
+    const session = await getTaxiyaSession();
+    if (!session) { setNotice(t.loginRequired); setQuote(null); return; }
+    setBusy(true);
+    try {
+      const response = await fetch("/api/trips/book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+        body: JSON.stringify({ action: "create", quote_token: quote.token, payment_method: payMethod }),
+      });
+      setQuote(null);
+      await finishBooking(response);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : t.requestError);
     } finally { setBusy(false); }
   }
 
   const L = (v: Record<Language, string>) => pick(language, v);
-  const navItems: [string, string, boolean, React.ReactNode][] = [
-    ["#", L({ es: "Inicio", en: "Home", ru: "Главная", fr: "Accueil", de: "Start", it: "Home", zh: "首页" }), true, <svg key="h" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z" /></svg>],
-    ["/trips", t.myTrips, false, <svg key="t" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>],
-    ["/driver", L({ es: "Conductor", en: "Driver", ru: "Водитель", fr: "Chauffeur", de: "Fahrer", it: "Autista", zh: "司机" }), false, <svg key="d" width="28" height="26" viewBox="0 0 48 30" fill="currentColor" aria-hidden="true"><path d="M9 12l5-7a4 4 0 0 1 3-1.5h14a4 4 0 0 1 3 1.5l5 7h2a4 4 0 0 1 4 4v6a2 2 0 0 1-2 2h-2a5 5 0 0 1-10 0H17a5 5 0 0 1-10 0H5a2 2 0 0 1-2-2v-6a4 4 0 0 1 4-4zm5 0h20l-4-5H18z" /></svg>],
-    ["/account", L({ es: "Perfil", en: "Profile", ru: "Профиль", fr: "Profil", de: "Profil", it: "Profilo", zh: "我的" }), false, <svg key="p" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.5" /><path d="M3.5 21c1.4-4.6 4.8-7 8.5-7s7.1 2.4 8.5 7z" /></svg>],
-  ];
   const serviceRows: [Service, React.ReactNode, string, string][] = [
     ["taxi", <TaxiIcon key="taxi" />, "Taxi", t.taxiSub],
     ["vtc", <VtcIcon key="vtc" />, "VTC", t.vtcSub],
   ];
-
-  const roleButtons = (
-    <>
-      <a href="#" className="flex min-h-10 items-center justify-center rounded-full bg-[#E2001A] px-3 py-2 text-center text-[13px] font-extrabold leading-tight text-white shadow-sm md:px-4 md:text-sm">{L({ es: "Soy pasajero", en: "I'm a passenger", ru: "Я пассажир", fr: "Je suis passager", de: "Ich bin Fahrgast", it: "Sono passeggero", zh: "我是乘客" })}</a>
-      <Link href="/driver" className="flex min-h-10 items-center justify-center rounded-full bg-[#1d1d1d] px-3 py-2 text-center text-[13px] font-extrabold leading-tight text-[#FFCC00] shadow-sm md:px-4 md:text-sm">{L({ es: "Soy conductor", en: "I'm a driver", ru: "Я водитель", fr: "Je suis chauffeur", de: "Ich bin Fahrer", it: "Sono autista", zh: "我是司机" })}</Link>
-      <Link href="/register" className="flex min-h-10 items-center justify-center rounded-full border-2 border-[#E2001A] bg-white px-3 py-2 text-center text-[13px] font-bold leading-tight text-[#E2001A] md:px-4 md:text-sm">{L({ es: "Registrarse", en: "Sign up", ru: "Регистрация", fr: "S’inscrire", de: "Registrieren", it: "Registrati", zh: "注册" })}</Link>
-    </>
-  );
+  const ready = pickup.trim().length > 0 && destination.trim().length > 0 && !!pickupProvince;
+  const stepNow = !pickup.trim() ? 1 : !destination.trim() ? 2 : !pickupProvince ? 3 : 4;
+  const stepHint = [
+    L({ es: "Pulsa «Estoy aquí» o escribe dónde estás", en: "Tap «I'm here» or type where you are", ru: "Нажми «Я здесь» или напиши, где ты", fr: "Appuyez sur «Je suis ici» ou indiquez où vous êtes", de: "Tippe «Ich bin hier» oder gib deinen Standort ein", it: "Tocca «Sono qui» o scrivi dove sei", zh: "点击「我在这里」或输入你的位置" }),
+    L({ es: "Escribe a dónde quieres ir", en: "Type where you want to go", ru: "Напиши, куда хочешь поехать", fr: "Indiquez où vous voulez aller", de: "Gib ein, wohin du willst", it: "Scrivi dove vuoi andare", zh: "输入你要去的地方" }),
+    L({ es: "Elige la provincia", en: "Choose the province", ru: "Выбери провинцию", fr: "Choisissez la province", de: "Wähle die Provinz", it: "Scegli la provincia", zh: "选择省份" }),
+    L({ es: "¡Todo listo! Pulsa el botón amarillo", en: "All set! Press the yellow button", ru: "Всё готово! Нажми жёлтую кнопку", fr: "C'est prêt ! Appuyez sur le bouton jaune", de: "Fertig! Drücke den gelben Knopf", it: "Tutto pronto! Premi il pulsante giallo", zh: "准备好了！点击黄色按钮" }),
+  ][stepNow - 1];
 
   return (
-    <main className="relative isolate min-h-screen pb-24 text-[#1d1d1d] lg:pb-0">
-      <div aria-hidden="true" className="fixed inset-0 -z-20 bg-[url('/hero-benidorm.jpg')] bg-cover bg-center" />
-      <div aria-hidden="true" className="fixed inset-0 -z-10 bg-[linear-gradient(180deg,rgba(0,0,0,0.05)_0%,rgba(0,0,0,0.25)_55%,rgba(0,0,0,0.6)_100%)]" />
+    <main className="relative isolate min-h-screen text-[#14151A]">
+      <div aria-hidden="true" className="ty-backdrop" />
 
-      <header className="sticky top-0 z-[1000] drop-shadow-[0_4px_8px_rgba(0,0,0,0.25)]">
-        <div className="bg-[#FFCC00]">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pb-1 pt-3 sm:px-8">
-            <a href="#" className="flex items-center gap-2.5" aria-label="TAXIYA">
-              <TaxiyaPin size={46} />
-              <span className="flex flex-col leading-none">
-                <span className="text-[34px] font-black italic leading-none tracking-tight text-[#E2001A] [text-shadow:0_2px_0_rgba(0,0,0,0.12)]">TAXIYA</span>
-                <span className="mt-0.5 text-[13px] font-bold text-[#1d1d1d]">{L({ es: "Tu taxi en España", en: "Your taxi in Spain", ru: "Твоё такси в Испании", fr: "Votre taxi en Espagne", de: "Dein Taxi in Spanien", it: "Il tuo taxi in Spagna", zh: "你在西班牙的出租车" })}</span>
-              </span>
-            </a>
-            <div className="flex items-center gap-2">
-              <label className="relative flex h-11 items-center gap-1.5 rounded-full bg-white pl-3 pr-2 text-[#E2001A] shadow-sm" htmlFor="lang">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" /></svg>
-                <span className="sr-only">Language / Idioma / Язык</span>
-                <select id="lang" value={language} onChange={(e) => { setLanguage(e.target.value as Language); setNotice(""); }} className="appearance-none bg-transparent pr-5 text-sm font-extrabold text-[#E2001A] outline-none">
-                  {TAXIYA_LANGUAGES.map((code) => <option key={code} value={code}>{{ es: "Español", en: "English", ru: "Русский", fr: "Français", de: "Deutsch", it: "Italiano", zh: "中文" }[code]}</option>)}
-                </select>
-                <span aria-hidden="true" className="pointer-events-none absolute right-3 text-xs">▼</span>
-              </label>
-              <span className="hidden md:contents">{roleButtons}</span>
+      {/* Full-bleed live map behind everything */}
+      <div className="fixed inset-x-0 top-0 z-0 h-[58dvh] lg:h-[100dvh]">
+        <SpainMap variant="hero" vehicles={nearbyVehicles} pickup={pickupCoordinates} language={language} />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[450] h-32 bg-gradient-to-b from-[#0B0C10]/85 to-transparent" />
+      </div>
+
+      <div className="relative z-[900]"><TopBar transparent /></div>
+
+      <div className="relative z-[700] mx-auto max-w-6xl lg:px-6 lg:pt-6">
+        {/* Desktop headline floating over the map */}
+        <section className="pointer-events-none absolute right-6 top-10 hidden max-w-md text-right text-white lg:block">
+          <p className="ty-rise ty-chip ml-auto bg-[#FFCC00] text-[#111]"><span className="ty-live-dot" />{t.eyebrow}</p>
+          <h1 className="ty-rise ty-rise-1 mt-4 text-6xl font-black leading-[0.95] tracking-[-0.04em] drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)]">{t.heroA}<br /><span className="text-[#FFCC00]">{t.heroB}</span></h1>
+        </section>
+
+        <div className="pointer-events-none h-[46dvh] lg:hidden" />
+
+        <form onSubmit={requestRide} className="ty-sheet ty-sheet-in relative px-4 pb-8 pt-3 sm:px-6 lg:max-w-[460px] lg:rounded-[32px]">
+          <div className="ty-handle mb-4" aria-hidden="true" />
+
+          <h2 className="text-[30px] font-black leading-tight tracking-[-0.03em]">{L({ es: "¿A dónde vamos?", en: "Where to?", ru: "Куда едем?", fr: "On va où ?", de: "Wohin geht's?", it: "Dove andiamo?", zh: "去哪里？" })}</h2>
+
+          {/* Simple progress guide: one action at a time */}
+          <div className="mt-3 flex items-center gap-3 rounded-2xl bg-[#F4F5F7] px-4 py-3" aria-live="polite">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#14151A] text-base font-black text-[#FFCC00]">{stepNow}</span>
+            <div className="min-w-0 flex-1">
+              <div className="flex gap-1.5" aria-hidden="true">{[1, 2, 3, 4].map((n) => <span key={n} className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${n <= stepNow ? "bg-[#FFCC00]" : "bg-[#DDE0E6]"}`} />)}</div>
+              <p className="mt-1.5 text-[16px] font-bold leading-snug">{stepHint}</p>
             </div>
           </div>
-          <div className="mx-auto grid max-w-6xl grid-cols-3 gap-2 px-3 pb-2 pt-1 md:hidden">{roleButtons}</div>
-        </div>
-        <svg aria-hidden="true" viewBox="0 0 1440 40" preserveAspectRatio="none" className="block h-5 w-full sm:h-7">
-          <path d="M0 0H1440V14C1100 44 760 4 420 22 260 31 110 28 0 20Z" fill="#E2001A" />
-          <path d="M0 0H1440V6C1100 34 760 -4 420 14 260 23 110 20 0 12Z" fill="#FFCC00" />
-        </svg>
-      </header>
 
-      <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[1fr_470px] lg:gap-12 lg:px-8 lg:py-10">
-        <section className="hidden self-center text-white lg:block">
-          <p className="inline-flex items-center gap-2 rounded-full bg-[#FFCC00] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#E2001A]"><span className="h-2 w-2 rounded-full bg-[#E2001A]" />{t.eyebrow}</p>
-          <h1 className="mt-6 text-7xl font-black italic leading-[0.9] tracking-tight drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]"><span className="text-[#E2001A] [-webkit-text-stroke:3px_#fff] [paint-order:stroke_fill]">TAXI</span><span className="text-[#FFCC00] [-webkit-text-stroke:3px_#fff] [paint-order:stroke_fill]">YA</span></h1>
-          <p className="mt-5 max-w-lg rounded-2xl border-l-[6px] border-[#E2001A] bg-[#FFCC00] px-5 py-4 text-xl font-bold leading-8 text-[#B8000F] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)]">{t.intro}</p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            {t.benefits.map((benefit) => <span key={benefit} className="rounded-full bg-[#E2001A] px-4 py-2 text-sm font-extrabold text-white shadow"><span className="text-[#FFCC00]">✓</span> {benefit}</span>)}
+          {/* Route card */}
+          <div className="relative mt-4 rounded-3xl border-2 border-[#EEF0F3] bg-white">
+            <span aria-hidden="true" className="absolute left-[29px] top-[46px] h-[38px] w-[2px] bg-[repeating-linear-gradient(#C9CDD5_0_4px,transparent_4px_8px)]" />
+            <div className="flex items-center gap-3 px-4 py-3">
+              <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#14151A]"><span className="h-2.5 w-2.5 rounded-full bg-[#FFCC00]" /></span>
+              <label htmlFor="pickup" className="sr-only">{t.pickup}</label>
+              <input id="pickup" required maxLength={300} autoComplete="street-address" value={pickup} onChange={(e) => { setPickup(e.target.value); setPickupCoordinates(null); setNearbyVehicles([]); setNotice(""); }} placeholder={L({ es: "¿Dónde estás?", en: "Where are you?", ru: "Где ты сейчас?", fr: "Où êtes-vous ?", de: "Wo bist du?", it: "Dove sei?", zh: "你在哪里？" })} className="min-w-0 flex-1 bg-transparent py-2.5 text-[18px] font-semibold outline-none !shadow-none placeholder:font-medium placeholder:text-[#8A8F9C]" />
+              <button type="button" onClick={capturePickupLocation} disabled={locationBusy} className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-extrabold ${pickupCoordinates ? "bg-[#16A34A] text-white" : "bg-[#FFCC00] text-[#111]"} disabled:opacity-60`}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true" className={locationBusy ? "animate-spin" : ""}><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" fill="currentColor" /><path d="M12 1v4M12 19v4M1 12h4M19 12h4" /></svg>
+                {pickupCoordinates ? "GPS ✓" : L({ es: "Estoy aquí", en: "I'm here", ru: "Я здесь", fr: "Je suis ici", de: "Ich bin hier", it: "Sono qui", zh: "我在这里" })}
+              </button>
+            </div>
+            <div className="mx-4 h-px bg-[#EEF0F3]" />
+            <div className="flex items-center gap-3 px-4 py-3">
+              <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#E2001A]"><span className="h-2.5 w-2.5 rounded-sm bg-white" /></span>
+              <label htmlFor="destination" className="sr-only">{t.destination}</label>
+              <input id="destination" required maxLength={300} value={destination} onChange={(e) => { setDestination(e.target.value); setNotice(""); }} placeholder={L({ es: "¿A dónde vas?", en: "Where to?", ru: "Куда едем?", fr: "Où allez-vous ?", de: "Wohin?", it: "Dove vai?", zh: "去哪里？" })} className="min-w-0 flex-1 bg-transparent py-2.5 text-[18px] font-semibold outline-none !shadow-none placeholder:font-medium placeholder:text-[#8A8F9C]" />
+            </div>
+            <div className="mx-4 h-px bg-[#EEF0F3]" />
+            <div className="flex items-center gap-3 px-4 py-2">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5B5F6B" strokeWidth="2" aria-hidden="true" className="shrink-0"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" /><path d="M9 3v15M15 6v15" /></svg>
+              <label htmlFor="pickupProvince" className="sr-only">{t.pickupProvince}</label>
+              <select id="pickupProvince" required value={pickupProvince} onChange={(e) => { setPickupProvince(e.target.value); setPickupCoordinates(null); setNearbyVehicles([]); setNotice(""); }} className="min-w-0 flex-1 bg-transparent py-2.5 text-[17px] font-semibold text-[#14151A] outline-none !shadow-none"><option value="">{t.pickupProvince}</option>{spanishProvinces.map((province) => <option key={province} value={province}>{province}</option>)}</select>
+            </div>
+          </div>
+
+          {/* Service cards */}
+          <p className="mt-6 text-[13px] font-extrabold uppercase tracking-[0.12em] text-[#5B5F6B]">{t.serviceLabel}</p>
+          <div className="mt-2 grid grid-cols-2 gap-3" role="radiogroup" aria-label={t.serviceLabel}>
+            {serviceRows.map(([value, icon, title, sub]) => {
+              const on = service === value;
+              return (
+                <button key={value} type="button" role="radio" aria-checked={on} onClick={() => { setService(value); setNotice(""); setQuote(null); }} className={`relative flex flex-col items-start gap-2 rounded-3xl border-2 p-4 text-left ${on ? "border-[#14151A] bg-[#FFF8D6] shadow-[0_14px_30px_-16px_rgba(0,0,0,0.5)]" : "border-[#EEF0F3] bg-white"}`}>
+                  <span className={`transition-transform duration-500 ${on ? "translate-x-1 scale-110" : ""}`}>{icon}</span>
+                  <span className="block text-[21px] font-black leading-none">{title}</span>
+                  <span className="block text-[14px] font-medium leading-tight text-[#5B5F6B]">{sub}</span>
+                  {on && <span className="ty-pop absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-[#14151A] text-[#FFCC00]"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span>}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Payment segmented control */}
+          <p className="mt-5 text-[13px] font-extrabold uppercase tracking-[0.12em] text-[#5B5F6B]">{L({ es: "Pagas al conductor en el coche", en: "You pay the driver in the car", ru: "Платишь водителю в машине", fr: "Vous payez le chauffeur", de: "Du zahlst im Auto", it: "Paghi l'autista in auto", zh: "在车上付款给司机" })}</p>
+          <div className="mt-2 grid grid-cols-2 gap-1 rounded-2xl bg-[#F1F2F5] p-1" role="radiogroup">
+            {([["in_car_card", <CardIcon key="card" />, L({ es: "Tarjeta", en: "Card", ru: "Картой", fr: "Carte", de: "Karte", it: "Carta", zh: "刷卡" })], ["in_car_cash", <CashIcon key="cash" />, L({ es: "Efectivo", en: "Cash", ru: "Наличными", fr: "Espèces", de: "Bar", it: "Contanti", zh: "现金" })]] as const).map(([value, icon, label]) => (
+              <button key={value} type="button" role="radio" aria-checked={payMethod === value} onClick={() => setPayMethod(value)} className={`flex min-h-[52px] items-center justify-center gap-2 rounded-xl text-[16px] font-extrabold ${payMethod === value ? "bg-white text-[#14151A] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.45)]" : "text-[#5B5F6B]"}`}>
+                {icon}{label}
+              </button>
+            ))}
+          </div>
+
+          {quote ? (
+            <div className="ty-pop mt-6 rounded-3xl bg-[#14151A] p-5 text-white">
+              <p className="text-[14px] font-bold text-white/60">VTC · {L({ es: "Precio cerrado", en: "Fixed price", ru: "Фиксированная цена", fr: "Prix fixe", de: "Festpreis", it: "Prezzo fisso", zh: "固定价格" })}</p>
+              <p className="mt-1 text-5xl font-black tracking-tight text-[#FFCC00]">{quote.amount}</p>
+              <p className="mt-2 text-[15px] leading-snug text-white/75">{quote.text}</p>
+              <div className="mt-5 grid grid-cols-[1fr_auto] gap-2">
+                <button type="button" onClick={() => void confirmQuote()} disabled={busy} className="ty-btn ty-btn-primary text-lg">{busy ? t.sending : L({ es: "Confirmar VTC", en: "Confirm VTC", ru: "Подтвердить", fr: "Confirmer", de: "Bestätigen", it: "Conferma", zh: "确认" })}</button>
+                <button type="button" onClick={() => setQuote(null)} className="ty-btn bg-white/10 px-4 text-white">✕</button>
+              </div>
+            </div>
+          ) : (
+            <button type="submit" disabled={busy} className={`ty-btn ty-btn-primary mt-6 w-full !min-h-[64px] !rounded-[22px] text-[20px] ${ready ? "" : "opacity-90"}`}>
+              {busy ? <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-[#111]/25 border-t-[#111]" /> : <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 11l1.5-4.5A3 3 0 0 1 9.4 4.5h5.2a3 3 0 0 1 2.9 2L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.1 0h9.8l-1.2-3.6a1 1 0 0 0-1-.7H9.3a1 1 0 0 0-1 .7z" /></svg>}
+              {busy ? t.sending : service === "taxi" ? L({ es: "Pedir Taxi", en: "Request Taxi", ru: "Заказать такси", fr: "Commander un taxi", de: "Taxi bestellen", it: "Chiama taxi", zh: "叫出租车" }) : L({ es: "Ver precio VTC", en: "See VTC price", ru: "Узнать цену VTC", fr: "Voir le prix VTC", de: "VTC-Preis ansehen", it: "Vedi prezzo VTC", zh: "查看 VTC 价格" })}
+            </button>
+          )}
+          {notice && <p ref={noticeRef} role="status" className="ty-pop mt-4 flex gap-3 rounded-2xl bg-[#FFF4D1] p-4 text-[16px] font-semibold leading-6 text-[#5A3B00]"><span aria-hidden="true" className="text-xl">💡</span><span>{notice}</span></p>}
+
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            <Link href="/login" className="ty-btn ty-btn-ghost !min-h-[52px] text-[16px]">{t.login}</Link>
+            <Link href="/register" className="ty-btn ty-btn-dark !min-h-[52px] text-[16px]">{L({ es: "Crear cuenta", en: "Sign up", ru: "Регистрация", fr: "S'inscrire", de: "Registrieren", it: "Registrati", zh: "注册" })}</Link>
+          </div>
+          <Link href="/driver" className="mt-3 flex items-center justify-between rounded-2xl bg-[#14151A] px-4 py-4 text-white">
+            <span className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#FFCC00] text-[#111]"><TaxiyaPin size={30} /></span><span><span className="block text-[16px] font-extrabold">{L({ es: "¿Eres conductor?", en: "Are you a driver?", ru: "Ты водитель?", fr: "Vous êtes chauffeur ?", de: "Bist du Fahrer?", it: "Sei un autista?", zh: "你是司机吗？" })}</span><span className="block text-[14px] text-white/60">{t.driverNote}</span></span></span>
+            <span aria-hidden="true" className="text-2xl text-[#FFCC00]">→</span>
+          </Link>
+        </form>
+      </div>
+
+      {/* Below the fold: trust, how it works, install */}
+      <div className="relative z-[600] bg-[#0B0C10] lg:mt-10 lg:bg-transparent">
+        <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+          <div className="flex flex-wrap gap-2">
+            {t.benefits.map((benefit) => <span key={benefit} className="ty-chip border border-white/10 bg-white/5 !text-[14px] text-white"><span className="text-[#FFCC00]">✓</span> {benefit}</span>)}
           </div>
         </section>
 
-        <div className="overflow-hidden bg-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)] lg:rounded-[2rem]">
-          <div className="relative -mt-2 h-[44vh] min-h-[300px] lg:mt-0 lg:h-[340px]">
-            <SpainMap variant="hero" vehicles={nearbyVehicles} pickup={pickupCoordinates} language={language} />
+        <section id="como-funciona" className="px-4 py-12 sm:px-6">
+          <div className="mx-auto max-w-6xl">
+            <p className="text-[13px] font-extrabold uppercase tracking-[0.16em] text-[#FFCC00]">{t.sectionEyebrow}</p>
+            <h2 className="mt-2 text-4xl font-black tracking-[-0.03em] text-white">{t.sectionTitle}</h2>
+            <div className="mt-7 grid gap-3 md:grid-cols-3">
+              {t.stepsTitle.map((title, index) => (
+                <article key={title} className={`ty-rise ty-rise-${index + 1} rounded-[28px] border border-white/10 bg-white/[0.04] p-6 text-white`}>
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#FFCC00] text-xl font-black text-[#111]">{index + 1}</span>
+                  <h3 className="mt-5 text-2xl font-extrabold">{title}</h3>
+                  <p className="mt-2 text-[17px] leading-7 text-white/70">{t.stepsText[index]}</p>
+                </article>
+              ))}
+            </div>
           </div>
-          <form onSubmit={requestRide} className="relative z-[600] -mt-7 rounded-t-[2rem] bg-white px-4 pb-6 pt-5 shadow-[0_-10px_25px_-12px_rgba(0,0,0,0.35)] sm:px-6">
-            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-[#ddd]" aria-hidden="true" />
-            <div className="divide-y divide-[#eee] rounded-2xl border border-[#eee] bg-white shadow-sm">
-              <div className="flex items-center gap-3 px-4 py-2.5">
-                <svg width="24" height="30" viewBox="0 0 48 60" aria-hidden="true" className="shrink-0"><path d="M24 2C12 2 3 11 3 23c0 15 21 34 21 34s21-19 21-34C45 11 36 2 24 2z" fill="#E2001A" /><circle cx="24" cy="22" r="8" fill="#fff" /></svg>
-                <label htmlFor="pickup" className="sr-only">{t.pickup}</label>
-                <input id="pickup" required maxLength={300} autoComplete="street-address" value={pickup} onChange={(e) => { setPickup(e.target.value); setPickupCoordinates(null); setNearbyVehicles([]); setNotice(""); }} placeholder={L({ es: "Tu ubicación actual", en: "Your current location", ru: "Где вы сейчас", fr: "Votre position actuelle", de: "Dein aktueller Standort", it: "La tua posizione", zh: "你的当前位置" })} className="min-w-0 flex-1 bg-transparent py-2 text-[17px] font-semibold outline-none placeholder:text-[#333]" />
-                <button type="button" onClick={capturePickupLocation} disabled={locationBusy} aria-label="GPS" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${pickupCoordinates ? "bg-[#16a34a] text-white" : "bg-[#FFF3C4] text-[#E2001A]"} disabled:opacity-50`}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" fill="currentColor" /><path d="M12 1v4M12 19v4M1 12h4M19 12h4" /></svg>
-                </button>
-              </div>
-              <div className="flex items-center gap-3 px-4 py-2.5">
-                <svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true" className="shrink-0"><path d="M3 1v24" stroke="#1d1d1d" strokeWidth="2.5" /><path d="M4 2h18v13H4z" fill="#fff" stroke="#1d1d1d" strokeWidth="1.5" /><path d="M4 2h4.5v4.3H4zm9 0h4.5v4.3H13zm-4.5 4.3H13v4.3H8.5zm9 0H22v4.3h-4.5zM4 10.6h4.5V15H4zm9 0h4.5V15H13z" fill="#1d1d1d" /></svg>
-                <label htmlFor="destination" className="sr-only">{t.destination}</label>
-                <input id="destination" required maxLength={300} value={destination} onChange={(e) => { setDestination(e.target.value); setNotice(""); }} placeholder={L({ es: "¿A dónde vas?", en: "Where to?", ru: "Куда едем?", fr: "Où allez-vous ?", de: "Wohin?", it: "Dove vai?", zh: "去哪里？" })} className="min-w-0 flex-1 bg-transparent py-2 text-[17px] font-semibold outline-none placeholder:text-[#333]" />
-                <span aria-hidden="true" className="text-2xl text-[#999]">›</span>
-              </div>
-              <div className="flex items-center gap-3 px-4 py-1.5">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E2001A" strokeWidth="2.2" aria-hidden="true" className="shrink-0"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" /><path d="M9 3v15M15 6v15" /></svg>
-                <label htmlFor="pickupProvince" className="sr-only">{t.pickupProvince}</label>
-                <select id="pickupProvince" required value={pickupProvince} onChange={(e) => { setPickupProvince(e.target.value); setPickupCoordinates(null); setNearbyVehicles([]); setNotice(""); }} className="min-w-0 flex-1 bg-transparent py-2 text-[15px] font-semibold text-[#444] outline-none"><option value="">{t.pickupProvince}</option>{spanishProvinces.map((province) => <option key={province} value={province}>{province}</option>)}</select>
-              </div>
-            </div>
+        </section>
 
-            <div className="mt-4 grid gap-2.5" role="radiogroup" aria-label={t.serviceLabel}>
-              {serviceRows.map(([value, icon, title, sub]) => (
-                <button key={value} type="button" role="radio" aria-checked={service === value} onClick={() => { setService(value); setNotice(""); }} className={`flex items-center gap-4 rounded-2xl px-4 py-3 text-left transition ${service === value ? "bg-[#FFCC00] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.5)]" : "bg-[#F3F3F5] hover:bg-[#ECECEF]"}`}>
-                  <span className="shrink-0">{icon}</span>
-                  <span className="flex-1"><span className="block text-xl font-extrabold leading-tight">{title}</span><span className="block text-sm text-[#444]">{sub}</span></span>
-                  {service === value
-                    ? <span className="grid h-8 w-8 place-items-center rounded-full bg-[#E2001A] text-white"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg></span>
-                    : <span className="h-8 w-8 rounded-full border-2 border-[#555]" aria-hidden="true" />}
-                </button>
-              ))}
-            </div>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6"><div className="max-w-xl rounded-[28px] bg-[#FFCC00] p-2"><InstallAppButton language={language} /></div></div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={L({ es: "Pago al conductor en el coche", en: "Pay the driver in the car", ru: "Оплата водителю в машине", fr: "Paiement au chauffeur", de: "Bezahlung beim Fahrer im Auto", it: "Paghi l'autista in auto", zh: "在车上付款给司机" })}>
-              {([["in_car_card", <CardIcon key="card" />, L({ es: "Tarjeta", en: "Card", ru: "Картой", fr: "Carte", de: "Karte", it: "Carta", zh: "刷卡" })], ["in_car_cash", <CashIcon key="cash" />, L({ es: "Efectivo", en: "Cash", ru: "Наличными", fr: "Espèces", de: "Bar", it: "Contanti", zh: "现金" })]] as const).map(([value, icon, label]) => (
-                <button key={value} type="button" role="radio" aria-checked={payMethod === value} onClick={() => setPayMethod(value)} className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 p-3 text-sm font-extrabold transition ${payMethod === value ? "border-[#1d1d1d] bg-[#1d1d1d] text-white" : "border-[#e5e5e5] bg-white text-[#1d1d1d]"}`}>
-                  {icon}{label}
-                </button>
-              ))}
-            </div>
-
-            <button type="submit" disabled={busy} className="mt-5 flex w-full items-center justify-center gap-3 rounded-full bg-[#E2001A] px-5 py-[18px] text-xl font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(226,0,26,0.7)] transition hover:bg-[#B8000F] active:scale-[0.99] disabled:cursor-wait disabled:opacity-60">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2v20h2v-8h12l-3-4 3-4H6V2z" /></svg>
-              {busy ? t.sending : service === "taxi" ? L({ es: "Pedir Taxi", en: "Request Taxi", ru: "Заказать такси", fr: "Commander un taxi", de: "Taxi bestellen", it: "Chiama taxi", zh: "叫出租车" }) : L({ es: "Pedir VTC", en: "Request VTC", ru: "Заказать VTC", fr: "Commander un VTC", de: "VTC bestellen", it: "Prenota VTC", zh: "预约 VTC" })}
-            </button>
-            {notice && <p ref={noticeRef} role="status" className="mt-4 rounded-xl border-2 border-[#E2001A] bg-[#FFF3C4] p-3 text-[15px] font-bold leading-6 text-[#7a0010]">{notice}</p>}
-            <p className="mt-4 text-center text-sm font-bold text-[#666]"><a href="/login" className="text-[#E2001A]">{t.login}</a> · <a href="/register" className="text-[#E2001A]">{L({ es: "Crear cuenta", en: "Create account", ru: "Создать аккаунт", fr: "Créer un compte", de: "Konto erstellen", it: "Crea account", zh: "创建账户" })}</a></p>
-          </form>
-        </div>
+        <DownloadQr language={language} />
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-8"><div className="max-w-xl rounded-3xl border-l-[6px] border-[#E2001A] bg-[#FFCC00] p-2 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)]"><InstallAppButton language={language} /></div></div>
-
-      <section id="como-funciona" className="px-4 py-12 sm:px-8 lg:py-16">
-        <div className="mx-auto max-w-6xl">
-          <p className="inline-flex items-center gap-2 rounded-full bg-[#FFCC00] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.14em] text-[#E2001A]"><span className="h-2 w-2 rounded-full bg-[#E2001A]" />{t.sectionEyebrow}</p>
-          <h2 className="mt-3 inline-block rounded-2xl bg-[#E2001A] px-5 py-3 text-3xl font-black tracking-tight text-white shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] sm:text-4xl">{t.sectionTitle}</h2>
-          <div className="mt-7 grid gap-4 md:grid-cols-3">
-            {t.stepsTitle.map((title, index) => (
-              <article key={title} className="rounded-3xl border-l-[6px] border-[#E2001A] bg-[#FFCC00] p-6 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)]">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-[#E2001A] text-lg font-black text-white">{index + 1}</span>
-                <h3 className="mt-4 text-xl font-extrabold text-[#B8000F]">{title}</h3>
-                <p className="mt-1.5 text-base font-semibold leading-7 text-[#1d1d1d]">{t.stepsText[index]}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <DownloadQr language={language} />
-
-      <footer id="conductores" className="bg-[#E2001A] px-5 py-10 text-white sm:px-8">
-        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-5 sm:flex-row sm:items-center">
-          <div><p className="text-2xl font-black italic">TAXI<span className="text-[#FFCC00]">YA</span></p><p className="mt-1 text-sm text-white/85">{t.footer}</p></div>
-          <p className="text-sm text-white/85">{t.footerTag}</p>
-          <p className="text-xs text-white/70">© 2026 TAXIYA. {t.rights}</p>
-        </div>
-      </footer>
-
-      <nav aria-label="TAXIYA" className="fixed inset-x-0 bottom-0 z-[1000] border-t border-[#eee] bg-white/97 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgba(0,0,0,0.12)] backdrop-blur lg:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-4">
-          {navItems.map(([href, label, active, icon]) => (
-            <a key={href} href={href} aria-current={active ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 py-2.5 text-[12px] font-bold ${active ? "text-[#E2001A]" : "text-[#444]"}`}>
-              {icon}{label}
-              {active && <span className="absolute bottom-1 h-1 w-8 rounded-full bg-[#E2001A]" />}
-            </a>
-          ))}
-        </div>
-      </nav>
+      <BottomNav />
     </main>
   );
 }

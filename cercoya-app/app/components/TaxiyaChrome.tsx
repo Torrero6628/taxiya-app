@@ -1,0 +1,99 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { TAXIYA_LANGUAGES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+
+const LANG_NAME: Record<TaxiyaLanguage, string> = { es: "Español", en: "English", ru: "Русский", fr: "Français", de: "Deutsch", it: "Italiano", zh: "中文" };
+
+export function BrandMark({ size = 40 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="tyMarkBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFD84D" /><stop offset="1" stopColor="#FFC400" /></linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="18" fill="url(#tyMarkBg)" />
+      <path d="M32 11a15 15 0 0 1 15 15c0 9.5-9.6 16.6-15 28C26.6 42.6 17 35.5 17 26a15 15 0 0 1 15-15z" fill="#14151A" />
+      <path d="M24 28.5h16l-1.6-4.6a2.6 2.6 0 0 0-2.5-1.8h-7.8a2.6 2.6 0 0 0-2.5 1.8z" fill="#FFCC00" />
+      <rect x="22.5" y="28" width="19" height="5.5" rx="2" fill="#FFCC00" />
+      <rect x="30.6" y="22" width="2.8" height="11.5" fill="#E2001A" />
+      <rect x="29" y="17.5" width="6" height="3" rx="1" fill="#FFCC00" />
+    </svg>
+  );
+}
+
+export function Wordmark({ className = "" }: { className?: string }) {
+  return <span className={"font-black italic tracking-[-0.04em] " + className}><span className="text-white">TAXI</span><span className="text-[#FFCC00]">YA</span></span>;
+}
+
+export function LanguagePicker({ compact = false }: { compact?: boolean }) {
+  const [language, setLanguage] = useTaxiyaLanguage();
+  return (
+    <label className="relative flex h-10 items-center gap-1.5 rounded-full border border-white/10 bg-white/10 pl-3 pr-7 text-white hover:bg-white/15">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" /></svg>
+      <span className="sr-only">Language / Idioma / Язык</span>
+      <select value={language} onChange={(e) => setLanguage(e.target.value as TaxiyaLanguage)} className="appearance-none bg-transparent text-[13px] font-bold text-white outline-none !shadow-none [&>option]:text-black">
+        {TAXIYA_LANGUAGES.map((code) => <option key={code} value={code}>{compact ? code.toUpperCase() : LANG_NAME[code]}</option>)}
+      </select>
+      <svg className="pointer-events-none absolute right-2.5" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </label>
+  );
+}
+
+function useNav() {
+  const [language] = useTaxiyaLanguage();
+  const L = (v: Record<TaxiyaLanguage, string>) => pick(language, v);
+  const items: [string, string, ReactNode][] = [
+    ["/", L({ es: "Pedir", en: "Ride", ru: "Заказ", fr: "Course", de: "Fahrt", it: "Corsa", zh: "叫车" }), <svg key="h" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.6" /></svg>],
+    ["/trips", L({ es: "Viajes", en: "Trips", ru: "Поездки", fr: "Trajets", de: "Fahrten", it: "Viaggi", zh: "行程" }), <svg key="t" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>],
+    ["/driver", L({ es: "Conductor", en: "Driver", ru: "Водитель", fr: "Chauffeur", de: "Fahrer", it: "Autista", zh: "司机" }), <svg key="d" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" aria-hidden="true"><path d="M4 13l2.4-5.2A2.5 2.5 0 0 1 8.7 6.3h8.6a2.5 2.5 0 0 1 2.3 1.5L22 13" /><rect x="2.5" y="12.5" width="21" height="5.5" rx="2" /><circle cx="7.5" cy="18.5" r="1.8" fill="currentColor" /><circle cx="18.5" cy="18.5" r="1.8" fill="currentColor" /></svg>],
+    ["/account", L({ es: "Perfil", en: "Profile", ru: "Профиль", fr: "Profil", de: "Profil", it: "Profilo", zh: "我的" }), <svg key="p" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.3-4.2 4.4-6.4 8-6.4s6.7 2.2 8 6.4" /></svg>],
+  ];
+  return items;
+}
+
+function isActive(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
+}
+
+export function TopBar({ transparent = false }: { transparent?: boolean }) {
+  const pathname = usePathname() || "/";
+  const items = useNav();
+  return (
+    <header className={"sticky top-0 z-[1000] pt-[env(safe-area-inset-top)] " + (transparent ? "" : "ty-glass border-x-0 border-t-0")}>
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="TAXIYA">
+          <BrandMark size={38} />
+          <Wordmark className="text-[26px] leading-none" />
+        </Link>
+        <nav className="hidden items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1 lg:flex">
+          {items.map(([href, label]) => (
+            <Link key={href} href={href} className={`rounded-full px-4 py-2 text-sm font-bold ${isActive(pathname, href) ? "bg-[#FFCC00] text-[#111]" : "text-white/75 hover:text-white"}`}>{label}</Link>
+          ))}
+        </nav>
+        <LanguagePicker compact />
+      </div>
+    </header>
+  );
+}
+
+export function BottomNav() {
+  const pathname = usePathname() || "/";
+  const items = useNav();
+  return (
+    <nav aria-label="TAXIYA" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[1000] lg:hidden">
+      <div className="ty-glass mx-auto grid max-w-md grid-cols-4 rounded-[26px] p-1.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.7)]">
+        {items.map(([href, label, icon]) => {
+          const active = isActive(pathname, href);
+          return (
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 rounded-[20px] py-2 text-[11px] font-bold ${active ? "bg-[#FFCC00] text-[#111] shadow-[0_8px_20px_-8px_rgba(255,204,0,0.8)]" : "text-white/70"}`}>
+              {icon}
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

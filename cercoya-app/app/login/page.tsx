@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useRef, useState, type FormEvent } from "react";
-import { TAXIYA_LANGUAGES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 const messages = {
   es: { title: "Inicia sesión", email: "Correo electrónico", password: "Contraseña", submit: "Entrar", back: "Volver a TAXIYA", missing: "Introduce tu correo y contraseña.", error: "No se pudo iniciar sesión.", success: "Sesión iniciada. Ya puedes solicitar un viaje.", cardLater: "Has iniciado sesión, pero ahora no se pudo abrir la configuración de la tarjeta. Puedes añadirla más tarde.", forgot:"¿Olvidaste tu contraseña?", connectionError: "No se pudo conectar con TAXIYA. Comprueba tu conexión e inténtalo de nuevo." },
@@ -16,7 +16,7 @@ const messages = {
 
 export default function LoginPage() {
   const router = useRouter();
-  const [language, setLanguage] = useTaxiyaLanguage();
+  const [language] = useTaxiyaLanguage();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
@@ -89,24 +89,19 @@ export default function LoginPage() {
     }
   }
 
-  const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3.5 text-sm outline-none transition focus:border-[#E2001A] focus:ring-4 focus:ring-[#E2001A]/10";
+  const field = "w-full rounded-2xl border-2 border-[#E3E5EA] bg-white px-4 py-4 text-[17px] font-semibold outline-none";
   return (
     <TaxiyaShell>
-      <section className="mx-auto max-w-md rounded-[2rem] border border-[#E5E5E5] bg-white p-7 shadow-[0_24px_70px_-35px_rgba(184,0,15,0.16)] sm:p-9">
-        <div className="mb-7 flex items-center justify-between">
-          <div className="flex flex-wrap justify-center gap-1 rounded-2xl border border-[#E5E5E5] bg-white p-1">
-            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={`rounded-full px-3 py-2 text-xs font-extrabold uppercase ${language === code ? "bg-[#E2001A] text-white" : "text-[#625B5B]"}`}>{code}</button>)}
-          </div>
-        </div>
-        <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#E2001A]">TAXIYA · España</p>
-        <h1 className="mt-3 text-3xl font-black tracking-tight">{t.title}</h1>
+      <section className="mx-auto max-w-md p-3 sm:p-4">
+        <div className="mb-6 grid h-16 w-16 place-items-center rounded-2xl bg-[#14151A] text-3xl" aria-hidden="true">👋</div>
+        <h1 className="text-[34px] font-black tracking-[-0.03em]">{t.title}</h1>
         <form onSubmit={submit} className="mt-7 space-y-4">
-          <label className="block text-sm font-bold">{t.email}<input className={field + " mt-2"} name="email" type="email" autoComplete="email" required /></label>
-          <label className="block text-sm font-bold">{t.password}<input className={field + " mt-2"} name="password" type="password" autoComplete="current-password" required /></label>
-          <button disabled={busy} type="submit" className="w-full rounded-xl bg-[#E2001A] px-5 py-4 font-extrabold text-white transition hover:bg-[#B8000F] disabled:opacity-60">{busy ? "…" : t.submit} →</button>
-          {message && <p role="status" className="rounded-xl bg-[#FFCC00] p-4 text-sm leading-6 text-[#B8000F]">{message}</p>}
+          <label className="block text-[16px] font-extrabold">{t.email}<input className={field + " mt-2"} name="email" type="email" autoComplete="email" required /></label>
+          <label className="block text-[16px] font-extrabold">{t.password}<input className={field + " mt-2"} name="password" type="password" autoComplete="current-password" required /></label>
+          <button disabled={busy} type="submit" className="ty-btn ty-btn-primary w-full !min-h-[62px] text-[19px]">{busy ? "…" : t.submit} →</button>
+          {message && <p role="status" className="ty-pop rounded-2xl bg-[#FFF4D1] p-4 text-[16px] font-semibold leading-6 text-[#5A3B00]">{message}</p>}
         </form>
-        <div className="mt-6 flex flex-col gap-3"><Link href="/forgot-password" className="text-sm font-bold text-[#E2001A] hover:underline">{t.forgot}</Link><Link href="/" className="inline-block text-sm font-bold text-[#E2001A] hover:underline">← {t.back}</Link></div>
+        <div className="mt-6 grid gap-2"><Link href="/forgot-password" className="ty-btn ty-btn-ghost !min-h-[54px] text-[16px]">{t.forgot}</Link><Link href="/register" className="ty-btn ty-btn-dark !min-h-[54px] text-[16px]">+ {pick(language, { es: "Crear cuenta nueva", en: "Create a new account", ru: "Создать новый аккаунт", fr: "Créer un compte", de: "Neues Konto erstellen", it: "Crea un nuovo account", zh: "创建新账户" })}</Link></div>
       </section>
     </TaxiyaShell>
   );

@@ -227,7 +227,7 @@ export default function AccountPage() {
           <section className="mt-8 rounded-3xl border border-[#F2E7E3] bg-white p-7">
             <p className="text-base font-bold">{message || t.signIn}</p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Link href="/login" className="rounded-xl bg-[#E2001A] px-5 py-3 text-sm font-extrabold text-white">{t.signInLink}</Link>
+              <Link href="/login" className="ty-btn ty-btn-primary text-[17px]">{t.signInLink}</Link>
               <Link href="/register" className="rounded-xl border border-[#FFCC00] px-5 py-3 text-sm font-extrabold text-[#E2001A]">{t.register}</Link>
             </div>
           </section>
@@ -271,7 +271,7 @@ export default function AccountPage() {
                 {profile.role === "passenger" && <section className="rounded-3xl border border-[#F2E7E3] bg-white p-6">
                   <h2 className="text-lg font-black">{t.rides}</h2>
                   <p className="mt-2 text-sm leading-6 text-[#756B6B]">{t.ridesText}</p>
-                  <div className="mt-4 flex flex-wrap gap-2"><Link href="/trips" className="inline-flex rounded-xl bg-[#E2001A] px-5 py-3 text-sm font-extrabold text-white">{t.openRides} →</Link><Link href="/" className="inline-flex rounded-xl border border-[#FFCC00] px-5 py-3 text-sm font-extrabold text-[#E2001A]">{t.bookRide}</Link></div>
+                  <div className="mt-4 flex flex-wrap gap-2"><Link href="/trips" className="inline-flex ty-btn ty-btn-primary text-[17px]">{t.openRides} →</Link><Link href="/" className="inline-flex rounded-xl border border-[#FFCC00] px-5 py-3 text-sm font-extrabold text-[#E2001A]">{t.bookRide}</Link></div>
                 </section>}
               </div>
             </div>
