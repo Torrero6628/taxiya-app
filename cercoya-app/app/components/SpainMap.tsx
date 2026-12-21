@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { provinceMapPoints } from "@/lib/spanish-coverage";
 import { type TaxiyaLanguage, pick } from "@/lib/use-taxiya-language";
-import { loadLeaflet, TILE_ATTRIBUTION, TILE_URL } from "@/lib/leaflet-loader";
+import { loadLeaflet } from "@/lib/leaflet-loader";
 
 type LeafletMap = {
   setView(center: [number, number], zoom: number): LeafletMap;
@@ -73,7 +73,7 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
     const start = () => {
       if (cancelled || !element.current || !window.L || map.current) return;
       const leaflet = window.L;
-      const instance = leaflet.map(element.current, { scrollWheelZoom: false, zoomControl: variant !== "hero" });
+      const instance = leaflet.map(element.current, { scrollWheelZoom: false });
       const latitudes = provinces.map((province) => province.point[0]);
       const longitudes = provinces.map((province) => province.point[1]);
       if (variant === "hero") instance.setView([38.5411, -0.1225], 13);
@@ -81,8 +81,8 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
         [Math.min(...latitudes), Math.min(...longitudes)],
         [Math.max(...latitudes), Math.max(...longitudes)],
       ], { padding: [24, 24], maxZoom: 6 });
-      const tileUrl = TILE_URL;
-      const tileAttribution = TILE_ATTRIBUTION;
+      const tileUrl = process.env.NEXT_PUBLIC_MAP_TILE_URL || "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+      const tileAttribution = process.env.NEXT_PUBLIC_MAP_ATTRIBUTION || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
       leaflet.tileLayer(tileUrl, {
         maxZoom: 19,
         attribution: tileAttribution,

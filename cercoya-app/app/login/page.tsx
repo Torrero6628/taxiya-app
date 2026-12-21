@@ -93,7 +93,7 @@ export default function LoginPage() {
   return (
     <TaxiyaShell>
       <section className="mx-auto max-w-md p-3 sm:p-4">
-        <div className="mb-6 grid h-16 w-16 place-items-center rounded-2xl bg-[#14151A] text-3xl" aria-hidden="true">👋</div>
+        <div className="mb-6 grid h-16 w-16 place-items-center rounded-2xl bg-[#FFCC00] text-3xl ring-4 ring-[#E2001A]" aria-hidden="true">👋</div>
         <h1 className="text-[34px] font-black tracking-[-0.03em]">{t.title}</h1>
         <form onSubmit={submit} className="mt-7 space-y-4">
           <label className="block text-[16px] font-extrabold">{t.email}<input className={field + " mt-2"} name="email" type="email" autoComplete="email" required /></label>

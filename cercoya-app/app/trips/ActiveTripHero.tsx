@@ -37,7 +37,7 @@ function Stepper({ status, language }: { status: string; language: TaxiyaLanguag
     <ol className="mt-5 grid grid-cols-5 gap-1.5" aria-label="progress">
       {labels.map((label, i) => (
         <li key={label} className="flex flex-col items-center gap-1.5">
-          <span className={`h-2 w-full rounded-full transition-all duration-700 ${i < at ? "bg-[#14151A]" : i === at ? "bg-[#FFCC00]" : "bg-[#E3E5EA]"}`} />
+          <span className={`h-2 w-full rounded-full transition-all duration-700 ${i < at ? "bg-[#E2001A]" : i === at ? "bg-[#FFCC00]" : "bg-[#E3E5EA]"}`} />
           <span className={`text-[12.5px] font-extrabold ${i === at ? "text-[#14151A]" : "text-[#8A8F9C]"}`}>{label}</span>
         </li>
       ))}
@@ -55,24 +55,24 @@ export default function ActiveTripHero({ trip, stepKey, language }: { trip: Hero
   const searching = trip?.status === "requested";
 
   return (
-    <section role="status" aria-live="polite" className="ty-rise mt-2 overflow-hidden rounded-[28px] bg-[#14151A] text-white">
+    <section role="status" aria-live="polite" className="ty-rise mt-2 overflow-hidden rounded-[28px] border-[3px] border-[#E2001A] bg-[#FFCC00] text-[#14151A]">
       <div className="p-5 sm:p-6">
         <div className="flex items-start gap-4">
           {searching ? (
             <span className="relative grid h-14 w-14 shrink-0 place-items-center">
               <span className="ty-radar" /><span className="ty-radar r2" /><span className="ty-radar r3" />
-              <span className="relative grid h-12 w-12 place-items-center rounded-full bg-[#FFCC00] text-2xl">🚕</span>
+              <span className="relative grid h-12 w-12 place-items-center rounded-full bg-[#E2001A] text-2xl">🚕</span>
             </span>
           ) : (
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#FFCC00] text-3xl">{stepKey === "rate" ? "⭐" : stepKey === "in_progress" ? "🛣️" : stepKey === "done" || stepKey === "none" ? "👋" : "🚕"}</span>
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#E2001A] text-3xl">{stepKey === "rate" ? "⭐" : stepKey === "in_progress" ? "🛣️" : stepKey === "done" || stepKey === "none" ? "👋" : "🚕"}</span>
           )}
           <div className="min-w-0">
-            <p className="text-[26px] font-black leading-tight tracking-tight">{step.title}</p>
-            <p className="mt-1.5 text-[17px] leading-snug text-white/75">{step.text}</p>
+            <p className="text-[26px] font-black leading-tight tracking-tight text-[#B8000F]">{step.title}</p>
+            <p className="mt-1.5 text-[17px] font-semibold leading-snug text-[#14151A]">{step.text}</p>
           </div>
         </div>
         {trip && <div className="rounded-2xl bg-white p-1 text-[#14151A] mt-5"><div className="px-4 pb-4"><Stepper status={trip.status} language={language} /></div></div>}
-        {(stepKey === "none" || stepKey === "done") && <Link href="/" className="ty-btn ty-btn-primary mt-5 w-full !min-h-[60px] text-lg">{BOOK_BUTTON[language]} →</Link>}
+        {(stepKey === "none" || stepKey === "done") && <Link href="/" className="ty-btn ty-btn-red mt-5 w-full !min-h-[60px] text-lg">{BOOK_BUTTON[language]} →</Link>}
       </div>
       {showMap && trip && (
         <div className="px-2 pb-2">

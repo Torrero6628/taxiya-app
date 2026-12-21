@@ -14,7 +14,7 @@ export default function LegalFooter() {
   }, [language]);
 
   return (
-    <footer lang={language} className="border-t border-white/10 bg-[#0B0C10] px-5 pb-28 pt-6 text-sm text-white/55 lg:pb-6">
+    <footer lang={language} className="border-t border-slate-200 bg-white px-5 py-5 text-sm text-slate-600">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
         <span>© 2026 TAXIYA. {pick(language, {
           es: "Todos los derechos reservados. Prohibida la copia o reproducción total o parcial.",
@@ -26,9 +26,9 @@ export default function LegalFooter() {
           zh: "版权所有。禁止全部或部分复制或转载。",
         })}</span>
         <nav className="flex flex-wrap gap-5" aria-label={t.label}>
-          <Link href="/legal/privacy" className="hover:text-[#FFCC00]">{t.privacy}</Link>
-          <Link href="/legal/terms" className="hover:text-[#FFCC00]">{t.terms}</Link>
-          <Link href="/support" className="hover:text-[#FFCC00]">{t.support}</Link>
+          <Link href="/legal/privacy" className="hover:text-taxiya-red">{t.privacy}</Link>
+          <Link href="/legal/terms" className="hover:text-taxiya-red">{t.terms}</Link>
+          <Link href="/support" className="hover:text-taxiya-red">{t.support}</Link>
         </nav>
       </div>
     </footer>

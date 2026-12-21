@@ -5,13 +5,13 @@ type Step = { title: string; text: string };
 
 const S: Record<Key, Record<TaxiyaLanguage, Step>> = {
   none: {
-    es: { title: "Pide tu taxi", text: "Pulsa el botón amarillo, escribe a dónde vas y pulsa «Pedir Taxi»." },
-    en: { title: "Book your taxi", text: "Press the yellow button, type where you are going and press «Request taxi»." },
-    ru: { title: "Закажи такси", text: "Нажми жёлтую кнопку, напиши, куда едешь, и нажми «Pedir Taxi»." },
-    fr: { title: "Commandez votre taxi", text: "Appuyez sur le bouton jaune, indiquez votre destination et appuyez sur «Commander»." },
-    de: { title: "Taxi bestellen", text: "Drücke den gelben Knopf, gib dein Ziel ein und drücke «Taxi bestellen»." },
-    it: { title: "Prenota il taxi", text: "Premi il pulsante giallo, scrivi dove vai e premi «Chiama taxi»." },
-    zh: { title: "叫车", text: "点击黄色按钮，输入目的地，然后点击「叫车」。" },
+    es: { title: "Pide tu taxi", text: "Pulsa el botón rojo, escribe a dónde vas y pulsa «Pedir Taxi»." },
+    en: { title: "Book your taxi", text: "Press the red button, type where you are going and press «Request taxi»." },
+    ru: { title: "Закажи такси", text: "Нажми красную кнопку, напиши, куда едешь, и нажми «Pedir Taxi»." },
+    fr: { title: "Commandez votre taxi", text: "Appuyez sur le bouton rouge, indiquez votre destination et appuyez sur «Commander»." },
+    de: { title: "Taxi bestellen", text: "Drücke den roten Knopf, gib dein Ziel ein und drücke «Taxi bestellen»." },
+    it: { title: "Prenota il taxi", text: "Premi il pulsante rosso, scrivi dove vai e premi «Chiama taxi»." },
+    zh: { title: "叫车", text: "点击红色按钮，输入目的地，然后点击「叫车」。" },
   },
   requested: {
     es: { title: "Buscando un taxi…", text: "Espera aquí y no cierres esta página. Te avisaremos cuando un conductor acepte." },

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TAXIYA_LANGUAGES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { TaxiyaPin } from "./TaxiyaLogo";
 
 const LANG_NAME: Record<TaxiyaLanguage, string> = { es: "Español", en: "English", ru: "Русский", fr: "Français", de: "Deutsch", it: "Italiano", zh: "中文" };
 
@@ -24,16 +25,16 @@ export function BrandMark({ size = 40 }: { size?: number }) {
 }
 
 export function Wordmark({ className = "" }: { className?: string }) {
-  return <span className={"font-black italic tracking-[-0.04em] " + className}><span className="text-white">TAXI</span><span className="text-[#FFCC00]">YA</span></span>;
+  return <span className={"font-black italic tracking-[-0.03em] text-[#E2001A] [text-shadow:0_2px_0_rgba(0,0,0,0.12)] " + className}>TAXIYA</span>;
 }
 
 export function LanguagePicker({ compact = false }: { compact?: boolean }) {
   const [language, setLanguage] = useTaxiyaLanguage();
   return (
-    <label className="relative flex h-10 items-center gap-1.5 rounded-full border border-white/10 bg-white/10 pl-3 pr-7 text-white hover:bg-white/15">
+    <label className="relative flex h-10 items-center gap-1.5 rounded-full bg-white pl-3 pr-7 text-[#E2001A] shadow-sm">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" /></svg>
       <span className="sr-only">Language / Idioma / Язык</span>
-      <select value={language} onChange={(e) => setLanguage(e.target.value as TaxiyaLanguage)} className="appearance-none bg-transparent text-[13px] font-bold text-white outline-none !shadow-none [&>option]:text-black">
+      <select value={language} onChange={(e) => setLanguage(e.target.value as TaxiyaLanguage)} className="appearance-none bg-transparent text-[13px] font-extrabold text-[#E2001A] outline-none !shadow-none [&>option]:text-black">
         {TAXIYA_LANGUAGES.map((code) => <option key={code} value={code}>{compact ? code.toUpperCase() : LANG_NAME[code]}</option>)}
       </select>
       <svg className="pointer-events-none absolute right-2.5" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
@@ -61,19 +62,20 @@ export function TopBar({ transparent = false }: { transparent?: boolean }) {
   const pathname = usePathname() || "/";
   const items = useNav();
   return (
-    <header className={"sticky top-0 z-[1000] pt-[env(safe-area-inset-top)] " + (transparent ? "" : "ty-glass border-x-0 border-t-0")}>
+    <header className={"sticky top-0 z-[1000] pt-[env(safe-area-inset-top)] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.35)] " + (transparent ? "" : "bg-[#FFCC00]")}>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5" aria-label="TAXIYA">
-          <BrandMark size={38} />
-          <Wordmark className="text-[26px] leading-none" />
+          <TaxiyaPin size={40} />
+          <Wordmark className="text-[28px] leading-none" />
         </Link>
-        <nav className="hidden items-center gap-1 rounded-full border border-white/10 bg-white/5 p-1 lg:flex">
+        <nav className="hidden items-center gap-1 rounded-full bg-white/60 p-1 lg:flex">
           {items.map(([href, label]) => (
-            <Link key={href} href={href} className={`rounded-full px-4 py-2 text-sm font-bold ${isActive(pathname, href) ? "bg-[#FFCC00] text-[#111]" : "text-white/75 hover:text-white"}`}>{label}</Link>
+            <Link key={href} href={href} className={`rounded-full px-4 py-2 text-sm font-bold ${isActive(pathname, href) ? "bg-[#E2001A] text-white" : "text-[#1d1d1d] hover:bg-white"}`}>{label}</Link>
           ))}
         </nav>
         <LanguagePicker compact />
       </div>
+      <div className="ty-stripe" aria-hidden="true" />
     </header>
   );
 }
@@ -83,11 +85,11 @@ export function BottomNav() {
   const items = useNav();
   return (
     <nav aria-label="TAXIYA" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[1000] lg:hidden">
-      <div className="ty-glass mx-auto grid max-w-md grid-cols-4 rounded-[26px] p-1.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.7)]">
+      <div className="ty-glass mx-auto grid max-w-md grid-cols-4 rounded-[26px] p-1.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)]">
         {items.map(([href, label, icon]) => {
           const active = isActive(pathname, href);
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 rounded-[20px] py-2 text-[11px] font-bold ${active ? "bg-[#FFCC00] text-[#111] shadow-[0_8px_20px_-8px_rgba(255,204,0,0.8)]" : "text-white/70"}`}>
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 rounded-[20px] py-2 text-[11px] font-bold ${active ? "bg-[#E2001A] text-white shadow-[0_8px_20px_-8px_rgba(226,0,26,0.8)]" : "text-[#444]"}`}>
               {icon}
               <span>{label}</span>
             </Link>

@@ -36,7 +36,7 @@ const carSvg = (taxi: boolean) => `
 
 const pickupHtml = `<div style="width:46px;height:46px;position:relative;display:grid;place-items:center">
   <span class="ty-radar"></span><span class="ty-radar r2"></span>
-  <div style="width:22px;height:22px;border-radius:50%;background:#14151A;border:4px solid #FFCC00;box-shadow:0 4px 10px rgba(0,0,0,.4);position:relative"></div>
+  <div style="width:22px;height:22px;border-radius:50%;background:#E2001A;border:4px solid #FFCC00;box-shadow:0 4px 10px rgba(0,0,0,.4);position:relative"></div>
 </div>`;
 const destHtml = `<svg viewBox="0 0 40 52" width="34" height="44" style="filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))"><path d="M20 2C10 2 3 9.5 3 19c0 12.5 17 31 17 31s17-18.5 17-31C37 9.5 30 2 20 2z" fill="#E2001A" stroke="#fff" stroke-width="3"/><rect x="13" y="12" width="14" height="13" rx="2" fill="#fff"/></svg>`;
 
@@ -136,7 +136,7 @@ export default function LiveTripMap({ car, pickup = null, destination = null, ph
     if (!ready || !leaflet || !m) return;
     line.current?.remove(); line.current = null;
     if (car && target) {
-      line.current = leaflet.polyline([[car.latitude, car.longitude], [target.latitude, target.longitude]], { color: phase === "to_pickup" ? "#14151A" : "#E2001A", weight: 5, opacity: 0.75, dashArray: "2 10", lineCap: "round" }).addTo(m);
+      line.current = leaflet.polyline([[car.latitude, car.longitude], [target.latitude, target.longitude]], { color: "#E2001A", weight: 5, opacity: 0.75, dashArray: "2 10", lineCap: "round" }).addTo(m);
     }
     if (!follow) return;
     const pts: [number, number][] = [];
@@ -169,11 +169,11 @@ export default function LiveTripMap({ car, pickup = null, destination = null, ph
       <div ref={el} className="absolute inset-0" role="application" aria-label={W({ es: "Mapa del viaje en directo", en: "Live trip map", ru: "Карта поездки онлайн", fr: "Carte du trajet en direct", de: "Live-Fahrtkarte", it: "Mappa corsa dal vivo", zh: "实时行程地图" })} />
 
       {/* ETA card */}
-      <div className="pointer-events-none absolute left-3 top-3 z-[500] flex items-center gap-3 rounded-2xl bg-[#14151A]/92 px-4 py-3 text-white shadow-[0_12px_30px_-10px_rgba(0,0,0,0.7)] backdrop-blur">
+      <div className="pointer-events-none absolute left-3 top-3 z-[500] flex items-center gap-3 rounded-2xl bg-[#E2001A] px-4 py-3 text-white shadow-[0_12px_30px_-10px_rgba(0,0,0,0.7)] backdrop-blur">
         <span className={stale ? "h-[9px] w-[9px] rounded-full bg-[#F59E0B]" : "ty-live-dot"} />
         <div>
           <p className="text-[22px] font-black leading-none tracking-tight text-[#FFCC00]">{etaTitle}</p>
-          <p className="mt-1 text-[13px] font-semibold text-white/70">{etaSub}{km !== null ? ` · ${km < 1 ? Math.round(km * 1000) + " m" : km.toFixed(1).replace(".", ",") + " km"}` : ""}</p>
+          <p className="mt-1 text-[13px] font-semibold text-white/85">{etaSub}{km !== null ? ` · ${km < 1 ? Math.round(km * 1000) + " m" : km.toFixed(1).replace(".", ",") + " km"}` : ""}</p>
         </div>
       </div>
       {ageSec !== null && (

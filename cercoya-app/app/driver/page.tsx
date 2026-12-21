@@ -458,19 +458,19 @@ export default function DriverPage() {
               : openTrips.length > 0 ? "offer" : "wait";
             const step = driverStep(key, language);
             const href = key === "login" ? "/login" : key === "vehicle" ? "/register?role=driver" : key === "verify" ? "/driver/documents" : null;
-            return <div role="status" aria-live="polite" className={"ty-rise mt-6 rounded-[28px] p-5 sm:p-6 " + (key === "offer" ? "bg-[#FFCC00] text-[#111] shadow-[0_20px_50px_-15px_rgba(255,204,0,0.8)]" : "bg-[#14151A] text-white")}>
+            return <div role="status" aria-live="polite" className={"ty-rise mt-6 rounded-[28px] p-5 sm:p-6 " + (key === "offer" ? "bg-[#E2001A] text-white shadow-[0_20px_50px_-15px_rgba(226,0,26,0.8)]" : "border-[3px] border-[#E2001A] bg-[#FFCC00] text-[#14151A]")}>
               <div className="flex items-start gap-4">
-                <span className={"relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-2xl font-black " + (key === "offer" ? "bg-[#14151A] text-[#FFCC00]" : "bg-[#FFCC00] text-[#111]")}>
+                <span className={"relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-2xl font-black " + (key === "offer" ? "bg-[#FFCC00] text-[#E2001A]" : "bg-[#E2001A] text-white")}>
                   {key === "wait" && <><span className="ty-radar" /><span className="ty-radar r2" /></>}
                   <span className="relative">{step.n}</span>
                 </span>
                 <div className="min-w-0">
-                  <p className={"text-[13px] font-black uppercase tracking-[0.14em] " + (key === "offer" ? "text-[#111]/60" : "text-[#FFCC00]")}>{step.n === "!" ? "TAXIYA" : STEP_WORD[language] + " " + step.n + " / 8"}</p>
+                  <p className={"text-[13px] font-black uppercase tracking-[0.14em] " + (key === "offer" ? "text-[#FFCC00]" : "text-[#B8000F]")}>{step.n === "!" ? "TAXIYA" : STEP_WORD[language] + " " + step.n + " / 8"}</p>
                   <p className="mt-1 text-[26px] font-black leading-tight tracking-tight">{step.title}</p>
-                  <p className={"mt-1.5 text-[17px] leading-snug " + (key === "offer" ? "text-[#111]/80" : "text-white/75")}>{step.text}</p>
+                  <p className={"mt-1.5 text-[17px] leading-snug " + (key === "offer" ? "text-white" : "font-semibold text-[#14151A]")}>{step.text}</p>
                 </div>
               </div>
-              {href && <Link href={href} className="ty-btn ty-btn-primary mt-5 w-full !min-h-[60px] text-lg">{STEP_BUTTON[key as "login" | "vehicle" | "verify"][language]} →</Link>}
+              {href && <Link href={href} className="ty-btn ty-btn-red mt-5 w-full !min-h-[60px] text-lg">{STEP_BUTTON[key as "login" | "vehicle" | "verify"][language]} →</Link>}
             </div>;
           })()}
           {!STRIPE_PAYOUTS && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
@@ -553,7 +553,7 @@ export default function DriverPage() {
             <p className="mt-3 flex items-center gap-2.5 rounded-2xl bg-[#F1F2F5] px-4 py-3 text-[15px] font-semibold text-[#14151A]" role="status">{gpsMessage === t.gpsActive ? <span className="ty-live-dot shrink-0" /> : <span className="h-[9px] w-[9px] shrink-0 rounded-full bg-[#F59E0B]" />}{gpsMessage || t.gpsWaiting}{myPos && <span className="ml-auto shrink-0 text-[13px] text-[#5B5F6B]">±{Math.round(myPos.accuracy)} m</span>}</p>
             {!loading && trips.length === 0 && <p className="mt-4 rounded-2xl bg-[#F1F2F5] p-5 text-[16px] font-semibold text-[#5B5F6B]">{t.noTrips}</p>}
             <div className="mt-4 space-y-4">
-              {trips.map((trip) => <article key={trip.id} className="ty-rise rounded-3xl border-2 border-[#14151A] bg-white p-4 sm:p-5">
+              {trips.map((trip) => <article key={trip.id} className="ty-rise rounded-3xl border-[3px] border-[#E2001A] bg-white p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="rounded-full bg-[#FFCC00] px-3 py-1 text-xs font-extrabold uppercase text-[#E2001A]">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
                   <span className="text-sm font-bold text-[#E2001A]">{tripStatus(trip.status)}</span>

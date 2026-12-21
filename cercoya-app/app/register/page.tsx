@@ -176,10 +176,10 @@ export default function RegisterPage() {
         {/* Progress */}
         <div className="flex items-center justify-between">
           <p className="text-[15px] font-extrabold text-[#5B5F6B]">{stepWord} {current + 1} {of} {steps.length}</p>
-          <Link href="/login" className="text-[15px] font-extrabold text-[#14151A] underline decoration-[#FFCC00] decoration-[3px] underline-offset-4">{t.signIn}</Link>
+          <Link href="/login" className="text-[15px] font-extrabold text-[#14151A] underline decoration-[#E2001A] decoration-[3px] underline-offset-4">{t.signIn}</Link>
         </div>
         <div className="mt-2 flex gap-1.5" aria-hidden="true">
-          {steps.map((s, i) => <span key={s.key} className={`h-2 flex-1 rounded-full transition-all duration-500 ${i < current ? "bg-[#14151A]" : i === current ? "bg-[#FFCC00]" : "bg-[#E3E5EA]"}`} />)}
+          {steps.map((s, i) => <span key={s.key} className={`h-2 flex-1 rounded-full transition-all duration-500 ${i < current ? "bg-[#E2001A]" : i === current ? "bg-[#FFCC00]" : "bg-[#E3E5EA]"}`} />)}
         </div>
 
         <h1 key={"h" + current} className="ty-step-in mt-6 text-[34px] font-black leading-tight tracking-[-0.03em]">{steps[current].title}</h1>
@@ -189,8 +189,8 @@ export default function RegisterPage() {
           {/* Step: role */}
           <div ref={(node) => { stepRefs.current[0] = node; }} hidden={steps[current].key !== "role"} className="ty-step-in grid gap-3">
             {(["passenger", "driver"] as const).map((item) => (
-              <button key={item} type="button" onClick={() => { setRole(item); setMessage(""); setStepIndex(1); }} className={`flex items-center gap-4 rounded-3xl border-2 p-5 text-left ${role === item ? "border-[#14151A] bg-[#FFF8D6]" : "border-[#E3E5EA] bg-white"}`}>
-                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#14151A] text-4xl">{item === "passenger" ? "🙋" : "🚖"}</span>
+              <button key={item} type="button" onClick={() => { setRole(item); setMessage(""); setStepIndex(1); }} className={`flex items-center gap-4 rounded-3xl border-2 p-5 text-left ${role === item ? "border-[#E2001A] bg-[#FFF3C4]" : "border-[#E3E5EA] bg-white"}`}>
+                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#E2001A] text-4xl">{item === "passenger" ? "🙋" : "🚖"}</span>
                 <span className="flex-1">
                   <span className="block text-[24px] font-black leading-tight">{t[item]}</span>
                   <span className="mt-0.5 block text-[16px] text-[#5B5F6B]">{item === "passenger"

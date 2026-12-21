@@ -225,7 +225,7 @@ export default function TripsPage() {
           {!loading && !message && trips.length > 0 && <div className="mt-7 space-y-4">
             {trips.map((trip) => <article key={trip.id} className="ty-rise rounded-3xl border-2 border-[#EEF0F3] bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="ty-chip bg-[#14151A] uppercase text-[#FFCC00]">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
+                <span className="ty-chip bg-[#E2001A] uppercase text-white">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>
                 <span className="ty-chip bg-[#F1F2F5] text-[#14151A]">{t[trip.status as keyof typeof t] || trip.status}</span>
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
