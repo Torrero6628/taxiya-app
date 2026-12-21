@@ -52,9 +52,10 @@ type SpainMapProps = {
   showVehicleCount?: boolean;
   language?: TaxiyaLanguage;
   variant?: "card" | "hero";
+  zoomControl?: boolean;
 };
 
-export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, title, showCities = true, showVehicleCount = true, language = "es", variant = "card" }: SpainMapProps) {
+export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, title, showCities = true, showVehicleCount = true, language = "es", variant = "card", zoomControl = true }: SpainMapProps) {
   const labels = { es: { pickup: "Tu punto de recogida", title: "TAXIYA · ESPAÑA", coverage: "Cobertura nacional · 50 provincias + Ceuta y Melilla", referenceCities: "52 territorios señalados", gps: "GPS del conductor", locate: "◎ Mi ubicación", locating: "Localizando…", mapError: "No se pudo cargar el mapa. Comprueba la conexión e inténtalo de nuevo.", location: "Activa la ubicación del teléfono para centrar el mapa.", marked: "Tu ubicación está marcada en el mapa.", denied: "No se pudo obtener la ubicación. Comprueba los permisos del navegador.", marker: "Tu ubicación", zone: "Zona inicial TAXIYA", available: "disponible", nearby: "vehículos disponibles cerca" }, en: { pickup: "Your pickup point", title: "TAXIYA · SPAIN", coverage: "Nationwide coverage · 50 provinces + Ceuta and Melilla", referenceCities: "52 territories marked", gps: "Driver GPS", locate: "◎ My location", locating: "Locating…", mapError: "Could not load the map. Check your connection and try again.", location: "Enable your phone location to center the map.", marked: "Your location is marked on the map.", denied: "Could not get your location. Check browser permissions.", marker: "Your location", zone: "TAXIYA launch area", available: "available", nearby: "nearby vehicles available" }, ru: { pickup: "Место подачи", title: "TAXIYA · ИСПАНИЯ", coverage: "Вся Испания · 50 провинций + Сеута и Мелилья", referenceCities: "Отмечены все 52 территории", gps: "GPS водителя", locate: "◎ Моё местоположение", locating: "Определяем…", mapError: "Не удалось загрузить карту. Проверьте соединение.", location: "Включите геолокацию телефона, чтобы центрировать карту.", marked: "Ваше местоположение отмечено на карте.", denied: "Не удалось определить местоположение. Проверьте разрешения браузера.", marker: "Ваше местоположение", zone: "Стартовая зона TAXIYA", available: "свободен", nearby: "машин рядом" }, fr: { pickup: "Votre point de prise en charge", title: "TAXIYA · ESPAGNE", coverage: "Couverture nationale · 50 provinces + Ceuta et Melilla", referenceCities: "52 territoires indiqués", gps: "GPS du chauffeur", locate: "◎ Ma position", locating: "Localisation…", mapError: "Impossible de charger la carte. Vérifiez votre connexion.", location: "Activez la localisation du téléphone pour centrer la carte.", marked: "Votre position est indiquée sur la carte.", denied: "Position indisponible. Vérifiez les autorisations du navigateur.", marker: "Votre position", zone: "Zone de lancement TAXIYA", available: "disponible", nearby: "véhicules à proximité" }, de: {"pickup":"Dein Abholpunkt","title":"TAXIYA · SPANIEN","coverage":"Landesweite Abdeckung · 50 Provinzen + Ceuta und Melilla","referenceCities":"52 Gebiete markiert","gps":"Fahrer-GPS","locate":"◎ Mein Standort","locating":"Standort wird ermittelt…","mapError":"Karte konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.","location":"Aktiviere den Standort deines Handys, um die Karte zu zentrieren.","marked":"Dein Standort ist auf der Karte markiert.","denied":"Standort nicht verfügbar. Prüfe die Browserberechtigungen.","marker":"Dein Standort","zone":"TAXIYA-Startgebiet","available":"verfügbar","nearby":"Fahrzeuge in der Nähe verfügbar"}, it: {"pickup":"Il tuo punto di partenza","title":"TAXIYA · SPAGNA","coverage":"Copertura nazionale · 50 province + Ceuta e Melilla","referenceCities":"52 territori segnati","gps":"GPS autista","locate":"◎ La mia posizione","locating":"Localizzazione…","mapError":"Impossibile caricare la mappa. Controlla la connessione e riprova.","location":"Attiva la posizione del telefono per centrare la mappa.","marked":"La tua posizione è segnata sulla mappa.","denied":"Impossibile ottenere la posizione. Controlla i permessi del browser.","marker":"La tua posizione","zone":"Zona di lancio TAXIYA","available":"disponibili","nearby":"veicoli disponibili nelle vicinanze"}, zh: {"pickup":"你的上车点","title":"TAXIYA · 西班牙","coverage":"全国覆盖 · 50 个省 + 休达和梅利利亚","referenceCities":"已标注 52 个地区","gps":"司机 GPS","locate":"◎ 我的位置","locating":"正在定位…","mapError":"无法加载地图，请检查网络后重试。","location":"开启手机定位以将地图居中。","marked":"你的位置已在地图上标出。","denied":"无法获取位置，请检查浏览器权限。","marker":"你的位置","zone":"TAXIYA 首发区域","available":"辆可用","nearby":"辆车在附近可用"} }[language];
   const displayPickupLabel = pickupLabel || labels.pickup;
   const displayTitle = title || labels.title;
@@ -73,7 +74,7 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
     const start = () => {
       if (cancelled || !element.current || !window.L || map.current) return;
       const leaflet = window.L;
-      const instance = leaflet.map(element.current, { scrollWheelZoom: false });
+      const instance = leaflet.map(element.current, { scrollWheelZoom: false, zoomControl });
       const latitudes = provinces.map((province) => province.point[0]);
       const longitudes = provinces.map((province) => province.point[1]);
       if (variant === "hero") instance.setView([38.5411, -0.1225], 13);
@@ -107,7 +108,7 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
       userLocationMarker.current?.remove();
       userLocationMarker.current = null;
     };
-  }, [labels.mapError, labels.zone, showCities, variant]);
+  }, [labels.mapError, labels.zone, showCities, variant, zoomControl]);
 
   useEffect(() => {
     if (!mapReady || !map.current || !window.L) return;
