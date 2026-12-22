@@ -3,7 +3,7 @@
 export const SOCIAL_LINKS: { id: "tiktok" | "whatsapp" | "instagram" | "facebook"; label: string; href: string }[] = [
   { id: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@taxiya.es" },
   { id: "whatsapp", label: "WhatsApp", href: "https://wa.me/34697741047?text=Hola%20TAXIYA" },
-  { id: "instagram", label: "Instagram", href: "" },
+  { id: "instagram", label: "Instagram", href: "https://www.instagram.com/taxiya.es/" },
   { id: "facebook", label: "Facebook", href: "" },
 ];
 
