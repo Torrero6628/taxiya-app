@@ -2,7 +2,7 @@
 
 import TaxiyaShell from "../../components/TaxiyaShell";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
-import { TAXIYA_LANGUAGES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -59,7 +59,7 @@ const labels = {
 } as const;
 
 export default function DriverDocumentsPage() {
-  const [language, setLanguage] = useTaxiyaLanguage();
+  const [language] = useTaxiyaLanguage();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
   const [vehicleId, setVehicleId] = useState("");
@@ -141,9 +141,6 @@ export default function DriverDocumentsPage() {
       <section className="mx-auto max-w-3xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
-          <div className="flex gap-1 rounded-full border border-[#E8D9D4] bg-white p-1">
-            {TAXIYA_LANGUAGES.map((code) => <button key={code} type="button" onClick={() => setLanguage(code)} className={language === code ? "rounded-full bg-[#E2001A] px-3 py-2 text-xs font-bold uppercase text-white" : "rounded-full px-3 py-2 text-xs font-bold uppercase"}>{code}</button>)}
-          </div>
         </header>
         <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
         <p className="mt-2 text-sm leading-6 text-[#64766f]">{t.subtitle}</p>

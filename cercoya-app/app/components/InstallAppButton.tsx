@@ -138,7 +138,7 @@ export default function InstallAppButton({ language }: { language: Language }) {
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
-      <div className="relative">
+      <div>
         <button
           type="button"
           onClick={() => void handleInstall()}
@@ -149,19 +149,6 @@ export default function InstallAppButton({ language }: { language: Language }) {
           <span aria-hidden="true">↓</span>
           {installed ? t.installed : t.install}
         </button>
-        {helpOpen && !installed && (
-          <div id="taxiya-install-help" role="status" className="absolute right-0 z-50 mt-3 w-[min(88vw,22rem)] rounded-2xl border-2 border-[#FFCC00] bg-white p-4 text-left text-[#28191A] shadow-xl">
-            <p className="font-extrabold text-[#E2001A]">
-              {helpPlatform === "ios" ? t.iosTitle : helpPlatform === "android" ? t.androidTitle : t.desktopTitle}
-            </p>
-            <p className="mt-2 text-sm leading-6">
-              {helpPlatform === "ios" ? t.ios : helpPlatform === "android" ? t.android : t.desktop}
-            </p>
-            <button type="button" onClick={() => setHelpOpen(false)} className="mt-3 rounded-lg bg-[#FFCC00] px-3 py-2 text-sm font-bold text-[#E2001A]">
-              {t.close}
-            </button>
-          </div>
-        )}
       </div>
 
       <div className="flex items-center gap-1.5" aria-label={t.storeNote}>
@@ -185,6 +172,19 @@ export default function InstallAppButton({ language }: { language: Language }) {
           <span className="text-[11px] font-extrabold leading-tight text-[#28191A]">{t.googlePlay}<span className="block text-[9px] font-semibold text-[#E2001A]">{t.comingSoon}</span></span>
         </button>
       </div>
+      {helpOpen && !installed && (
+        <div id="taxiya-install-help" role="status" className="w-full max-w-[22rem] rounded-2xl border-2 border-[#FFCC00] bg-white p-4 text-left text-[#28191A] shadow-xl">
+          <p className="font-extrabold text-[#E2001A]">
+            {helpPlatform === "ios" ? t.iosTitle : helpPlatform === "android" ? t.androidTitle : t.desktopTitle}
+          </p>
+          <p className="mt-2 text-sm leading-6">
+            {helpPlatform === "ios" ? t.ios : helpPlatform === "android" ? t.android : t.desktop}
+          </p>
+          <button type="button" onClick={() => setHelpOpen(false)} className="mt-3 rounded-lg bg-[#FFCC00] px-3 py-2 text-sm font-bold text-[#E2001A]">
+            {t.close}
+          </button>
+        </div>
+      )}
       <p className="basis-full text-center text-[10px] font-semibold leading-4 text-[#625B5B]">{t.storeNote}</p>
     </div>
   );

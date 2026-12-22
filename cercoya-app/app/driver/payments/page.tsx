@@ -2,7 +2,7 @@
 
 import TaxiyaShell from "../../components/TaxiyaShell";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
-import { TAXIYA_LANGUAGES, type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import { formatEuro } from "@/lib/driver-earnings";
 import Link from "next/link";
 import ReferralCard from "./ReferralCard";
@@ -64,7 +64,7 @@ const BONUS_LABEL: Record<TaxiyaLanguage, string> = { es: "Bonus TAXIYA", en: "T
 type Settings = { accepts_card: boolean; accepts_cash: boolean; terminal_provider: string | null; terminal_reference: string | null };
 
 export default function DriverPaymentsPage() {
-  const [language, setLanguage] = useTaxiyaLanguage();
+  const [language] = useTaxiyaLanguage();
   const t = labels[language];
   const [state, setState] = useState<"loading" | "ready" | "login" | "error">("loading");
   const [balance, setBalance] = useState(0);
@@ -156,14 +156,6 @@ export default function DriverPaymentsPage() {
       <section className="mx-auto max-w-3xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
-          <div className="flex gap-1 rounded-full border border-[#E8D9D4] bg-white p-1">
-            {TAXIYA_LANGUAGES.map((code) => (
-              <button key={code} type="button" onClick={() => setLanguage(code)}
-                className={language === code ? "rounded-full bg-[#E2001A] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold text-[#625B5B]"}>
-                {code.toUpperCase()}
-              </button>
-            ))}
-          </div>
         </header>
         <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
         {state === "loading" && <p className="mt-6 text-sm text-[#625B5B]">{t.loading}</p>}

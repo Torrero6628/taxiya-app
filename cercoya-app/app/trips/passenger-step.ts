@@ -25,7 +25,7 @@ const S: Record<Key, Record<TaxiyaLanguage, Step>> = {
   accepted: {
     es: { title: "¡Taxi asignado!", text: "Un conductor ha aceptado tu viaje. Ve al punto de recogida." },
     en: { title: "Taxi assigned!", text: "A driver accepted your ride. Go to the pickup point." },
-    ru: { title: "Такси назначено!", text: "Водитель принял заказ. Иди к месту посадки." },
+    ru: { title: "Заказ принят водителем", text: "Иди к месту посадки." },
     fr: { title: "Taxi attribué !", text: "Un chauffeur a accepté. Rendez-vous au point de départ." },
     de: { title: "Taxi zugewiesen!", text: "Ein Fahrer hat angenommen. Geh zum Abholort." },
     it: { title: "Taxi assegnato!", text: "Un autista ha accettato. Vai al punto di partenza." },
