@@ -15,7 +15,7 @@ export const PUSH_MESSAGES: Record<PushKind, Record<PushLanguage, { title: strin
   driver_assigned: {
     es: { title: "Conductor asignado", body: "Tu conductor ha aceptado el viaje." },
     en: { title: "Driver assigned", body: "Your driver accepted the trip." },
-    ru: { title: "Водитель назначен", body: "Ваш водитель принял поездку." },
+    ru: { title: "Заказ принят водителем", body: "Открой TAXIYA, чтобы посмотреть поездку." },
     fr: { title: "Chauffeur assigné", body: "Votre chauffeur a accepté la course." }, de: {"title":"Fahrer zugewiesen","body":"Dein Fahrer hat die Fahrt angenommen."}, it: {"title":"Autista assegnato","body":"Il tuo autista ha accettato la corsa."}, zh: {"title":"司机已接单","body":"你的司机已接受行程。"},
   },
   driver_arriving: {
