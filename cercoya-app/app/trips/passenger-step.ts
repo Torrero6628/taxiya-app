@@ -7,7 +7,7 @@ const S: Record<Key, Record<TaxiyaLanguage, Step>> = {
   none: {
     es: { title: "Pide tu taxi", text: "Pulsa el botón rojo, escribe a dónde vas y pulsa «Pedir Taxi»." },
     en: { title: "Book your taxi", text: "Press the red button, type where you are going and press «Request taxi»." },
-    ru: { title: "Закажи такси", text: "Нажми красную кнопку, напиши, куда едешь, и нажми «Pedir Taxi»." },
+    ru: { title: "Закажи такси", text: "Нажми красную кнопку, напиши, куда едешь, и нажми «Заказать такси»." },
     fr: { title: "Commandez votre taxi", text: "Appuyez sur le bouton rouge, indiquez votre destination et appuyez sur «Commander»." },
     de: { title: "Taxi bestellen", text: "Drücke den roten Knopf, gib dein Ziel ein und drücke «Taxi bestellen»." },
     it: { title: "Prenota il taxi", text: "Premi il pulsante rosso, scrivi dove vai e premi «Chiama taxi»." },
