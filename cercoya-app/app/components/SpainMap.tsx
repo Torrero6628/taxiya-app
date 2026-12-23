@@ -150,7 +150,8 @@ export default function SpainMap({ vehicles = [], pickup = null, pickupLabel, ti
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const point: [number, number] = [position.coords.latitude, position.coords.longitude];
-        map.current?.setView(point, 14);
+        if (!map.current) return; // the page was left while the phone was still locating
+        map.current.setView(point, 14);
         userLocationMarker.current?.remove();
         if (window.L) {
           userLocationMarker.current = window.L.marker(point, {

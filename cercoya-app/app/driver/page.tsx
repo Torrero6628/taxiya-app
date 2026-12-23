@@ -1,6 +1,7 @@
 "use client";
 
 import TaxiyaShell from "../components/TaxiyaShell";
+import InstallAppButton from "../components/InstallAppButton";
 import Link from "next/link";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
@@ -441,9 +442,9 @@ export default function DriverPage() {
       <ReferralClaim />
       <div className="mx-auto max-w-3xl">
         <section className="p-2 sm:p-3">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div><h1 className="text-[34px] font-black tracking-[-0.03em]">{t.title}</h1><p className="mt-1 text-[16px] text-[#5B5F6B]">{t.subtitle}</p><div className="mt-4"><DocumentStatusBanner /></div></div>
-            <button type="button" onClick={() => void loadData()} disabled={loading} className="flex h-12 items-center gap-2 rounded-2xl bg-[#F1F2F5] px-4 text-[15px] font-extrabold text-[#14151A] disabled:opacity-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" className={loading ? "animate-spin" : ""}><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" /></svg>{t.refresh}</button>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0"><h1 className="text-[26px] font-black leading-tight tracking-[-0.03em] sm:text-[34px]">{t.title}</h1><p className="mt-1 text-[16px] text-[#5B5F6B]">{t.subtitle}</p><div className="mt-4"><DocumentStatusBanner /></div></div>
+            <button type="button" onClick={() => void loadData()} disabled={loading} aria-label={t.refresh} className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-[#F1F2F5] px-4 text-[15px] font-extrabold text-[#14151A] disabled:opacity-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" className={loading ? "animate-spin" : ""}><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" /></svg><span className="hidden sm:inline">{t.refresh}</span></button>
           </div>
           {!loading && (() => {
             const signedOut = message === SIGNED_OUT;
@@ -473,6 +474,7 @@ export default function DriverPage() {
               {href && <Link href={href} className="ty-btn ty-btn-red mt-5 w-full !min-h-[60px] text-lg">{STEP_BUTTON[key as "login" | "vehicle" | "verify"][language]} →</Link>}
             </div>;
           })()}
+          {trips.length === 0 && openTrips.length === 0 && <div className="mt-6"><InstallAppButton language={language} /></div>}
           {!STRIPE_PAYOUTS && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div><h2 className="font-extrabold">{PAY_LABEL[language].title}</h2><p className="mt-1 text-sm text-[#625B5B]">{PAY_LABEL[language].text}</p></div>
@@ -576,13 +578,6 @@ export default function DriverPage() {
                 <button type="button" disabled={saving === trip.id} onClick={() => void advanceTrip(trip)} className={"ty-btn mt-5 w-full !min-h-[66px] text-[20px] " + (trip.status === "in_progress" ? "ty-btn-red" : "ty-btn-primary")}>{saving === trip.id ? t.saving : trip.status === "accepted" ? t.go : trip.status === "driver_arriving" ? t.start : t.complete}</button>
               </article>)}
             </div>
-          </div>
-          <div className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <Link href="/" className="flex min-h-[56px] items-center justify-center rounded-2xl bg-[#F1F2F5] px-3 text-center text-[15px] font-extrabold text-[#14151A] hover:bg-[#E6E8EC]">← {t.back}</Link>
-            <Link href="/trips" className="flex min-h-[56px] items-center justify-center rounded-2xl bg-[#F1F2F5] px-3 text-center text-[15px] font-extrabold text-[#14151A] hover:bg-[#E6E8EC]">{pick(language, { es: "Mis viajes", en: "My rides", ru: "Мои поездки", fr: "Mes trajets", de: "Meine Fahrten", it: "Le mie corse", zh: "我的行程" })}</Link>
-            {!STRIPE_PAYOUTS && <Link href="/driver/payments" className="flex min-h-[56px] items-center justify-center rounded-2xl bg-[#F1F2F5] px-3 text-center text-[15px] font-extrabold text-[#14151A] hover:bg-[#E6E8EC]">{PAY_LABEL[language].title}</Link>}
-            <Link href="/driver/earnings" className="flex min-h-[56px] items-center justify-center rounded-2xl bg-[#F1F2F5] px-3 text-center text-[15px] font-extrabold text-[#14151A] hover:bg-[#E6E8EC]">{pick(language, { es: "Ganancias", en: "Earnings", ru: "Заработок", fr: "Gains", de: "Einnahmen", it: "Guadagni", zh: "收入" })}</Link>
-            <Link href="/driver/documents" className="flex min-h-[56px] items-center justify-center rounded-2xl bg-[#F1F2F5] px-3 text-center text-[15px] font-extrabold text-[#14151A] hover:bg-[#E6E8EC]">{pick(language, { es: "Documentos", en: "Documents", ru: "Документы", fr: "Documents", de: "Dokumente", it: "Documenti", zh: "证件" })}</Link>
           </div>
         </section>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import TaxiyaShell from "../components/TaxiyaShell";
+import InstallAppButton from "../components/InstallAppButton";
 import DeleteAccountSection from "./DeleteAccountSection";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -30,6 +31,9 @@ const copy = {
 } as const;
 
 const field = "w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#E2001A] focus:ring-4 focus:ring-[#E2001A]/10";
+
+// Passengers pay the driver in the car; saved cards exist only in the Stripe mode.
+const STRIPE_CARDS = process.env.NEXT_PUBLIC_TAXIYA_PAYMENT_MODE === "stripe";
 
 export default function AccountPage() {
   const [language] = useTaxiyaLanguage();
@@ -262,7 +266,7 @@ export default function AccountPage() {
                     <button disabled={adding} className="w-full rounded-xl border border-[#FFCC00] px-4 py-3 text-sm font-extrabold text-[#E2001A] disabled:opacity-60">{adding ? t.adding : t.add}</button>
                   </form>
                 </section>}
-                {profile.role === "passenger" && <section className="rounded-3xl border border-[#F2E7E3] bg-white p-6">
+                {STRIPE_CARDS && profile.role === "passenger" && <section className="rounded-3xl border border-[#F2E7E3] bg-white p-6">
                   <h2 className="text-lg font-black">{t.payments}</h2>
                   <p className="mt-3 text-sm font-bold">{profile.stripe_default_payment_method_id ? t.cardSaved : t.noCard}</p>
                   <p className="mt-2 text-xs leading-5 text-[#756B6B]">{t.cardPreview}</p>
@@ -275,6 +279,7 @@ export default function AccountPage() {
                 </section>}
               </div>
             </div>
+            <div className="mt-6 max-w-xl"><InstallAppButton language={language} /></div>
             <DeleteAccountSection language={language} />
             <div className="mt-6 flex justify-end"><button type="button" onClick={() => void signOut()} disabled={signingOut} className="rounded-xl border border-[#E5E5E5] bg-white px-5 py-3 text-sm font-bold text-[#E2001A] disabled:opacity-60">{signingOut ? "…" : t.logout}</button></div>
           </>

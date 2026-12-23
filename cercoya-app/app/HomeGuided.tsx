@@ -1,9 +1,10 @@
 "use client";
 
 import { getTaxiyaSession } from "@/lib/taxiya-session";
+import { useTaxiyaRole } from "@/lib/use-taxiya-role";
 import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { translateBookingError } from "@/lib/booking-errors";
 import { useRouter } from "next/navigation";
@@ -105,11 +106,17 @@ const copy = {
   }, de: {"navHow":"So funktioniert es","navDrivers":"Fahrer","switchDriver":"Fahrten annehmen","switchPassenger":"Ich bin Fahrgast","eyebrow":"Intelligente Mobilität in Spanien","heroA":"Deine Fahrt.","heroB":"Dein Weg.","intro":"Finde ein Taxi oder einen VTC, wann immer du eines brauchst. Wir verbinden Fahrgäste und Fahrer, damit du dich in Spanien leichter bewegst.","rideTab":"Ich brauche eine Fahrt","driverTab":"Fahrten annehmen","serviceLabel":"Wähle deinen Service","taxiSub":"Taxiservice","vtcSub":"Mietwagen mit Fahrer","pickup":"Abholort","pickupPh":"Wo sollen wir dich abholen?","pickupProvince":"Provinz der Abholung","pickupProvincePh":"z. B. Madrid, Alicante, Valencia","destination":"Ziel","destinationPh":"Wohin möchtest du?","search":"Fahrzeug suchen","fillFields":"Bitte gib Abholort und Ziel ein.","pickupGpsRequired":"Wähle die Provinz und bestätige den Abholpunkt per GPS, bevor du ein Fahrzeug anforderst.","ratingRequired":"Bitte bewerte deine letzte Fahrt (1 bis 5 Sterne), bevor du eine neue anforderst.","ready":"Anfrage gesendet. Wir suchen ein verfügbares Fahrzeug.","loginRequired":"Melde dich an, um eine Fahrt anzufordern.","sending":"Anfrage wird gesendet…","requestError":"Deine Anfrage konnte nicht gesendet werden. Bitte versuche es erneut.","login":"Anmelden","myTrips":"Meine Fahrten","driverTitle":"Fahre mit TAXIYA","driverText":"Registriere dein Fahrzeug, lege deine Verfügbarkeit fest und erhalte Fahrtanfragen. Taxi- und VTC-Lizenzen werden gesondert geprüft.","driverCta":"Mehr erfahren","driverNote":"Erstelle hier dein Fahrerkonto und registriere dein Fahrzeug.","benefits":["Taxi & VTC","Geprüfte Fahrer","50 Provinzen + Ceuta und Melilla"],"mapLabel":"TAXIYA · Spanien","mapTitle":"Deine Mobilität, vernetzt","mapSub":"Eine Plattform. Zwei Services.","mapChoose":"Wähle, wie du reisen möchtest.","steps":["ANFRAGEN","WÄHLEN","FAHREN"],"twoServices":"Zwei Services","sectionEyebrow":"Einfach von Anfang an","sectionTitle":"So funktioniert TAXIYA","stepsTitle":["Ziel eingeben","Fahrzeug finden","Fahrt genießen"],"stepsText":["Sag uns, wo du bist und wohin du möchtest.","Wir verbinden deine Anfrage mit verfügbaren Angeboten.","Fahre mit geprüften Fahrern und Fahrzeugen."],"footer":"Vernetzte Mobilität in 50 Provinzen + Ceuta und Melilla.","footerTag":"Taxi & VTC · Fahrerprüfung","rights":"Alle Rechte vorbehalten.","noticeDriver":"Du kannst hier jetzt dein Fahrerkonto erstellen und dein Fahrzeug registrieren."}, it: {"navHow":"Come funziona","navDrivers":"Autisti","switchDriver":"Accetta corse","switchPassenger":"Sono un passeggero","eyebrow":"Mobilità intelligente in Spagna","heroA":"Il tuo viaggio.","heroB":"A modo tuo.","intro":"Trova un taxi o un NCC quando ti serve. Colleghiamo passeggeri e autisti per muoversi in Spagna più facilmente.","rideTab":"Mi serve una corsa","driverTab":"Accetta corse","serviceLabel":"Scegli il servizio","taxiSub":"Servizio taxi","vtcSub":"Noleggio con conducente","pickup":"Punto di partenza","pickupPh":"Dove ti veniamo a prendere?","pickupProvince":"Provincia di partenza","pickupProvincePh":"es. Madrid, Alicante, Valencia","destination":"Destinazione","destinationPh":"Dove vuoi andare?","search":"Cerca un veicolo","fillFields":"Inserisci il punto di partenza e la destinazione.","pickupGpsRequired":"Seleziona la provincia e conferma il punto di partenza con il GPS prima di richiedere un veicolo.","ratingRequired":"Valuta la corsa precedente (da 1 a 5 stelle) prima di richiederne una nuova.","ready":"Richiesta inviata. Stiamo cercando un veicolo disponibile.","loginRequired":"Accedi per richiedere una corsa.","sending":"Invio della richiesta…","requestError":"Impossibile inviare la richiesta. Riprova.","login":"Accedi","myTrips":"Le mie corse","driverTitle":"Guida con TAXIYA","driverText":"Registra il tuo veicolo, imposta la disponibilità e ricevi richieste di corsa. Le licenze taxi e VTC vengono verificate separatamente.","driverCta":"Voglio saperne di più","driverNote":"Crea qui il tuo account autista e registra il veicolo.","benefits":["Taxi & VTC","Autisti verificati","50 province + Ceuta e Melilla"],"mapLabel":"TAXIYA · Spagna","mapTitle":"La tua mobilità, connessa","mapSub":"Una piattaforma. Due servizi.","mapChoose":"Scegli come vuoi viaggiare.","steps":["RICHIEDI","SCEGLI","VIAGGIA"],"twoServices":"Due servizi","sectionEyebrow":"Semplice fin dall'inizio","sectionTitle":"Come funziona TAXIYA","stepsTitle":["Inserisci la destinazione","Trova il veicolo","Goditi il viaggio"],"stepsText":["Dicci dove sei e dove vuoi andare.","Abbiniamo la tua richiesta alle opzioni disponibili.","Viaggia con autisti e veicoli verificati."],"footer":"Mobilità connessa in 50 province + Ceuta e Melilla.","footerTag":"Taxi & VTC · Verifica autisti","rights":"Tutti i diritti riservati.","noticeDriver":"Ora puoi creare qui il tuo account autista e registrare il veicolo."}, zh: {"navHow":"使用方法","navDrivers":"司机","switchDriver":"接单","switchPassenger":"我是乘客","eyebrow":"西班牙智能出行","heroA":"你的旅程，","heroB":"随你而行。","intro":"随时叫出租车或网约车（VTC）。我们连接乘客与司机，让你在西班牙出行更方便。","rideTab":"我要叫车","driverTab":"接单","serviceLabel":"选择服务","taxiSub":"出租车服务","vtcSub":"带司机租车（VTC）","pickup":"上车地点","pickupPh":"我们去哪里接你？","pickupProvince":"上车省份","pickupProvincePh":"例如 Madrid、Alicante、Valencia","destination":"目的地","destinationPh":"你要去哪里？","search":"寻找车辆","fillFields":"请输入上车地点和目的地。","pickupGpsRequired":"叫车前请选择省份并用 GPS 确认上车点。","ratingRequired":"叫新车前请先为上一次行程评分（1 至 5 星）。","ready":"请求已发送，正在寻找可用车辆。","loginRequired":"请登录后叫车。","sending":"正在发送请求…","requestError":"请求发送失败，请重试。","login":"登录","myTrips":"我的行程","driverTitle":"加入 TAXIYA 当司机","driverText":"登记车辆、设置接单状态即可接收订单。出租车和 VTC 许可证将单独审核。","driverCta":"了解更多","driverNote":"在这里创建司机账户并登记车辆。","benefits":["出租车 & VTC","认证司机","50 个省 + 休达和梅利利亚"],"mapLabel":"TAXIYA · 西班牙","mapTitle":"出行，一网相连","mapSub":"一个平台，两种服务。","mapChoose":"选择你的出行方式。","steps":["叫车","选择","出发"],"twoServices":"两种服务","sectionEyebrow":"从一开始就很简单","sectionTitle":"TAXIYA 如何运作","stepsTitle":["输入目的地","找到车辆","享受旅程"],"stepsText":["告诉我们你在哪里、要去哪里。","我们为你的请求匹配可用车辆。","乘坐经过认证的司机和车辆出行。"],"footer":"覆盖 50 个省 + 休达和梅利利亚的互联出行。","footerTag":"出租车 & VTC · 司机认证","rights":"版权所有。","noticeDriver":"你现在可以在这里创建司机账户并登记车辆。"},
 } as const;
 
+const noSubscription = () => () => undefined;
+
 export default function HomeGuided() {
   const router = useRouter();
   const [service, setService] = useState<Service>("taxi");
   const [payMethod, setPayMethod] = useState<"in_car_card" | "in_car_cash">("in_car_card");
   const [language] = useTaxiyaLanguage();
+  const role = useTaxiyaRole();
+  const onClient = useSyncExternalStore(noSubscription, () => true, () => false);
+  // A driver works from the driver panel; the booking page is for passengers.
+  useEffect(() => { if (role === "driver") router.replace("/driver"); }, [role, router]);
   const [pickup, setPickup] = useState("");
   const [pickupProvince, setPickupProvince] = useState("");
   const [destination, setDestination] = useState("");
@@ -348,7 +355,7 @@ export default function HomeGuided() {
 
       {/* Full-bleed live map behind everything */}
       <div className="fixed inset-x-0 top-0 z-0 h-[58dvh] lg:h-[100dvh]">
-        <SpainMap variant="hero" zoomControl={false} vehicles={nearbyVehicles} pickup={pickupCoordinates} language={language} />
+        {onClient && role !== "driver" && <SpainMap variant="hero" zoomControl={false} vehicles={nearbyVehicles} pickup={pickupCoordinates} language={language} />}
       </div>
 
       <div className="relative z-[900]"><TopBar /></div>
@@ -453,20 +460,22 @@ export default function HomeGuided() {
           )}
           {notice && <p ref={noticeRef} role="status" className="ty-pop mt-4 flex gap-3 rounded-2xl bg-[#FFF4D1] p-4 text-[16px] font-semibold leading-6 text-[#5A3B00]"><span aria-hidden="true" className="text-xl">💡</span><span>{notice}</span></p>}
 
-          <div className="mt-5 grid grid-cols-2 gap-2">
+          {role === "guest" && <><div className="mt-5 grid grid-cols-2 gap-2">
             <Link href="/login" className="ty-btn ty-btn-ghost !min-h-[52px] text-[16px]">{t.login}</Link>
             <Link href="/register" className="ty-btn ty-btn-dark !min-h-[52px] text-[16px]">{L({ es: "Crear cuenta", en: "Sign up", ru: "Регистрация", fr: "S'inscrire", de: "Registrieren", it: "Registrati", zh: "注册" })}</Link>
           </div>
-          <Link href="/driver" className="mt-3 flex items-center justify-between rounded-2xl bg-[#E2001A] px-4 py-4 text-white">
+          <Link href="/register?role=driver" className="mt-3 flex items-center justify-between rounded-2xl bg-[#E2001A] px-4 py-4 text-white">
             <span className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#FFCC00] text-[#111]"><TaxiyaPin size={30} /></span><span><span className="block text-[16px] font-extrabold">{L({ es: "¿Eres conductor?", en: "Are you a driver?", ru: "Ты водитель?", fr: "Vous êtes chauffeur ?", de: "Bist du Fahrer?", it: "Sei un autista?", zh: "你是司机吗？" })}</span><span className="block text-[14px] text-white/90">{t.driverNote}</span></span></span>
             <span aria-hidden="true" className="text-2xl text-[#FFCC00]">→</span>
-          </Link>
+          </Link></>}
         </form>
       </div>
 
       {/* Below the fold: trust, how it works, install */}
       <div className="relative z-[600] bg-[#FFCC00] lg:mt-10">
-        <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
+        <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6"><div className="max-w-xl"><InstallAppButton language={language} /></div></div>
+
+        <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
           <div className="flex flex-wrap gap-2">
             {benefits.map((benefit) => <span key={benefit} className="ty-chip bg-white !text-[14px] text-[#14151A] shadow-sm"><span className="text-[#E2001A]">✓</span> {benefit}</span>)}
           </div>
@@ -487,8 +496,6 @@ export default function HomeGuided() {
             </div>
           </div>
         </section>
-
-        <div className="mx-auto max-w-6xl px-4 sm:px-6"><div className="max-w-xl rounded-[28px] bg-white p-2 shadow-sm"><InstallAppButton language={language} /></div></div>
 
         <DownloadQr language={language} />
       </div>
