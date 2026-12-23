@@ -510,13 +510,13 @@ export default function DriverPage() {
                 <p className="text-sm font-bold text-[#80551b]">{statusLabel(vehicle.verification_status)}</p>
                 {vehicle.verification_status !== "suspended" && <>
                   <p className="mt-2 text-sm leading-6 text-[#5c4a2e]">{pick(language, {
-                    es: "Siguiente paso: sube tus documentos (licencia o autorización, permiso de conducir, ficha técnica y seguro). TAXIYA los revisará y activará tu vehículo.",
-                    en: "Next step: upload your documents (licence or permit, driving licence, vehicle registration and insurance). TAXIYA will check them and activate your vehicle.",
-                    ru: "Следующий шаг: загрузи документы (лицензия или разрешение, водительские права, техпаспорт и страховка). TAXIYA проверит их и активирует машину.",
-                    fr: "Étape suivante : déposez vos documents (licence ou autorisation, permis de conduire, carte grise et assurance). TAXIYA les vérifiera et activera votre véhicule.",
-                    de: "Nächster Schritt: Lade deine Dokumente hoch (Lizenz oder Genehmigung, Führerschein, Fahrzeugschein und Versicherung). TAXIYA prüft sie und schaltet dein Fahrzeug frei.",
-                    it: "Prossimo passo: carica i documenti (licenza o autorizzazione, patente, libretto e assicurazione). TAXIYA li verificherà e attiverà il veicolo.",
-                    zh: "下一步：上传证件（营运执照或许可、驾照、车辆行驶证和保险）。TAXIYA 审核后将启用你的车辆。",
+                    es: "Siguiente paso: sube tus 7 documentos: DNI o TIE, permiso de conducir, certificado DGT, licencia de taxi, permiso de circulación, seguro e ITV. TAXIYA los revisará y activará tu vehículo.",
+                    en: "Next step: upload your 7 documents: ID, driving licence, DGT record, taxi licence, vehicle registration, insurance and ITV. TAXIYA will check them and activate your vehicle.",
+                    ru: "Следующий шаг: загрузи 7 документов: DNI или TIE, водительские права, справка DGT, лицензия такси, регистрация машины, страховка и ITV. TAXIYA проверит их и активирует машину.",
+                    fr: "Étape suivante : déposez vos 7 documents : pièce d’identité, permis de conduire, certificat DGT, licence de taxi, carte grise, assurance et ITV. TAXIYA les vérifiera et activera votre véhicule.",
+                    de: "Nächster Schritt: Lade deine 7 Dokumente hoch: Ausweis, Führerschein, DGT-Auszug, Taxilizenz, Fahrzeugschein, Versicherung und ITV. TAXIYA prüft sie und schaltet dein Fahrzeug frei.",
+                    it: "Prossimo passo: carica i tuoi 7 documenti: documento d’identità, patente, certificato DGT, licenza taxi, libretto, assicurazione e ITV. TAXIYA li verificherà e attiverà il veicolo.",
+                    zh: "下一步：上传 7 份证件：身份证件、驾照、DGT 记录、出租车执照、车辆登记证、保险和 ITV。TAXIYA 审核后将启用你的车辆。",
                   })}</p>
                   <Link href="/driver/documents" className="mt-3 inline-block ty-btn ty-btn-primary text-[17px]">{pick(language, { es: "Subir documentos", en: "Upload documents", ru: "Загрузить документы", fr: "Déposer les documents", de: "Dokumente hochladen", it: "Carica documenti", zh: "上传证件" })}</Link>
                 </>}
