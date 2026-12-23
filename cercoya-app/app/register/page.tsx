@@ -132,7 +132,7 @@ export default function RegisterPage() {
           ? result.expires_at
           : Math.floor(Date.now() / 1000) + (result.expires_in || 3600);
         localStorage.setItem("taxiya_session", JSON.stringify({ access_token: result.access_token, refresh_token: result.refresh_token, user_id: result.user.id, expires_at: expiresAt }));
-        router.push(role === "passenger" ? "/account" : "/");
+        router.push(role === "passenger" ? "/account" : "/driver");
         return;
       }
       setMessage(role === "driver" ? t.signed : t.success);
@@ -206,7 +206,7 @@ export default function RegisterPage() {
           {/* Step: me */}
           <div ref={(node) => { stepRefs.current[1] = node; }} hidden={steps[current].key !== "me"} className="ty-step-in space-y-5">
             <label className="block text-[16px] font-extrabold">{t.name}<input className={field} name="fullName" autoComplete="name" required /></label>
-            <label className="block text-[16px] font-extrabold">{t.phone}<input className={field} name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+34 600 000 000" /></label>
+            <label className="block text-[16px] font-extrabold">{t.phone}<input className={field} name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+34 600 000 000" required={role === "driver"} /></label>
           </div>
 
           {/* Step: account */}

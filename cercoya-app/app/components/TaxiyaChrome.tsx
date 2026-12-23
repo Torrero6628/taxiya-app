@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TAXIYA_LANGUAGES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { useTaxiyaRole } from "@/lib/use-taxiya-role";
 import { TaxiyaPin } from "./TaxiyaLogo";
 
 const LANG_NAME: Record<TaxiyaLanguage, string> = { es: "Español", en: "English", ru: "Русский", fr: "Français", de: "Deutsch", it: "Italiano", zh: "中文" };
@@ -42,8 +43,16 @@ export function LanguagePicker({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function useNav() {
+// Drivers and passengers each get their own look and menu. A guest who opens the driver area sees the driver look.
+function useDriverLook() {
+  const pathname = usePathname() || "/";
+  const role = useTaxiyaRole();
+  return role === "driver" || (role === "guest" && pathname.startsWith("/driver"));
+}
+
+function useNav(): [string, string, ReactNode][] {
   const [language] = useTaxiyaLanguage();
+  const role = useTaxiyaRole();
   const L = (v: Record<TaxiyaLanguage, string>) => pick(language, v);
   const items: [string, string, ReactNode][] = [
     ["/", L({ es: "Pedir", en: "Ride", ru: "Заказ", fr: "Course", de: "Fahrt", it: "Corsa", zh: "叫车" }), <svg key="h" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.6" /></svg>],
@@ -51,22 +60,36 @@ function useNav() {
     ["/driver", L({ es: "Conductor", en: "Driver", ru: "Водитель", fr: "Chauffeur", de: "Fahrer", it: "Autista", zh: "司机" }), <svg key="d" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" aria-hidden="true"><path d="M4 13l2.4-5.2A2.5 2.5 0 0 1 8.7 6.3h8.6a2.5 2.5 0 0 1 2.3 1.5L22 13" /><rect x="2.5" y="12.5" width="21" height="5.5" rx="2" /><circle cx="7.5" cy="18.5" r="1.8" fill="currentColor" /><circle cx="18.5" cy="18.5" r="1.8" fill="currentColor" /></svg>],
     ["/account", L({ es: "Perfil", en: "Profile", ru: "Профиль", fr: "Profil", de: "Profil", it: "Profilo", zh: "我的" }), <svg key="p" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.3-4.2 4.4-6.4 8-6.4s6.7 2.2 8 6.4" /></svg>],
   ];
+  if (role === "passenger") return items.filter(([href]) => href !== "/driver");
+  if (role === "driver") {
+    const icon = (key: string, path: ReactNode) => <svg key={key} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{path}</svg>;
+    return [
+      ["/driver", L({ es: "Trabajo", en: "Work", ru: "Работа", fr: "Travail", de: "Arbeit", it: "Lavoro", zh: "接单" }), items[2][2]],
+      ["/driver/documents", L({ es: "Documentos", en: "Documents", ru: "Документы", fr: "Documents", de: "Dokumente", it: "Documenti", zh: "证件" }), icon("dd", <><path d="M6 3h8l4 4v14H6z" /><path d="M9 12h6M9 16h6" /></>)],
+      ["/driver/payments", L({ es: "Saldo", en: "Balance", ru: "Баланс", fr: "Solde", de: "Guthaben", it: "Saldo", zh: "余额" }), icon("dp", <><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10.5h18M15.5 15h2" /></>)],
+      ["/driver/earnings", L({ es: "Ingresos", en: "Earnings", ru: "Доход", fr: "Gains", de: "Umsatz", it: "Guadagni", zh: "收入" }), icon("de", <path d="M5 20V11M12 20V4M19 20v-6" />)],
+      items[3],
+    ];
+  }
   return items;
 }
 
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
+  return href === "/" || (href === "/driver" && /^\/driver\/(documents|payments|earnings)/.test(pathname)) ? pathname === href : pathname === href || pathname.startsWith(href + "/");
 }
 
 export function TopBar({ transparent = false }: { transparent?: boolean }) {
   const pathname = usePathname() || "/";
   const items = useNav();
+  const driver = useDriverLook();
+  const role = useTaxiyaRole();
+  const [language] = useTaxiyaLanguage();
   return (
-    <header className={"sticky top-0 z-[1000] pt-[env(safe-area-inset-top)] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.35)] " + (transparent ? "" : "bg-[#FFCC00]")}>
+    <header className={"sticky top-0 z-[1000] pt-[env(safe-area-inset-top)] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.35)] " + (driver ? "bg-[#14151A]" : transparent ? "" : "bg-[#FFCC00]")}>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="TAXIYA">
+        <Link href={role === "driver" ? "/driver" : "/"} className="flex min-w-0 items-center gap-2.5" aria-label="TAXIYA">
           <TaxiyaPin size={40} />
-          <Wordmark className="text-[28px] leading-none" />
+          <span className="min-w-0"><Wordmark className={driver ? "block text-[24px] leading-none !text-[#FFCC00]" : "text-[28px] leading-none"} />{driver && <span className="mt-1 block text-[11px] font-extrabold uppercase leading-none tracking-[0.14em] text-white">{pick(language, { es: "Conductor", en: "Driver", ru: "Водитель", fr: "Chauffeur", de: "Fahrer", it: "Autista", zh: "司机" })}</span>}</span>
         </Link>
         <nav className="hidden items-center gap-1 rounded-full bg-white/60 p-1 lg:flex">
           {items.map(([href, label]) => (
@@ -83,13 +106,14 @@ export function TopBar({ transparent = false }: { transparent?: boolean }) {
 export function BottomNav() {
   const pathname = usePathname() || "/";
   const items = useNav();
+  const driver = useDriverLook();
   return (
     <nav aria-label="TAXIYA" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[1000] lg:hidden">
-      <div className="ty-glass mx-auto grid max-w-md grid-cols-4 rounded-[26px] p-1.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)]">
+      <div className={"mx-auto grid max-w-md rounded-[26px] p-1.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)] " + (driver ? "bg-[#14151A] " : "ty-glass ") + (items.length === 5 ? "grid-cols-5" : items.length === 3 ? "grid-cols-3" : "grid-cols-4")}>
         {items.map(([href, label, icon]) => {
           const active = isActive(pathname, href);
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 rounded-[20px] py-2 text-[11px] font-bold ${active ? "bg-[#E2001A] text-white shadow-[0_8px_20px_-8px_rgba(226,0,26,0.8)]" : "text-[#444]"}`}>
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 rounded-[20px] py-2 ${items.length === 5 ? "text-[10px] tracking-tight" : "text-[11px]"} font-bold ${active ? "bg-[#E2001A] text-white shadow-[0_8px_20px_-8px_rgba(226,0,26,0.8)]" : driver ? "text-[#D5D7DD]" : "text-[#444]"}`}>
               {icon}
               <span>{label}</span>
             </Link>

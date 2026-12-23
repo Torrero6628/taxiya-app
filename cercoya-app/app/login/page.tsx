@@ -80,7 +80,7 @@ export default function LoginPage() {
         expires_at: expiresAt,
       }));
       setMessage(t.success);
-      router.push("/account");
+      router.push(result.user?.user_metadata?.role === "driver" ? "/driver" : "/account");
     } catch (error) {
       setMessage(error instanceof TypeError ? t.connectionError : error instanceof Error ? error.message : t.error);
     } finally {
