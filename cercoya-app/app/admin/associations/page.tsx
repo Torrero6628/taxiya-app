@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 
@@ -62,7 +61,6 @@ export default function AdminAssociationsPage() {
   return (
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A]">
       <section className="mx-auto max-w-4xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 sm:p-9">
-        <Link href="/admin" className="text-sm font-bold text-[#E2001A]">← Admin</Link>
         <h1 className="mt-3 text-3xl font-black">Asociaciones de taxi</h1>
         <p className="mt-2 text-sm text-[#625B5B]">Cada asociación recibe una parte (por defecto 1 %) del precio de los viajes de sus conductores. Sale del 5 % de TAXIYA: el conductor sigue pagando solo el 5 %. El importe se acumula por viaje; al pagar a la asociación, márcalo como pagado.</p>
         {message && <p role="status" className="mt-4 rounded-xl bg-[#FFCC00]/30 p-3 text-sm font-bold">{message}</p>}

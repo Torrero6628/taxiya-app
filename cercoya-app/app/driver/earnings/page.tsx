@@ -1,7 +1,7 @@
 "use client";
 
 import { getTaxiyaSession } from "@/lib/taxiya-session";
-import { TAXIYA_LANGUAGES, type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
+import { type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 import { formatEuro, payoutTotals, summarizeEarnings, type EarningsDay, type PayoutRow } from "@/lib/driver-earnings";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -34,7 +34,7 @@ function todayInSpain() {
 }
 
 export default function DriverEarningsPage() {
-  const [language, setLanguage] = useTaxiyaLanguage();
+  const [language] = useTaxiyaLanguage();
   const t = labels[language];
   const [days, setDays] = useState<EarningsDay[]>([]);
   const [today, setToday] = useState<string | null>(null);
@@ -75,14 +75,6 @@ export default function DriverEarningsPage() {
       <section className="mx-auto max-w-3xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <Link href="/driver" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA</Link>
-          <div className="flex gap-1 rounded-full border border-[#E8D9D4] bg-white p-1">
-            {TAXIYA_LANGUAGES.map((code) => (
-              <button key={code} type="button" onClick={() => setLanguage(code)}
-                className={language === code ? "rounded-full bg-[#E2001A] px-3 py-2 text-xs font-bold text-white" : "rounded-full px-3 py-2 text-xs font-bold text-[#625B5B]"}>
-                {code.toUpperCase()}
-              </button>
-            ))}
-          </div>
         </header>
         <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
 
@@ -103,6 +95,8 @@ export default function DriverEarningsPage() {
               ))}
             </div>
 
+            {/* Passengers pay the driver in the car: payouts exist only for old card trips. */}
+            {payouts.length > 0 && <>
             <h2 className="mt-8 text-lg font-black">{t.payouts}</h2>
             <dl className="mt-3 grid gap-2 text-sm">
               <div className="flex justify-between gap-3 rounded-xl bg-[#FFFBF2] p-3"><dt>{t.awaiting}</dt><dd className="font-bold tabular-nums">{money(totals.awaitingRating)}</dd></div>
@@ -110,6 +104,7 @@ export default function DriverEarningsPage() {
               <div className="flex justify-between gap-3 rounded-xl bg-[#FFFBF2] p-3"><dt>{t.paid}</dt><dd className="font-bold tabular-nums">{money(totals.paid)}</dd></div>
             </dl>
             <p className="mt-3 text-xs text-[#625B5B]">{t.note}</p>
+            </>}
 
             <h2 className="mt-8 text-lg font-black">{t.daily}</h2>
             {days.length === 0 ? <p className="mt-3 text-sm text-[#625B5B]">{t.empty}</p> : (

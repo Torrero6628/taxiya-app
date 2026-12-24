@@ -1,11 +1,13 @@
 "use client";
 
+import { friendlyError } from "@/lib/friendly-error";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { useTaxiyaRole } from "@/lib/use-taxiya-role";
 import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 
 import { useEffect, useRef, useState, type FormEvent, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { kmBetween, placeAt, pointFor } from "@/lib/find-place";
 import { translateBookingError } from "@/lib/booking-errors";
 import { useRouter } from "next/navigation";
 import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
@@ -108,6 +110,8 @@ const copy = {
 
 const noSubscription = () => () => undefined;
 
+const DRAFT_KEY = "taxiya_ride_draft";
+
 export default function HomeGuided() {
   const router = useRouter();
   const [service, setService] = useState<Service>("taxi");
@@ -127,6 +131,19 @@ export default function HomeGuided() {
   const [busy, setBusy] = useState(false);
   const [quote, setQuote] = useState<{ token: string; amount: string; text: string } | null>(null);
   const t = copy[language];
+  const L = (v: Record<Language, string>) => pick(language, v);
+  // A guest who typed the route and then signed in finds it filled in.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null") as { pickup?: string; destination?: string; pickupProvince?: string } | null;
+        if (!draft) return;
+        sessionStorage.removeItem(DRAFT_KEY);
+        setPickup(draft.pickup || ""); setDestination(draft.destination || ""); setPickupProvince(draft.pickupProvince || "");
+      } catch { /* a broken draft is ignored */ }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const noticeRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (notice) noticeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -180,10 +197,16 @@ export default function HomeGuided() {
     }
     setLocationBusy(true);
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setPickupCoordinates({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+      async (position) => {
+        const point = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+        setPickupCoordinates(point);
         setNearbyVehicles([]);
+        // Fill in the street and the province: one tap is enough, nothing to type.
+        const place = await placeAt(point);
+        if (place) { setPickup(place.address); if (place.province) setPickupProvince(place.province); }
         setLocationBusy(false);
+        // The filled-in address says it all; the note is only for when the street was not found.
+        if (place) { setNotice(""); return; }
         setNotice(pick(language, { es: "Ubicación obtenida. Comprueba que la dirección de recogida sea correcta.", en: "Pickup coordinates captured. Make sure the pickup address is correct.", ru: "Координаты подачи получены. Проверь, что адрес указан правильно.", fr: "Position obtenue. Vérifiez que l’adresse de prise en charge est correcte.", de: "Abholposition erfasst. Prüfe, ob die Abholadresse stimmt.", it: "Posizione di partenza acquisita. Controlla che l'indirizzo sia corretto.", zh: "已获取上车点坐标，请确认上车地址无误。" }));
       },
       () => {
@@ -202,7 +225,7 @@ export default function HomeGuided() {
       return;
     }
     const session = await getTaxiyaSession();
-    if (!session) { setNotice(t.loginRequired); return; }
+    if (!session) { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ pickup, destination, pickupProvince })); setNotice(t.loginRequired); return; }
     let coords = pickupCoordinates;
     if (!coords && navigator.geolocation) {
       setLocationBusy(true);
@@ -213,13 +236,17 @@ export default function HomeGuided() {
           { enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 },
         );
       });
-      if (!coords && pickupProvince) {
-        // GPS refused or unavailable (common on laptops): find the typed address on the map instead.
-        const query = new URLSearchParams({ format: "jsonv2", limit: "1", countrycodes: "es", q: pickup.trim() + ", " + pickupProvince + ", España" });
-        const found = await fetch("https://nominatim.openstreetmap.org/search?" + query.toString(), { headers: { "Accept-Language": "es" } })
-          .then((r) => r.ok ? r.json() as Promise<Array<{ lat: string; lon: string }>> : []).catch(() => []);
-        if (found[0]) coords = { latitude: Number(found[0].lat), longitude: Number(found[0].lon) };
-      }
+      // The address was typed by hand: the taxi must go there, not to where the phone is (a hotel, a friend, an airport).
+      const typed = pickupProvince ? await pointFor(pickup.trim(), pickupProvince) : null;
+      if (typed && (!coords || (kmBetween(typed, coords) > 1 && !window.confirm(L({
+        es: "Estás lejos de la dirección escrita.\n\nAceptar: recogerte donde estás ahora.\nCancelar: recoger en «" + pickup.trim() + "».",
+        en: "You are far from the address you typed.\n\nOK: pick up where you are now.\nCancel: pick up at «" + pickup.trim() + "».",
+        ru: "Ты сейчас далеко от написанного адреса.\n\nОК: забрать там, где ты сейчас.\nОтмена: забрать по адресу «" + pickup.trim() + "».",
+        fr: "Vous êtes loin de l’adresse saisie.\n\nOK : départ de votre position actuelle.\nAnnuler : départ de «" + pickup.trim() + "».",
+        de: "Du bist weit von der eingegebenen Adresse entfernt.\n\nOK: Abholung an deinem Standort.\nAbbrechen: Abholung bei «" + pickup.trim() + "».",
+        it: "Sei lontano dall’indirizzo scritto.\n\nOK: partenza da dove sei ora.\nAnnulla: partenza da «" + pickup.trim() + "».",
+        zh: "您距离输入的地址较远。\n\n确定：从您当前位置上车。\n取消：从「" + pickup.trim() + "」上车。",
+      }))))) coords = typed;
       setLocationBusy(false);
       if (coords) setPickupCoordinates(coords);
     }
@@ -294,7 +321,7 @@ export default function HomeGuided() {
       }
       await finishBooking(response);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : t.requestError);
+      setNotice(friendlyError(error, t.requestError));
     } finally { setBusy(false); }
   }
 
@@ -330,11 +357,10 @@ export default function HomeGuided() {
       setQuote(null);
       await finishBooking(response);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : t.requestError);
+      setNotice(friendlyError(error, t.requestError));
     } finally { setBusy(false); }
   }
 
-  const L = (v: Record<Language, string>) => pick(language, v);
   const serviceRows: [Service, React.ReactNode, string, string][] = [
     ["taxi", <TaxiIcon key="taxi" />, "Taxi", t.taxiSub],
     ...(VTC_ENABLED ? [["vtc", <VtcIcon key="vtc" />, "VTC", t.vtcSub] as [Service, React.ReactNode, string, string]] : []),
@@ -354,22 +380,23 @@ export default function HomeGuided() {
     <main className="ty-app relative isolate min-h-screen bg-[#FFCC00] text-[#14151A]">
 
       {/* Full-bleed live map behind everything */}
-      <div className="fixed inset-x-0 top-0 z-0 h-[58dvh] lg:h-[100dvh]">
-        {onClient && role !== "driver" && <SpainMap variant="hero" zoomControl={false} vehicles={nearbyVehicles} pickup={pickupCoordinates} language={language} />}
+      <div className="fixed inset-x-0 top-0 z-0 h-[48dvh] lg:h-[100dvh]">
+        {onClient && role !== "driver" && <SpainMap variant="hero" zoomControl={false} vehicles={nearbyVehicles} pickup={pickupCoordinates} language={language} onLocate={capturePickupLocation} />}
       </div>
 
       <div className="relative z-[900]"><TopBar /></div>
 
-      <div className="relative z-[700] mx-auto max-w-6xl lg:px-6 lg:pt-6">
+      {/* The wrapper lets taps through to the map; only the order form takes them. */}
+      <div className="pointer-events-none relative z-[700] mx-auto max-w-6xl lg:px-6 lg:pt-6">
         {/* Desktop headline floating over the map */}
         <section className="pointer-events-none absolute right-6 top-10 hidden max-w-md text-right text-white lg:block">
           <p className="ty-rise ty-chip ml-auto bg-[#E2001A] text-white"><span className="ty-live-dot" />{t.eyebrow}</p>
           <h1 className="ty-rise ty-rise-1 mt-4 text-6xl font-black leading-[0.95] tracking-[-0.04em] drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)]">{t.heroA}<br /><span className="text-[#FFCC00]">{t.heroB}</span></h1>
         </section>
 
-        <div className="pointer-events-none h-[46dvh] lg:hidden" />
+        <div className="h-[36dvh] lg:hidden" />
 
-        <form onSubmit={requestRide} className="ty-sheet ty-sheet-in relative px-4 pb-8 pt-3 sm:px-6 lg:max-w-[460px] lg:rounded-[32px]">
+        <form onSubmit={requestRide} className="ty-sheet ty-sheet-in pointer-events-auto relative px-4 pb-8 pt-3 sm:px-6 lg:max-w-[460px] lg:rounded-[32px]">
           <div className="ty-handle mb-4" aria-hidden="true" />
 
           <h2 className="text-[30px] font-black leading-tight tracking-[-0.03em]">{L({ es: "¿A dónde vamos?", en: "Where to?", ru: "Куда едем?", fr: "On va où ?", de: "Wohin geht's?", it: "Dove andiamo?", zh: "去哪里？" })}</h2>
@@ -405,7 +432,7 @@ export default function HomeGuided() {
             <div className={`flex items-center gap-3 border-l-[6px] px-4 py-2 transition-colors duration-500 ${stepNow === 3 ? "border-[#E2001A] bg-[#FFF8D6]" : "border-transparent"}`}>
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5B5F6B" strokeWidth="2" aria-hidden="true" className="shrink-0"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" /><path d="M9 3v15M15 6v15" /></svg>
               <label htmlFor="pickupProvince" className="sr-only">{t.pickupProvince}</label>
-              <select id="pickupProvince" required value={pickupProvince} onChange={(e) => { setPickupProvince(e.target.value); setPickupCoordinates(null); setNearbyVehicles([]); setNotice(""); }} className="min-w-0 flex-1 bg-transparent py-2.5 text-[17px] font-semibold text-[#14151A] outline-none !shadow-none"><option value="">{t.pickupProvince}</option>{spanishProvinces.map((province) => <option key={province} value={province}>{province}</option>)}</select>
+              <select id="pickupProvince" required value={pickupProvince} onChange={(e) => { setPickupProvince(e.target.value); setNearbyVehicles([]); setNotice(""); }} className="min-w-0 flex-1 bg-transparent py-2.5 text-[17px] font-semibold text-[#14151A] outline-none !shadow-none"><option value="">{t.pickupProvince}</option>{spanishProvinces.map((province) => <option key={province} value={province}>{province}</option>)}</select>
             </div>
           </div>
 
@@ -453,7 +480,7 @@ export default function HomeGuided() {
               </div>
             </div>
           ) : (
-            <button type="submit" disabled={busy} className={`ty-btn ty-btn-primary mt-6 w-full !min-h-[64px] !rounded-[22px] text-[20px] ${ready ? "ring-4 ring-[#FFCC00] ring-offset-2 animate-[ty-pop_900ms_ease-in-out_infinite_alternate]" : ""}`}>
+            <button type="submit" disabled={busy} className={`ty-btn ty-btn-primary mt-6 w-full !min-h-[64px] !rounded-[22px] text-[20px] ${ready ? "ring-4 ring-[#FFCC00] ring-offset-2 animate-[ty-ready_1100ms_ease-out_infinite]" : ""}`}>
               {busy ? <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-white/30 border-t-white" /> : <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 11l1.5-4.5A3 3 0 0 1 9.4 4.5h5.2a3 3 0 0 1 2.9 2L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.1 0h9.8l-1.2-3.6a1 1 0 0 0-1-.7H9.3a1 1 0 0 0-1 .7z" /></svg>}
               {busy ? t.sending : service === "taxi" ? L({ es: "Pedir Taxi", en: "Request Taxi", ru: "Заказать такси", fr: "Commander un taxi", de: "Taxi bestellen", it: "Chiama taxi", zh: "叫出租车" }) : L({ es: "Ver precio VTC", en: "See VTC price", ru: "Узнать цену VTC", fr: "Voir le prix VTC", de: "VTC-Preis ansehen", it: "Vedi prezzo VTC", zh: "查看 VTC 价格" })}
             </button>

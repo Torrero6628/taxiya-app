@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 
@@ -55,7 +54,6 @@ export default function AdminBalancesPage() {
   return (
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A]">
       <section className="mx-auto max-w-4xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 sm:p-9">
-        <Link href="/admin" className="text-sm font-bold text-[#E2001A]">← Admin</Link>
         <h1 className="mt-3 text-3xl font-black">Saldos de comisión: recargas</h1>
         <p className="mt-2 text-sm text-[#625B5B]">Confirma solo cuando la transferencia aparezca en la cuenta bancaria de TAXIYA. Al confirmar, el importe se suma al saldo del conductor; cada viaje descuenta el 5 %.</p>
         {message && <p role="status" className="mt-4 rounded-xl bg-[#FFCC00]/30 p-3 text-sm font-bold">{message}</p>}

@@ -115,7 +115,7 @@ export function BottomNav() {
         {items.map(([href, label, icon]) => {
           const active = isActive(pathname, href);
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 rounded-[20px] py-2 ${items.length === 5 ? "text-[10px] tracking-tight" : "text-[11px]"} font-bold ${active ? "bg-[#E2001A] text-white shadow-[0_8px_20px_-8px_rgba(226,0,26,0.8)]" : driver ? "text-[#D5D7DD]" : "text-[#444]"}`}>
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 rounded-[20px] py-2 ${items.length === 5 ? "text-[10px] tracking-[-0.045em]" : "text-[11px]"} font-bold ${active ? "bg-[#E2001A] text-white shadow-[0_8px_20px_-8px_rgba(226,0,26,0.8)]" : driver ? "text-[#D5D7DD]" : "text-[#444]"}`}>
               {icon}
               <span>{label}</span>
             </Link>

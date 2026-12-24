@@ -1,5 +1,6 @@
 "use client";
 
+import { friendlyError } from "@/lib/friendly-error";
 import TaxiyaShell from "../components/TaxiyaShell";
 import InstallAppButton from "../components/InstallAppButton";
 import Link from "next/link";
@@ -292,7 +293,7 @@ export default function DriverPage() {
       if (!response.ok && String((result as { message?: string } | null)?.message || "").includes("BALANCE_REQUIRED")) throw new Error(BALANCE_REQUIRED[language]);
       if (!response.ok || result !== true) throw new Error(t.saveError);
       await loadData(); setMessage(t.saved);
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.saveError); }
+    } catch (error) { setMessage(friendlyError(error, t.saveError)); }
     finally { setSaving(null); }
   }
 
@@ -312,7 +313,7 @@ export default function DriverPage() {
       const result = await response.json().catch(() => null);
       if (!response.ok || result !== true) throw new Error(t.acceptError);
       await loadData(); setMessage(t.acceptedRequest);
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.acceptError); }
+    } catch (error) { setMessage(friendlyError(error, t.acceptError)); }
     finally { setSaving(null); }
   }
 
@@ -332,7 +333,7 @@ export default function DriverPage() {
       const result = response.ok ? await response.json().catch(() => false) : false;
       if (!response.ok || result !== true) throw new Error(t.declineError);
       await loadData();
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.declineError); }
+    } catch (error) { setMessage(friendlyError(error, t.declineError)); }
     finally { setSaving(null); }
   }
 
@@ -350,7 +351,7 @@ export default function DriverPage() {
       });
       if (!response.ok || (await response.json().catch(() => false)) !== true) throw new Error(t.tripError);
       await loadData();
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.tripError); }
+    } catch (error) { setMessage(friendlyError(error, t.tripError)); }
     finally { setSaving(null); }
   }
 
@@ -409,7 +410,7 @@ export default function DriverPage() {
         throw new Error(detail || t.tripError);
       }
       await loadData(); setMessage(t.tripSaved);
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.tripError); }
+    } catch (error) { setMessage(friendlyError(error, t.tripError)); }
     finally { setSaving(null); }
   }
 
@@ -428,7 +429,7 @@ export default function DriverPage() {
       if (!response.ok || !result.url) throw new Error(result.error || t.payoutsError);
       window.location.assign(result.url);
     } catch (error) {
-      setPayoutMessage(error instanceof Error ? error.message : t.payoutsError);
+      setPayoutMessage(friendlyError(error, t.payoutsError));
     } finally {
       setPayoutBusy(false);
     }

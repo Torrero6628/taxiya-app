@@ -1,5 +1,6 @@
 "use client";
 
+import { friendlyError } from "@/lib/friendly-error";
 import TaxiyaShell from "../components/TaxiyaShell";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 
@@ -53,8 +54,8 @@ export default function TripsPage() {
   const cancellationFeeEnabled = process.env.NEXT_PUBLIC_CANCELLATION_FEE_ENABLED === "true";
 
   const loadTrips = useCallback(async (showLoading = true) => {
-    if (showLoading) setLoading(true);
-    setMessage("");
+    // The quiet refresh must not wipe a message the passenger is reading, nor the ride from the screen.
+    if (showLoading) { setLoading(true); setMessage(""); }
     try {
       const session = await getTaxiyaSession();
       if (!session) { setMessage(t.login); setTrips([]); return; }
@@ -94,7 +95,7 @@ export default function TripsPage() {
         setTrips([]);
       }
     } catch {
-      setMessage(t.error);
+      if (showLoading) setMessage(t.error);
     } finally {
       if (showLoading) setLoading(false);
     }
@@ -132,11 +133,11 @@ export default function TripsPage() {
         body: JSON.stringify({ trip_id: trip.id, confirm_fee: true }),
       });
       const result = await response.json() as { cancelled?: boolean; fee_charged?: boolean; error?: string };
-      if (!response.ok || !result.cancelled) throw new Error(result.error || t.cancelError);
+      if (!response.ok || !result.cancelled) throw new Error(t.cancelError);
       await loadTrips(false);
       if (result.fee_charged) setMessage(t.feeCharged);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t.cancelError);
+      setMessage(friendlyError(error, t.cancelError));
     } finally {
       setCancelBusy(null);
     }
@@ -189,10 +190,10 @@ export default function TripsPage() {
         body: JSON.stringify({ trip_id: trip.id }),
       });
       const result = await response.json() as { url?: string; error?: string };
-      if (!response.ok || !result.url) throw new Error(result.error || t.paymentError);
+      if (!response.ok || !result.url) throw new Error(t.paymentError);
       window.location.assign(result.url);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t.paymentError);
+      setMessage(friendlyError(error, t.paymentError));
       setPaymentBusy(null);
     }
   }
@@ -212,7 +213,7 @@ export default function TripsPage() {
             <div><h1 className="text-[34px] font-black tracking-[-0.03em]">{t.title}</h1><p className="mt-1 text-[16px] text-[#5B5F6B]">{t.subtitle}</p></div>
             <button type="button" onClick={() => void loadTrips()} disabled={loading} className="flex h-12 items-center gap-2 rounded-2xl bg-[#F1F2F5] px-4 text-[15px] font-extrabold text-[#14151A] disabled:opacity-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" className={loading ? "animate-spin" : ""}><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" /></svg>{t.refresh}</button>
           </div>
-          {!loading && !message && (() => {
+          {!loading && (!message || trips.length > 0) && (() => {
             const current = trips.find((trip) => ["requested", "accepted", "driver_arriving", "in_progress"].includes(trip.status));
             const unrated = trips.some((trip) => trip.status === "completed" && !ratedTrips.has(trip.id));
             const key: PassengerStepKey = current ? current.status as PassengerStepKey : unrated ? "rate" : trips.length > 0 ? "done" : "none";
@@ -222,7 +223,7 @@ export default function TripsPage() {
           {!loading && trips.some((trip) => trip.status === "completed" && !ratedTrips.has(trip.id)) && <p role="alert" className="mt-8 rounded-xl border-2 border-[#E2001A] bg-[#FFF5F5] p-4 text-sm font-bold leading-6 text-[#E2001A]">{t.ratingBanner}</p>}
           {!loading && message && <p role="status" className="mt-8 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message}</p>}
           {!loading && !message && trips.length === 0 && <p className="mt-8 rounded-2xl bg-[#F1F2F5] p-5 text-[16px] font-semibold text-[#5B5F6B]">{t.empty}</p>}
-          {!loading && !message && trips.length > 0 && <div className="mt-7 space-y-4">
+          {!loading && trips.length > 0 && <div className="mt-7 space-y-4">
             {trips.map((trip) => <article key={trip.id} className="ty-rise rounded-3xl border-2 border-[#EEF0F3] bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="ty-chip bg-[#E2001A] uppercase text-white">{trip.service_type === "taxi" ? t.taxi : t.vtc}</span>

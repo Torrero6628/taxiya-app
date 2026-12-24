@@ -1,5 +1,6 @@
 "use client";
 
+import { friendlyError } from "@/lib/friendly-error";
 import TaxiyaShell from "../components/TaxiyaShell";
 import InstallAppButton from "../components/InstallAppButton";
 import DeleteAccountSection from "./DeleteAccountSection";
@@ -142,7 +143,7 @@ export default function AccountPage() {
       await request("/rest/v1/profiles?id=eq." + encodeURIComponent(profile.id), { method:"PATCH", headers:{Prefer:"return=representation"}, body:JSON.stringify({full_name,phone:phone || null,city}) }, t.saveError);
       setProfile({...profile,full_name,phone:phone || null,city});
       setMessage(t.saved);
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.saveError); }
+    } catch (error) { setMessage(friendlyError(error, t.saveError)); }
     finally { setSaving(false); }
   }
 
@@ -160,7 +161,7 @@ export default function AccountPage() {
       const created = await response.json() as SavedPlace[];
       if (created[0]) setPlaces((current) => [created[0],...current]);
       form.reset();
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.placeError); }
+    } catch (error) { setMessage(friendlyError(error, t.placeError)); }
     finally { setAdding(false); }
   }
 
@@ -180,7 +181,7 @@ export default function AccountPage() {
       if (result.card_ready) { await loadProfile(); return; }
       throw new Error(t.cardError);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t.cardError);
+      setMessage(friendlyError(error, t.cardError));
     } finally { setCardBusy(false); }
   }
 
@@ -188,7 +189,7 @@ export default function AccountPage() {
     try {
       await request("/rest/v1/passenger_saved_places?id=eq." + encodeURIComponent(id), { method:"DELETE" }, t.placeError);
       setPlaces((current) => current.filter((place) => place.id !== id));
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.placeError); }
+    } catch (error) { setMessage(friendlyError(error, t.placeError)); }
   }
 
   async function signOut() {

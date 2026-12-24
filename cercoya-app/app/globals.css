@@ -153,6 +153,8 @@ a, button, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 @keyframes ty-page-in { from { opacity: 0; transform: translateY(14px) scale(0.992); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes ty-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes ty-pop { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+/* The ready order button breathes gently; it must never fade out (ty-pop starts invisible). */
+@keyframes ty-ready { from { box-shadow: 0 0 0 0 rgba(226,0,26,0.45); } to { box-shadow: 0 0 0 9px rgba(226,0,26,0); } }
 @keyframes ty-sheet-in { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes ty-step-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes ty-ring { 0% { transform: scale(0.9); opacity: 0.7; } 100% { transform: scale(1.35); opacity: 0; } }
