@@ -24,14 +24,12 @@ export default function ResetPasswordPage() {
     const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const token = params.get("access_token") || "";
     const type = params.get("type");
-    const error = params.get("error_description");
-    window.history.replaceState(null, "", window.location.pathname);
     const timer = window.setTimeout(() => {
-      setAccessToken(type === "recovery" ? token : "");
-      if (error || type !== "recovery" || !token) setMessage(t.invalid);
+      window.history.replaceState(null, "", window.location.pathname);
+      if (type === "recovery" && token) setAccessToken(token);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [t.invalid]);
+  }, []); // Once only: the address is cleaned after reading, a second run would lose the key.
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

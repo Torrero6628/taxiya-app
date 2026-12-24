@@ -1,5 +1,6 @@
 "use client";
 
+import { authErrorText } from "@/lib/friendly-error";
 import TaxiyaShell from "../components/TaxiyaShell";
 import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 
@@ -106,18 +107,7 @@ export default function RegisterPage() {
         expires_in?: number;
       };
       if (!response.ok) {
-        const diagnostic = [
-          result.msg,
-          result.message,
-          result.error_description,
-          result.error,
-          result.code,
-          result.details,
-          result.hint,
-        ].filter((value): value is string => typeof value === "string" && value.trim().length > 0);
-        const uniqueDiagnostic = [...new Set(diagnostic)];
-        const reason = uniqueDiagnostic.length > 0 ? uniqueDiagnostic.join(" · ") : t.error;
-        throw new Error(`${reason} (HTTP ${response.status})`);
+throw new Error(authErrorText(result, response.status, language, t.error));
       }
 
       // Supabase answers a sign-up for an email that already exists with a user that has no identities.
@@ -132,7 +122,7 @@ export default function RegisterPage() {
           ? result.expires_at
           : Math.floor(Date.now() / 1000) + (result.expires_in || 3600);
         localStorage.setItem("taxiya_session", JSON.stringify({ access_token: result.access_token, refresh_token: result.refresh_token, user_id: result.user.id, expires_at: expiresAt }));
-        router.push(role === "passenger" ? "/account" : "/driver");
+        router.push(role === "passenger" ? "/" : "/driver");
         return;
       }
       setMessage(role === "driver" ? t.signed : t.success);

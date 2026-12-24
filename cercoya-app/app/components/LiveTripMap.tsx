@@ -71,7 +71,7 @@ export default function LiveTripMap({ car, pickup = null, destination = null, ph
       if (cancelled || !el.current || map.current) return;
       L.current = leaflet;
       const start = car || pickup || destination || { latitude: 40.4168, longitude: -3.7038 };
-      const m = leaflet.map(el.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false }).setView([start.latitude, start.longitude], 15);
+      const m = leaflet.map(el.current, { zoomControl: false, zoomAnimation: false, attributionControl: true, scrollWheelZoom: false }).setView([start.latitude, start.longitude], 15);
       leaflet.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION, subdomains: "abcd" }).addTo(m);
       leaflet.control.zoom({ position: "bottomright" }).addTo(m);
       m.on("dragstart", () => setFollow(false));
@@ -81,6 +81,7 @@ export default function LiveTripMap({ car, pickup = null, destination = null, ph
     return () => {
       cancelled = true;
       if (anim.current) cancelAnimationFrame(anim.current);
+      map.current?.stop(); // a running animation on a removed map breaks the page
       map.current?.remove();
       map.current = null;
       carMarker.current = pickupMarker.current = destMarker.current = null;

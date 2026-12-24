@@ -1,5 +1,6 @@
 "use client";
 
+import { authErrorText } from "@/lib/friendly-error";
 import TaxiyaShell from "../components/TaxiyaShell";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -68,7 +69,7 @@ export default function LoginPage() {
             zh: "请先确认邮箱：打开我们发送的邮件中的链接。",
           }));
         }
-        throw new Error(raw || t.error);
+        throw new Error(authErrorText(result, response.status, language, t.error));
       }
       const expiresAt = typeof result.expires_at === "number"
         ? result.expires_at
@@ -80,7 +81,7 @@ export default function LoginPage() {
         expires_at: expiresAt,
       }));
       setMessage(t.success);
-      router.push(result.user?.user_metadata?.role === "driver" ? "/driver" : "/account");
+      router.push(result.user?.user_metadata?.role === "driver" ? "/driver" : "/");
     } catch (error) {
       setMessage(error instanceof TypeError ? t.connectionError : error instanceof Error ? error.message : t.error);
     } finally {

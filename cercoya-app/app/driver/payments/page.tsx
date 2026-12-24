@@ -1,5 +1,6 @@
 "use client";
 
+import { friendlyError } from "@/lib/friendly-error";
 import TaxiyaShell from "../../components/TaxiyaShell";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { type TaxiyaLanguage, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
@@ -134,7 +135,7 @@ export default function DriverPaymentsPage() {
     try {
       await rpc("save_my_payment_settings", { p_accepts_card: acceptsCard, p_accepts_cash: acceptsCash, p_terminal_provider: provider, p_terminal_reference: reference });
       setMessage(t.saved);
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.error); }
+    } catch (error) { setMessage(friendlyError(error, t.error)); }
     finally { setBusy(false); }
   }
 
@@ -144,7 +145,7 @@ export default function DriverPaymentsPage() {
       const cents = Math.round(Number(amount.replace(",", ".")) * 100);
       await rpc("request_balance_topup", { p_amount_cents: cents, p_transfer_reference: transferRef });
       setTransferRef(""); setMessage(t.sent); await load();
-    } catch (error) { setMessage(error instanceof Error ? error.message : t.error); }
+    } catch (error) { setMessage(friendlyError(error, t.error)); }
     finally { setBusy(false); }
   }
 

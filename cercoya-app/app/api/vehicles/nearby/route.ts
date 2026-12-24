@@ -34,8 +34,8 @@ export async function GET(request: Request) {
   const longitude = Number(url.searchParams.get("lng"));
   const province = url.searchParams.get("province") || "";
   const serviceType = url.searchParams.get("service") || "all";
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < 35 || latitude > 44 ||
-      longitude < -10 || longitude > 5 || !launchProvinces.includes(province as (typeof launchProvinces)[number]) ||
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < 27 || latitude > 44.5 ||
+      longitude < -18.5 || longitude > 5.5 || !launchProvinces.includes(province as (typeof launchProvinces)[number]) ||
       !["all", "taxi", "vtc"].includes(serviceType)) {
     return fail("Invalid pickup location or launch province.", 400);
   }
