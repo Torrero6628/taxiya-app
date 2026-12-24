@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/lib/admin-text";
 import { useCallback, useEffect, useState } from "react";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 
@@ -11,6 +12,7 @@ type TopupRow = {
 const euro = (cents: number) => (cents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
 
 export default function AdminBalancesPage() {
+  const A = useAdminText();
   const [rows, setRows] = useState<TopupRow[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -32,7 +34,7 @@ export default function AdminBalancesPage() {
   async function decide(row: TopupRow, approve: boolean) {
     const session = await getTaxiyaSession();
     if (!session) return;
-    const note = approve ? "" : (window.prompt("Motivo del rechazo (opcional)") || "");
+    const note = approve ? "" : (window.prompt(A("Motivo del rechazo (opcional)")) || "");
     setBusy(row.id); setMessage("");
     try {
       const response = await fetch("/api/admin/balance-topups", {
@@ -54,27 +56,27 @@ export default function AdminBalancesPage() {
   return (
     <main className="min-h-screen bg-[#FFFBF2] px-5 py-8 text-[#28191A]">
       <section className="mx-auto max-w-4xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 sm:p-9">
-        <h1 className="mt-3 text-3xl font-black">Saldos de comisión: recargas</h1>
-        <p className="mt-2 text-sm text-[#625B5B]">Confirma solo cuando la transferencia aparezca en la cuenta bancaria de TAXIYA. Al confirmar, el importe se suma al saldo del conductor; cada viaje descuenta el 5 %.</p>
-        {message && <p role="status" className="mt-4 rounded-xl bg-[#FFCC00]/30 p-3 text-sm font-bold">{message}</p>}
-        <h2 className="mt-8 text-lg font-black">Pendientes ({pending.length})</h2>
-        {pending.length === 0 ? <p className="mt-2 text-sm text-[#625B5B]">No hay recargas pendientes.</p> : (
+        <h1 className="mt-3 text-3xl font-black">{A("Saldos de comisión: recargas")}</h1>
+        <p className="mt-2 text-sm text-[#625B5B]">{A("Confirma solo cuando la transferencia aparezca en la cuenta bancaria de TAXIYA. Al confirmar, el importe se suma al saldo del conductor; cada viaje descuenta el 5 %.")}</p>
+        {message && <p role="status" className="mt-4 rounded-xl bg-[#FFCC00]/30 p-3 text-sm font-bold">{A(message)}</p>}
+        <h2 className="mt-8 text-lg font-black">{A("Pendientes")} ({pending.length})</h2>
+        {pending.length === 0 ? <p className="mt-2 text-sm text-[#625B5B]">{A("No hay recargas pendientes.")}</p> : (
           <ul className="mt-3 grid gap-3">{pending.map((r) => (
             <li key={r.id} className="rounded-2xl border border-[#E8D9D4] p-4">
               <p className="font-bold">{r.profiles?.full_name || r.driver_id.slice(0, 8)} · {euro(r.amount_cents)}</p>
-              <p className="text-sm text-[#625B5B]">Ref.: {r.transfer_reference} · {new Date(r.created_at).toLocaleString("es-ES")}{r.profiles?.phone ? " · " + r.profiles.phone : ""}</p>
+              <p className="text-sm text-[#625B5B]">{A("Ref.")}: {r.transfer_reference} · {new Date(r.created_at).toLocaleString("es-ES")}{r.profiles?.phone ? " · " + r.profiles.phone : ""}</p>
               <div className="mt-3 flex gap-2">
-                <button type="button" disabled={busy === r.id} onClick={() => void decide(r, true)} className="rounded-xl bg-[#E2001A] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmar</button>
-                <button type="button" disabled={busy === r.id} onClick={() => void decide(r, false)} className="rounded-xl border border-[#E2001A] px-4 py-2 text-sm font-bold text-[#E2001A] disabled:opacity-50">Rechazar</button>
+                <button type="button" disabled={busy === r.id} onClick={() => void decide(r, true)} className="rounded-xl bg-[#E2001A] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{A("Confirmar")}</button>
+                <button type="button" disabled={busy === r.id} onClick={() => void decide(r, false)} className="rounded-xl border border-[#E2001A] px-4 py-2 text-sm font-bold text-[#E2001A] disabled:opacity-50">{A("Rechazar")}</button>
               </div>
             </li>
           ))}</ul>
         )}
-        <h2 className="mt-8 text-lg font-black">Historial</h2>
+        <h2 className="mt-8 text-lg font-black">{A("Historial")}</h2>
         <ul className="mt-3 grid gap-2 text-sm">{done.map((r) => (
           <li key={r.id} className="flex flex-wrap justify-between gap-2 border-b border-[#F2E7E3] py-2">
             <span>{r.profiles?.full_name || r.driver_id.slice(0, 8)} · {r.transfer_reference}</span>
-            <span className="font-bold">{euro(r.amount_cents)} · {r.status === "confirmed" ? "confirmada" : "rechazada"}</span>
+            <span className="font-bold">{euro(r.amount_cents)} · {r.status === "confirmed" ? A("confirmada") : A("rechazada")}</span>
           </li>
         ))}</ul>
       </section>

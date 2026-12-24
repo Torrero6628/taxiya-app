@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/lib/admin-text";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
@@ -9,6 +10,7 @@ type Vehicle = { id: string; service_type: string; make: string; model: string; 
 type Device = { id: string; vehicle_id: string; provider: string; device_id: string; is_active: boolean; active_trip_id: string | null; created_at: string };
 
 export default function AdminTaximetersPage() {
+  const A = useAdminText();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [devices, setDevices] = useState<Device[]>([]);
   const [vehicleId, setVehicleId] = useState("");
@@ -106,53 +108,53 @@ export default function AdminTaximetersPage() {
       <section className="mx-auto max-w-5xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <Link href="/admin/verification" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA · ADMIN</Link>
-          <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#E2001A]">Actualizar</button>
+          <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-[#E8D9D4] px-4 py-2 text-sm font-bold text-[#E2001A]">{A("Actualizar")}</button>
         </header>
-        <h1 className="text-3xl font-black tracking-tight">Registro de taxímetros</h1>
-        <p className="mt-2 text-sm leading-6 text-[#64766f]">Solo se pueden asociar dispositivos a vehículos Taxi aprobados. El secreto se genera una sola vez.</p>
-        {message && <p role="status" className="mt-5 rounded-xl bg-[#FFF4C2] p-4 text-sm text-[#B8000F]">{message}</p>}
+        <h1 className="text-3xl font-black tracking-tight">{A("Registro de taxímetros")}</h1>
+        <p className="mt-2 text-sm leading-6 text-[#64766f]">{A("Solo se pueden asociar dispositivos a vehículos Taxi aprobados. El secreto se genera una sola vez.")}</p>
+        {message && <p role="status" className="mt-5 rounded-xl bg-[#FFF4C2] p-4 text-sm text-[#B8000F]">{A(message)}</p>}
         {secret && <div className="mt-5 rounded-2xl border border-[#E2001A] p-5">
-          <p className="text-sm font-extrabold text-[#E2001A]">Secreto de webhook · copiar ahora</p>
+          <p className="text-sm font-extrabold text-[#E2001A]">{A("Secreto de webhook · copiar ahora")}</p>
           <code className="mt-3 block break-all rounded-lg bg-[#FFFCF5] p-3 text-xs">{secret}</code>
-          <button type="button" onClick={() => void copySecret()} className="mt-3 rounded-xl bg-[#E2001A] px-4 py-2.5 text-sm font-bold text-white">Copiar secreto</button>
+          <button type="button" onClick={() => void copySecret()} className="mt-3 rounded-xl bg-[#E2001A] px-4 py-2.5 text-sm font-bold text-white">{A("Copiar secreto")}</button>
         </div>}
         <form onSubmit={register} className="mt-7 grid gap-4 rounded-2xl border border-[#E8D9D4] p-5 md:grid-cols-2">
-          <label className="text-sm font-bold">Vehículo Taxi aprobado
+          <label className="text-sm font-bold">{A("Vehículo Taxi aprobado")}
             <select value={vehicleId} onChange={(event) => setVehicleId(event.target.value)} required className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3">
               {vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.make} {vehicle.model} · {vehicle.plate_number} · {vehicle.service_province}</option>)}
             </select>
           </label>
-          <label className="text-sm font-bold">Fabricante / gateway
+          <label className="text-sm font-bold">{A("Fabricante / gateway")}
             <select value={provider} onChange={(event) => setProvider(event.target.value)} className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3">
               <option value="spartan_titan">SPARTAN TITAN</option>
               <option value="taxitronic">Taxitronic</option>
               <option value="hale">HALE</option>
-              <option value="other">Otro gateway compatible</option>
+              <option value="other">{A("Otro gateway compatible")}</option>
             </select>
           </label>
-          <label className="text-sm font-bold md:col-span-2">Identificador único del dispositivo
-            <input value={deviceId} onChange={(event) => setDeviceId(event.target.value)} minLength={3} maxLength={160} required className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3" placeholder="ID del fabricante o del gateway" />
+          <label className="text-sm font-bold md:col-span-2">{A("Identificador único del dispositivo")}
+            <input value={deviceId} onChange={(event) => setDeviceId(event.target.value)} minLength={3} maxLength={160} required className="mt-2 w-full rounded-xl border border-[#E8D9D4] bg-white px-4 py-3" placeholder={A("ID del fabricante o del gateway")} />
           </label>
-          <button type="submit" disabled={busy || vehicles.length === 0} className="rounded-xl bg-[#E2001A] px-5 py-3 font-extrabold text-white disabled:opacity-50 md:col-span-2">{busy ? "Guardando…" : "Registrar dispositivo y generar secreto"}</button>
+          <button type="submit" disabled={busy || vehicles.length === 0} className="rounded-xl bg-[#E2001A] px-5 py-3 font-extrabold text-white disabled:opacity-50 md:col-span-2">{busy ? A("Guardando…") : A("Registrar dispositivo y generar secreto")}</button>
         </form>
         <div className="mt-8 rounded-2xl bg-[#FFFCF5] p-5">
-          <h2 className="font-extrabold">Contrato de webhook TAXIYA</h2>
+          <h2 className="font-extrabold">{A("Contrato de webhook TAXIYA")}</h2>
           <p className="mt-2 text-xs leading-5 text-[#64766f]">El gateway debe enviar X-TAXIYA-Device-Id, X-TAXIYA-Timestamp (Unix seconds) y X-TAXIYA-Signature (HMAC-SHA256 hexadecimal). La firma HMAC-SHA256 se calcula con el secreto, el timestamp Unix y el cuerpo HTTP original, unidos por un punto. El endpoint es /api/taximeter/webhook.</p>
-          <p className="mt-2 text-xs leading-5 text-[#B8000F]">Registrar un dispositivo no conecta físicamente el taxímetro. La compatibilidad y la transmisión real deben probarse con el fabricante o instalador autorizado, sin alterar la homologación ni los precintos.</p>
+          <p className="mt-2 text-xs leading-5 text-[#B8000F]">{A("Registrar un dispositivo no conecta físicamente el taxímetro. La compatibilidad y la transmisión real deben probarse con el fabricante o instalador autorizado, sin alterar la homologación ni los precintos.")}</p>
         </div>
         <TaximeterSimulator />
         <div className="mt-8 border-t border-[#F2E7E3] pt-6">
-          <h2 className="text-lg font-extrabold">Dispositivos registrados ({devices.length})</h2>
-          {loading ? <p className="mt-3 text-sm">Cargando…</p> : devices.length === 0 ? <p className="mt-3 text-sm text-[#64766f]">Todavía no hay dispositivos.</p> : <div className="mt-4 space-y-3">
+          <h2 className="text-lg font-extrabold">{A("Dispositivos registrados")} ({devices.length})</h2>
+          {loading ? <p className="mt-3 text-sm">{A("Cargando…")}</p> : devices.length === 0 ? <p className="mt-3 text-sm text-[#64766f]">{A("Todavía no hay dispositivos.")}</p> : <div className="mt-4 space-y-3">
             {devices.map((device) => {
               const vehicle = vehicles.find((item) => item.id === device.vehicle_id);
               return <article key={device.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E8D9D4] p-4">
                 <div>
                   <p className="text-sm font-bold">{device.provider.toUpperCase()} · {device.device_id}</p>
                   <p className="mt-1 text-xs text-[#64766f]">{vehicle ? vehicle.make + " " + vehicle.model + " · " + vehicle.plate_number : "Vehículo " + device.vehicle_id}</p>
-                  <p className="mt-1 text-xs text-[#64766f]">{device.is_active ? "Activo" : "Desactivado"}{device.active_trip_id ? " · En viaje activo" : ""}</p>
+                  <p className="mt-1 text-xs text-[#64766f]">{device.is_active ? A("Activo") : A("Desactivado")}{device.active_trip_id ? " · " + A("Viajes en curso") : ""}</p>
                 </div>
-                {device.is_active && <button type="button" disabled={busy || Boolean(device.active_trip_id)} onClick={() => void disable(device.id)} className="rounded-lg border border-[#E2001A] px-3 py-2 text-xs font-bold text-[#E2001A] disabled:opacity-40">Desactivar</button>}
+                {device.is_active && <button type="button" disabled={busy || Boolean(device.active_trip_id)} onClick={() => void disable(device.id)} className="rounded-lg border border-[#E2001A] px-3 py-2 text-xs font-bold text-[#E2001A] disabled:opacity-40">{A("Desactivar")}</button>}
               </article>;
             })}
           </div>}
