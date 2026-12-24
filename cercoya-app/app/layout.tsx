@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   title: { default: "TAXIYA | Pide un taxi oficial en España · Costa Blanca", template: "%s | TAXIYA" },
   description: "Pide un taxi oficial con taxistas verificados. Pagas al conductor en el coche, con tarjeta o en efectivo. Costa Blanca: l'Alfàs del Pi, Albir, Benidorm, Altea. App en español, inglés, ruso, francés, alemán, italiano y chino.",
   keywords: ["taxi", "pedir taxi", "taxi oficial", "taxi Albir", "taxi l'Alfàs del Pi", "taxi Benidorm", "taxi Altea", "taxi Costa Blanca", "taxi Alicante", "app taxi España", "TAXIYA"],
-  alternates: { canonical: "/" },
+  alternates: { canonical: "./" },
   openGraph: {
     type: "website",
     url: "/",
