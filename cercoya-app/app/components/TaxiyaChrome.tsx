@@ -32,13 +32,15 @@ export function Wordmark({ className = "" }: { className?: string }) {
 export function LanguagePicker({ compact = false }: { compact?: boolean }) {
   const [language, setLanguage] = useTaxiyaLanguage();
   return (
-    <label className="relative flex h-10 items-center gap-1.5 rounded-full bg-white pl-3 pr-7 text-[#E2001A] shadow-sm">
+    <label className="relative flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-white pl-3 pr-7 text-[#E2001A] shadow-sm focus-within:ring-4 focus-within:ring-[#FFCC00]">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" /></svg>
       <span className="sr-only">Language / Idioma / Язык</span>
-      <select value={language} onChange={(e) => setLanguage(e.target.value as TaxiyaLanguage)} className="appearance-none bg-transparent text-[13px] font-extrabold text-[#E2001A] outline-none !shadow-none [&>option]:text-black">
-        {TAXIYA_LANGUAGES.map((code) => <option key={code} value={code}>{compact ? code.toUpperCase() : LANG_NAME[code]}</option>)}
+      <span aria-hidden="true" className="text-[14px] font-extrabold">{compact ? language.toUpperCase() : LANG_NAME[language]}</span>
+      <svg className="absolute right-2.5" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      {/* The invisible list covers the whole button: a click on the globe or the arrow must open it too. */}
+      <select value={language} onChange={(e) => setLanguage(e.target.value as TaxiyaLanguage)} className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0 [&>option]:text-black">
+        {TAXIYA_LANGUAGES.map((code) => <option key={code} value={code}>{LANG_NAME[code]}</option>)}
       </select>
-      <svg className="pointer-events-none absolute right-2.5" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </label>
   );
 }
@@ -91,7 +93,7 @@ export function TopBar({ transparent = false }: { transparent?: boolean }) {
           <TaxiyaPin size={40} />
           <span className="min-w-0"><Wordmark className={driver ? "block text-[24px] leading-none !text-[#FFCC00]" : "text-[28px] leading-none"} />{driver && <span className="mt-1 block text-[11px] font-extrabold uppercase leading-none tracking-[0.14em] text-white">{pick(language, { es: "Conductor", en: "Driver", ru: "Водитель", fr: "Chauffeur", de: "Fahrer", it: "Autista", zh: "司机" })}</span>}</span>
         </Link>
-        <nav className="hidden items-center gap-1 rounded-full bg-white/60 p-1 lg:flex">
+        <nav className="hidden items-center gap-1 rounded-full bg-white/90 p-1 lg:flex">
           {items.map(([href, label]) => (
             <Link key={href} href={href} className={`rounded-full px-4 py-2 text-sm font-bold ${isActive(pathname, href) ? "bg-[#E2001A] text-white" : "text-[#1d1d1d] hover:bg-white"}`}>{label}</Link>
           ))}

@@ -1,4 +1,4 @@
-const CACHE_NAME = "taxiya-shell-v5";
+const CACHE_NAME = "taxiya-shell-v6";
 const APP_SHELL = [
   "/manifest.webmanifest",
   "/apple-touch-icon.png",
