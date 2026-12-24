@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/lib/admin-text";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
@@ -23,6 +24,7 @@ function statusOf(row: Suspension, now: number) {
 }
 
 export default function AdminDriversPage() {
+  const A = useAdminText();
   const [token, setToken] = useState("");
   const [clock, setClock] = useState<number | null>(null);
   const [rows, setRows] = useState<Suspension[]>([]);
@@ -83,44 +85,44 @@ export default function AdminDriversPage() {
       <section className="mx-auto max-w-3xl rounded-[2rem] border border-[#F2E7E3] bg-white p-6 sm:p-9">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <nav className="flex gap-4 text-sm font-bold text-[#E2001A]">
-            <Link href="/admin/verification" className="hover:underline">Verificación</Link>
-            <Link href="/admin/support" className="hover:underline">Soporte</Link>
+            <Link href="/admin/verification" className="hover:underline">{A("Verificación")}</Link>
+            <Link href="/admin/support" className="hover:underline">{A("Soporte")}</Link>
           </nav>
         </header>
-        <h1 className="text-2xl font-black">Conductores: desactivar y reactivar</h1>
-        <p className="mt-2 text-sm text-[#625B5B]">Al desactivar, sus vehículos pasan a fuera de línea y no puede volver a conectarse hasta que lo reactives. El ID del conductor se ve en la pantalla de Verificación.</p>
+        <h1 className="text-2xl font-black">{A("Conductores: desactivar y reactivar")}</h1>
+        <p className="mt-2 text-sm text-[#625B5B]">{A("Al desactivar, sus vehículos pasan a fuera de línea y no puede volver a conectarse hasta que lo reactives. El ID del conductor se ve en la pantalla de Verificación.")}</p>
 
-        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-        {notice && <p role="status" className="mt-4 rounded-xl bg-[#FFCC00]/30 p-3 text-sm">{notice}</p>}
+        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{A(error)}</p>}
+        {notice && <p role="status" className="mt-4 rounded-xl bg-[#FFCC00]/30 p-3 text-sm">{A(notice)}</p>}
 
         <form onSubmit={suspend} className="mt-6 grid gap-3 rounded-2xl border border-[#F2E7E3] p-4">
-          <label className="text-sm font-bold">ID del conductor<input name="driver_id" required pattern="[0-9a-fA-F-]{36}" className={field + " mt-1 font-mono"} /></label>
-          <label className="text-sm font-bold">Motivo
-            <select name="reason" required className={field + " mt-1"}>{Object.entries(reasons).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+          <label className="text-sm font-bold">{A("ID del conductor")}<input name="driver_id" required pattern="[0-9a-fA-F-]{36}" className={field + " mt-1 font-mono"} /></label>
+          <label className="text-sm font-bold">{A("Motivo")}
+            <select name="reason" required className={field + " mt-1"}>{Object.entries(reasons).map(([value, label]) => <option key={value} value={value}>{A(label)}</option>)}</select>
           </label>
-          <label className="text-sm font-bold">Hasta (opcional)<input name="ends_at" type="date" min={clock === null ? undefined : new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(clock)} className={field + " mt-1"} /></label>
-          <label className="text-sm font-bold">Nota interna (opcional)<textarea name="note" maxLength={1000} rows={2} className={field + " mt-1"} /></label>
-          <button disabled={busy || !token} className="rounded-full bg-[#E2001A] px-5 py-3 text-sm font-bold text-white disabled:opacity-60">Desactivar conductor</button>
+          <label className="text-sm font-bold">{A("Hasta (opcional)")}<input name="ends_at" type="date" min={clock === null ? undefined : new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" }).format(clock)} className={field + " mt-1"} /></label>
+          <label className="text-sm font-bold">{A("Nota interna (opcional)")}<textarea name="note" maxLength={1000} rows={2} className={field + " mt-1"} /></label>
+          <button disabled={busy || !token} className="rounded-full bg-[#E2001A] px-5 py-3 text-sm font-bold text-white disabled:opacity-60">{A("Desactivar conductor")}</button>
         </form>
 
-        <h2 className="mt-8 text-lg font-black">Historial</h2>
-        {loading ? <p className="mt-3 text-sm">Cargando…</p> : rows.length === 0 ? <p className="mt-3 text-sm text-[#625B5B]">No hay desactivaciones.</p> : (
+        <h2 className="mt-8 text-lg font-black">{A("Historial")}</h2>
+        {loading ? <p className="mt-3 text-sm">{A("Cargando…")}</p> : rows.length === 0 ? <p className="mt-3 text-sm text-[#625B5B]">{A("No hay desactivaciones.")}</p> : (
           <ul className="mt-3 grid gap-3">
             {rows.map((row) => {
               const status = statusOf(row, clock ?? 0);
               return (
                 <li key={row.id} className="rounded-2xl border border-[#F2E7E3] p-4 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <strong>{row.driver_name || "Conductor"} <span className="font-mono text-xs font-normal text-[#625B5B]">{row.driver_id}</span></strong>
-                    <span className={status === "Activa" ? "rounded-full bg-[#E2001A] px-3 py-1 text-xs font-bold text-white" : "rounded-full bg-[#F2E7E3] px-3 py-1 text-xs font-bold"}>{status}</span>
+                    <strong>{row.driver_name || A("Conductor")} <span className="font-mono text-xs font-normal text-[#625B5B]">{row.driver_id}</span></strong>
+                    <span className={status === "Activa" ? "rounded-full bg-[#E2001A] px-3 py-1 text-xs font-bold text-white" : "rounded-full bg-[#F2E7E3] px-3 py-1 text-xs font-bold"}>{A(status)}</span>
                   </div>
-                  <p className="mt-2">{reasons[row.reason] || row.reason}{row.note ? " · " + row.note : ""}</p>
-                  <p className="mt-1 text-xs text-[#625B5B]">Desde {new Date(row.starts_at).toLocaleString("es-ES")}{row.ends_at ? " hasta " + new Date(row.ends_at).toLocaleDateString("es-ES") : ""}</p>
-                  {row.lifted_at && <p className="mt-1 text-xs text-[#625B5B]">Levantada {new Date(row.lifted_at).toLocaleString("es-ES")}: {row.lift_note}</p>}
+                  <p className="mt-2">{A(reasons[row.reason] || row.reason)}{row.note ? " · " + row.note : ""}</p>
+                  <p className="mt-1 text-xs text-[#625B5B]">{A("Desde")} {new Date(row.starts_at).toLocaleString("es-ES")}{row.ends_at ? " → " + new Date(row.ends_at).toLocaleDateString("es-ES") : ""}</p>
+                  {row.lifted_at && <p className="mt-1 text-xs text-[#625B5B]">{A("Levantada")} {new Date(row.lifted_at).toLocaleString("es-ES")}: {row.lift_note}</p>}
                   {status === "Activa" && (
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <input aria-label="Motivo de la reactivación" placeholder="Motivo de la reactivación" value={liftNotes[row.id] || ""} onChange={(event) => setLiftNotes((current) => ({ ...current, [row.id]: event.target.value }))} className={field + " min-w-0 flex-1"} />
-                      <button disabled={busy} onClick={() => void call({ action: "lift", suspension_id: row.id, lift_note: liftNotes[row.id] || "" })} className="rounded-full border border-[#E2001A] px-4 py-2 text-sm font-bold text-[#E2001A] disabled:opacity-60">Reactivar</button>
+                      <input aria-label={A("Motivo de la reactivación")} placeholder={A("Motivo de la reactivación")} value={liftNotes[row.id] || ""} onChange={(event) => setLiftNotes((current) => ({ ...current, [row.id]: event.target.value }))} className={field + " min-w-0 flex-1"} />
+                      <button disabled={busy} onClick={() => void call({ action: "lift", suspension_id: row.id, lift_note: liftNotes[row.id] || "" })} className="rounded-full border border-[#E2001A] px-4 py-2 text-sm font-bold text-[#E2001A] disabled:opacity-60">{A("Reactivar")}</button>
                     </div>
                   )}
                 </li>

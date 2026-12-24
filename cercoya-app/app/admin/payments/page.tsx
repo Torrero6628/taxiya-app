@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/lib/admin-text";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
@@ -16,6 +17,7 @@ type Payment = {
 };
 
 export default function AdminPaymentsPage() {
+  const A = useAdminText();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -71,26 +73,26 @@ export default function AdminPaymentsPage() {
       <section className="mx-auto max-w-5xl rounded-[2rem] border border-[#E5E5E5] bg-white p-6 shadow-[0_24px_70px_-35px_rgba(13,54,46,0.28)] sm:p-9">
         <header className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <Link href="/admin/verification" className="text-lg font-black tracking-[0.17em] text-[#E2001A]">TAXIYA · ADMIN</Link>
-          <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-[#E5E5E5] px-4 py-2 text-sm font-bold text-[#E2001A]">Actualizar</button>
+          <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-[#E5E5E5] px-4 py-2 text-sm font-bold text-[#E2001A]">{A("Actualizar")}</button>
         </header>
-        <h1 className="text-3xl font-black tracking-tight">Pagos y reembolsos</h1>
-        <p className="mt-2 text-sm leading-6 text-[#625B5B]">Solo reembolsos completos. El proceso devuelve el dinero al pasajero, revierte la transferencia al conductor y devuelve proporcionalmente la comisión de TAXIYA.</p>
-        <label className="mt-5 block max-w-sm text-sm font-bold">Motivo del reembolso
+        <h1 className="text-3xl font-black tracking-tight">{A("Pagos y reembolsos")}</h1>
+        <p className="mt-2 text-sm leading-6 text-[#625B5B]">{A("Solo reembolsos completos. El proceso devuelve el dinero al pasajero, revierte la transferencia al conductor y devuelve proporcionalmente la comisión de TAXIYA.")}</p>
+        <label className="mt-5 block max-w-sm text-sm font-bold">{A("Motivo del reembolso")}
           <select value={reason} onChange={(event) => setReason(event.target.value)} className="mt-2 w-full rounded-xl border border-[#E5E5E5] bg-white px-4 py-3">
-            <option value="requested_by_customer">Solicitado por el cliente</option>
-            <option value="duplicate">Pago duplicado</option>
-            <option value="fraudulent">Fraude</option>
+            <option value="requested_by_customer">{A("Solicitado por el cliente")}</option>
+            <option value="duplicate">{A("Pago duplicado")}</option>
+            <option value="fraudulent">{A("Fraude")}</option>
           </select>
         </label>
-        {message && <p role="status" className="mt-5 rounded-xl bg-[#FFF4C2] p-4 text-sm text-[#B8000F]">{message}</p>}
-        {loading ? <p className="mt-7 text-sm">Cargando pagos…</p> : payments.length === 0 ? <p className="mt-7 rounded-xl border border-[#E5E5E5] p-5 text-sm">No hay pagos pendientes de reembolso completo.</p> : <div className="mt-7 space-y-3">
+        {message && <p role="status" className="mt-5 rounded-xl bg-[#FFF4C2] p-4 text-sm text-[#B8000F]">{A(message)}</p>}
+        {loading ? <p className="mt-7 text-sm">{A("Cargando pagos…")}</p> : payments.length === 0 ? <p className="mt-7 rounded-xl border border-[#E5E5E5] p-5 text-sm">{A("No hay pagos pendientes de reembolso completo.")}</p> : <div className="mt-7 space-y-3">
           {payments.map((payment) => <article key={payment.trip_id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5E5E5] p-4">
             <div className="min-w-0">
               <p className="text-lg font-black">{(payment.amount_cents / 100).toFixed(2)} €</p>
-              <p className="mt-1 break-all text-xs text-[#625B5B]">Viaje: {payment.trip_id}</p>
-              <p className="mt-1 text-xs text-[#625B5B]">Pagado: {payment.paid_at ? new Date(payment.paid_at).toLocaleString("es-ES") : "—"}</p>
+              <p className="mt-1 break-all text-xs text-[#625B5B]">{A("Viaje")}: {payment.trip_id}</p>
+              <p className="mt-1 text-xs text-[#625B5B]">{A("Pagado")}: {payment.paid_at ? new Date(payment.paid_at).toLocaleString("es-ES") : "—"}</p>
             </div>
-            <button type="button" disabled={busy === payment.trip_id} onClick={() => void refund(payment)} className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50">{busy === payment.trip_id ? "Procesando…" : "Reembolsar completo"}</button>
+            <button type="button" disabled={busy === payment.trip_id} onClick={() => void refund(payment)} className="rounded-xl bg-[#E2001A] px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50">{busy === payment.trip_id ? A("Procesando…") : A("Reembolsar completo")}</button>
           </article>)}
         </div>}
       </section>
