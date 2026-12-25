@@ -14,6 +14,7 @@ import { translateBookingError } from "@/lib/booking-errors";
 import { useRouter } from "next/navigation";
 import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
 import InstallAppButton from "./components/InstallAppButton";
+import RideFeatures from "./components/RideFeatures";
 import DownloadQr from "./components/DownloadQr";
 import { CardIcon, CashIcon, TaxiIcon, TaxiyaPin, VtcIcon } from "./components/TaxiyaLogo";
 import { TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
@@ -588,6 +589,8 @@ export default function HomeGuided() {
             </div>
           </div>
         </section>
+
+        <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6"><RideFeatures language={language} /></section>
 
         <DownloadQr language={language} />
       </div>

@@ -65,10 +65,11 @@ export default function TripsPage() {
     if (result?.done) setFareDone(new Set(result.done));
   }, []);
   useEffect(() => { void Promise.resolve().then(loadFareChecks); }, [loadFareChecks]);
-  const paidCash = (trip: Trip) => trip.payment_method === "in_car_cash" || trip.payment_method === "in_car_mixed";
+  // Asked for card and cash alike: otherwise marking "card" would be enough to avoid the check.
+  const paidInCar = (trip: Trip) => String(trip.payment_method || "").startsWith("in_car");
   const fareNoted = (id: string) => setFareDone((current) => new Set([...(current || []), id]));
-  // Cash: the amount comes first, then the stars. Rides from before this rule are not asked again.
-  const needsFare = (trip: Trip) => trip.status === "completed" && paidCash(trip) && !ratedTrips.has(trip.id) && fareDone !== null && !fareDone.has(trip.id);
+  // The amount comes first, then the stars. Rides from before this rule are not asked again.
+  const needsFare = (trip: Trip) => trip.status === "completed" && paidInCar(trip) && !ratedTrips.has(trip.id) && fareDone !== null && !fareDone.has(trip.id);
   useEffect(() => unlockAlertSound(), []);
   // Tell the passenger when something changes, also when the phone lies on the table: assigned, on the way, cancelled by the driver.
   useEffect(() => {
@@ -258,7 +259,7 @@ export default function TripsPage() {
             const unrated = trips.some((trip) => trip.status === "completed" && !ratedTrips.has(trip.id));
             const key: PassengerStepKey = current ? current.status as PassengerStepKey : unrated ? "rate" : trips[0]?.status === "completed" ? "done" : "none";
             return <ActiveTripHero trip={current || null} stepKey={key} language={language}>
-              {current?.status === "in_progress" && paidCash(current) && fareDone && <FareCheck key={current.id} tripId={current.id} riding saved={fareDone.has(current.id)} language={language} onSaved={() => fareNoted(current.id)} />}
+              {current?.status === "in_progress" && paidInCar(current) && fareDone && <FareCheck key={current.id} tripId={current.id} riding saved={fareDone.has(current.id)} language={language} onSaved={() => fareNoted(current.id)} />}
             </ActiveTripHero>;
           })()}
           {driverCancelled && !trips.some((trip) => ["requested", "accepted", "driver_arriving", "in_progress"].includes(trip.status)) && <div role="alert" className="ty-pop mt-4 rounded-2xl bg-[#E2001A] p-5 text-white">

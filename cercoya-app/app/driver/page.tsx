@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import DocumentStatusBanner from "./DocumentStatusBanner";
 import ReferralClaim from "./ReferralClaim";
 import Reservations from "../components/Reservations";
+import RideFeatures, { HOW_IT_WORKS } from "../components/RideFeatures";
 import RideChat from "../components/RideChat";
 import DriverTripMap from "./DriverTripMap";
 import { askNotificationPermission, playAlertSound, showSystemNotification, unlockAlertSound } from "@/lib/alerts";
@@ -603,6 +604,7 @@ export default function DriverPage() {
             <button type="button" onClick={() => setCancelledNotice(false)} className="mt-3 min-h-[44px] rounded-xl bg-white px-5 text-[16px] font-extrabold text-[#14151A]">OK</button>
           </div>}
           {!passengerOnly && trips.length === 0 && openTrips.length === 0 && <div className="mt-6"><InstallAppButton language={language} /></div>}
+          {!passengerOnly && trips.length === 0 && openTrips.length === 0 && <details className="mt-7 rounded-2xl bg-[#FFCC00] p-4"><summary className="min-h-[44px] cursor-pointer py-2 text-[17px] font-extrabold">{pick(language, HOW_IT_WORKS)}</summary><RideFeatures language={language} only="driver" /></details>}
           {!STRIPE_PAYOUTS && !passengerOnly && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div><h2 className="font-extrabold">{PAY_LABEL[language].title}</h2><p className="mt-1 text-sm text-[#625B5B]">{PAY_LABEL[language].text}</p></div>
