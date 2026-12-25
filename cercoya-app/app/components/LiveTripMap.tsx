@@ -150,16 +150,21 @@ export default function LiveTripMap({ car, pickup = null, destination = null, ph
   }, [ready, car?.latitude, car?.longitude, target?.latitude, target?.longitude, phase, follow]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const W = (v: Record<TaxiyaLanguage, string>) => pick(language, v);
+  const nearby = eta !== null && eta <= 1 && km !== null && km < 0.15;
   const etaTitle = !car
     ? W({ es: "Esperando GPS del coche…", en: "Waiting for car GPS…", ru: "Ждём GPS машины…", fr: "En attente du GPS…", de: "Warte auf GPS…", it: "In attesa del GPS…", zh: "等待车辆 GPS…" })
     : eta === null
     ? W({ es: "En camino", en: "On the way", ru: "В пути", fr: "En route", de: "Unterwegs", it: "In viaggio", zh: "行驶中" })
-    : (eta <= 1 && km !== null && km < 0.15)
-    ? (phase === "to_pickup"
+    : nearby
+    ? (viewer === "driver"
+        ? W({ es: "Has llegado", en: "You're here", ru: "Ты на месте", fr: "Vous y êtes", de: "Du bist da", it: "Sei arrivato", zh: "你已到达" })
+        : phase === "to_pickup"
         ? W({ es: "¡Ya está aquí!", en: "It's here!", ru: "Машина на месте!", fr: "Il est là !", de: "Ist da!", it: "È arrivato!", zh: "已到达！" })
         : W({ es: "Llegando", en: "Arriving", ru: "Подъезжаем", fr: "Arrivée", de: "Ankunft", it: "In arrivo", zh: "即将到达" }))
     : `~${eta} ${W({ es: "min", en: "min", ru: "мин", fr: "min", de: "Min.", it: "min", zh: "分钟" })}`;
-  const etaSub = phase === "to_pickup"
+  const etaSub = nearby && phase === "to_pickup"
+    ? W({ es: "en el punto de recogida", en: "at the pickup point", ru: "у места посадки", fr: "au point de départ", de: "am Abholort", it: "al punto di partenza", zh: "在上车点附近" })
+    : phase === "to_pickup"
     ? (viewer === "passenger"
         ? W({ es: "hasta que llegue tu coche", en: "until your car arrives", ru: "до приезда машины", fr: "avant l'arrivée", de: "bis dein Auto da ist", it: "all'arrivo dell'auto", zh: "车辆到达前" })
         : W({ es: "hasta el pasajero", en: "to the passenger", ru: "до пассажира", fr: "jusqu'au passager", de: "zum Fahrgast", it: "al passeggero", zh: "到乘客处" }))

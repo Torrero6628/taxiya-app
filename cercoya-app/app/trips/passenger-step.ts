@@ -74,3 +74,29 @@ export const BOOK_BUTTON: Record<TaxiyaLanguage, string> = { es: "Pedir Taxi", e
 
 export function passengerStep(key: Key, lang: TaxiyaLanguage): Step { return S[key][lang] || S[key].es; }
 export type PassengerStepKey = Key;
+
+export const DRIVER_CANCELLED: Record<TaxiyaLanguage, { text: string; button: string }> = {
+  es: { text: "El conductor no puede llegar y ha cancelado. No pagas nada.", button: "Pedir otro taxi" },
+  en: { text: "The driver can't make it and cancelled. You pay nothing.", button: "Order another taxi" },
+  ru: { text: "Водитель не может приехать и отменил поездку. Платить ничего не нужно.", button: "Заказать другое такси" },
+  fr: { text: "Le chauffeur ne peut pas venir et a annulé. Vous ne payez rien.", button: "Commander un autre taxi" },
+  de: { text: "Der Fahrer kann nicht kommen und hat storniert. Du zahlst nichts.", button: "Anderes Taxi bestellen" },
+  it: { text: "L’autista non può arrivare e ha annullato. Non paghi nulla.", button: "Chiama un altro taxi" },
+  zh: { text: "司机无法前来，已取消行程。你无需付款。", button: "重新叫车" },
+};
+
+/** After this long without a driver the passenger is told honestly that nobody is free nearby. */
+export const SEARCH_PATIENCE_MS = 3 * 60 * 1000;
+export const NO_TAXI_YET: Record<TaxiyaLanguage, { title: string; text: string }> = {
+  es: { title: "Todavía no hay taxi libre", text: "Seguimos buscando. Si tienes prisa, cancela abajo y pide otra vez, o busca otro taxi." },
+  en: { title: "No free taxi yet", text: "We keep looking. In a hurry? Cancel below and order again, or find another taxi." },
+  ru: { title: "Свободного такси пока нет", text: "Мы продолжаем искать. Если спешишь, отмени ниже и закажи ещё раз или найди другое такси." },
+  fr: { title: "Pas encore de taxi libre", text: "Nous cherchons toujours. Pressé ? Annulez ci-dessous et recommandez, ou trouvez un autre taxi." },
+  de: { title: "Noch kein freies Taxi", text: "Wir suchen weiter. Eilig? Storniere unten und bestelle neu, oder such dir ein anderes Taxi." },
+  it: { title: "Ancora nessun taxi libero", text: "Continuiamo a cercare. Hai fretta? Annulla qui sotto e riprova, oppure cerca un altro taxi." },
+  zh: { title: "暂时没有空闲的出租车", text: "我们仍在寻找。如果赶时间，请在下方取消后重新叫车，或另找出租车。" },
+};
+export const TAXI_DETAILS: Record<TaxiyaLanguage, { title: string; licence: string }> = {
+  es: { title: "Tu taxi", licence: "Licencia" }, en: { title: "Your taxi", licence: "Licence" }, ru: { title: "Твоё такси", licence: "Лицензия" },
+  fr: { title: "Votre taxi", licence: "Licence" }, de: { title: "Dein Taxi", licence: "Lizenz" }, it: { title: "Il tuo taxi", licence: "Licenza" }, zh: { title: "你的出租车", licence: "执照" },
+};

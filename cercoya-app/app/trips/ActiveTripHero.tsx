@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getTaxiyaSession } from "@/lib/taxiya-session";
 import LiveTripMap from "../components/LiveTripMap";
 import { useGeocode } from "@/lib/use-geocode";
 import { type TaxiyaLanguage, pick } from "@/lib/use-taxiya-language";
-import { BOOK_BUTTON, passengerStep, type PassengerStepKey } from "./passenger-step";
+import { BOOK_BUTTON, NO_TAXI_YET, passengerStep, SEARCH_PATIENCE_MS, TAXI_DETAILS, type PassengerStepKey } from "./passenger-step";
 
 export type HeroTrip = {
   id: string;
   service_type: "taxi" | "vtc";
   status: string;
+  requested_at: string;
   pickup_address: string;
   destination_address: string;
   driver_latitude: number | null;
@@ -47,8 +50,45 @@ function Stepper({ status, language }: { status: string; language: TaxiyaLanguag
   );
 }
 
+type Taxi = { tripId: string; driver: string | null; car: string | null; plate: string | null; licence: string | null };
+
+/** Which taxi is coming: driver's first name, car and number plate, so the passenger gets into the right one. */
+function useTaxi(tripId: string | null) {
+  const [taxi, setTaxi] = useState<Taxi | null>(null);
+  useEffect(() => {
+    if (!tripId) return;
+    let live = true;
+    let retry: number | undefined;
+    const load = async () => {
+      const session = await getTaxiyaSession();
+      const response = session ? await fetch("/api/trips/people?trip_id=" + tripId, { headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store" }).catch(() => null) : null;
+      const result = response?.ok ? await response.json().catch(() => null) as { driver?: { name?: string | null }; vehicle?: { make: string; model: string; plate: string; licence: string | null } | null } | null : null;
+      if (!live) return;
+      if (result?.vehicle) setTaxi({ tripId, driver: result.driver?.name || null, car: [result.vehicle.make, result.vehicle.model].filter(Boolean).join(" "), plate: result.vehicle.plate, licence: result.vehicle.licence });
+      else retry = window.setTimeout(() => void load(), 8000);
+    };
+    void load();
+    return () => { live = false; window.clearTimeout(retry); };
+  }, [tripId]);
+  return taxi && taxi.tripId === tripId ? taxi : null;
+}
+
+/** True once the search has lasted longer than a passenger should wait without an explanation. */
+function useLongSearch(requestedAt: string | null) {
+  const [late, setLate] = useState<string | null>(null);
+  useEffect(() => {
+    if (!requestedAt) return;
+    const wait = Math.max(0, new Date(requestedAt).getTime() + SEARCH_PATIENCE_MS - Date.now());
+    const timer = window.setTimeout(() => setLate(requestedAt), wait);
+    return () => window.clearTimeout(timer);
+  }, [requestedAt]);
+  return late !== null && late === requestedAt;
+}
+
 export default function ActiveTripHero({ trip, stepKey, language }: { trip: HeroTrip | null; stepKey: PassengerStepKey; language: TaxiyaLanguage }) {
-  const step = passengerStep(stepKey, language);
+  const longSearch = useLongSearch(trip?.status === "requested" ? trip.requested_at : null);
+  const step = longSearch ? NO_TAXI_YET[language] : passengerStep(stepKey, language);
+  const taxi = useTaxi(trip && ["accepted", "driver_arriving", "in_progress"].includes(trip.status) ? trip.id : null);
   const pickupKnown = trip && trip.pickup_latitude != null && trip.pickup_longitude != null ? { latitude: trip.pickup_latitude, longitude: trip.pickup_longitude } : null;
   const destKnown = trip && trip.destination_latitude != null && trip.destination_longitude != null ? { latitude: trip.destination_latitude, longitude: trip.destination_longitude } : null;
   const destination = useGeocode(trip && trip.status === "in_progress" ? trip.destination_address : null, destKnown);
@@ -74,6 +114,14 @@ export default function ActiveTripHero({ trip, stepKey, language }: { trip: Hero
           </div>
         </div>
         {trip && <div className="rounded-2xl bg-white p-1 text-[#14151A] mt-5"><div className="px-4 pb-4"><Stepper status={trip.status} language={language} /></div></div>}
+        {taxi && <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-white p-4">
+          <div className="min-w-0">
+            <p className="text-[13px] font-bold text-[#5B5F6B]">{TAXI_DETAILS[language].title}{taxi.licence ? " · " + TAXI_DETAILS[language].licence + " " + taxi.licence : ""}</p>
+            <p className="mt-0.5 text-[18px] font-black leading-tight">{taxi.car}</p>
+            {taxi.driver && <p className="mt-0.5 text-[16px] font-semibold">{taxi.driver}</p>}
+          </div>
+          {taxi.plate && <span className="shrink-0 whitespace-nowrap rounded-lg border-2 border-[#14151A] px-3 py-2 text-[19px] font-black tracking-wider">{taxi.plate}</span>}
+        </div>}
         {(stepKey === "none" || stepKey === "done") && <Link href="/" className="ty-btn ty-btn-red mt-5 w-full !min-h-[60px] text-lg">{BOOK_BUTTON[language]} →</Link>}
       </div>
       {showMap && trip && (

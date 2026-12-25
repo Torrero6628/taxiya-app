@@ -5,13 +5,15 @@ import TaxiyaShell from "../components/TaxiyaShell";
 import InstallAppButton from "../components/InstallAppButton";
 import Link from "next/link";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
+import { useTaxiyaRole } from "@/lib/use-taxiya-role";
 import { TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import DocumentStatusBanner from "./DocumentStatusBanner";
 import ReferralClaim from "./ReferralClaim";
 import DriverTripMap from "./DriverTripMap";
-import { driverStep, playOfferSound, STEP_BUTTON, STEP_WORD, type DriverStepKey } from "./next-step";
+import { askNotificationPermission, playAlertSound, showSystemNotification, unlockAlertSound } from "@/lib/alerts";
+import { driverStep, STEP_BUTTON, STEP_WORD, type DriverStepKey } from "./next-step";
 
 type Vehicle = {
   id: string;
@@ -66,6 +68,36 @@ const PAY_LABEL: Record<TaxiyaLanguage, { title: string; text: string; open: str
   ru: { title: "Оплата и баланс", text: "Пассажир платит вам в машине (картой через ваш терминал или наличными). 5 % TAXIYA списываются с вашего баланса.", open: "Баланс и пополнение", card: "Карта (ваш терминал)", cash: "Наличные", mixed: "Часть наличными, часть картой", pays: "Оплата", switchTo: "Фактически оплачено" },
   fr: { title: "Paiements et solde", text: "Le passager vous paie dans la voiture (carte sur votre terminal ou espèces). Les 5 % de TAXIYA sont prélevés sur votre solde.", open: "Voir le solde et recharger", card: "Carte (votre terminal)", cash: "Espèces", mixed: "En partie espèces, en partie carte", pays: "Paie par", switchTo: "Encaissé par" }, de: {"title":"Zahlungen und Guthaben","text":"Fahrgäste bezahlen dich im Auto (Karte an deinem Terminal oder bar). Die 5 % von TAXIYA werden von deinem Guthaben abgezogen.","open":"Guthaben ansehen und aufladen","card":"Karte (dein Terminal)","cash":"Bar","mixed":"Teils bar, teils Karte","pays":"Zahlt mit","switchTo":"Kassiert mit"}, it: {"title":"Pagamenti e saldo","text":"I passeggeri ti pagano in auto (carta sul tuo terminale o contanti). Il 5 % di TAXIYA viene scalato dal tuo saldo.","open":"Vedi saldo e ricarica","card":"Carta (il tuo terminale)","cash":"Contanti","mixed":"In parte contanti, in parte carta","pays":"Paga con","switchTo":"Incassato con"}, zh: {"title":"付款与余额","text":"乘客在车上付款给你（在你的终端刷卡或付现金）。TAXIYA 的 5% 从你的余额中扣除。","open":"查看余额并充值","card":"刷卡（你的终端）","cash":"现金","mixed":"部分现金，部分刷卡","pays":"支付方式","switchTo":"实际收款方式"},
 };
+const RIDE_CANCELLED: Record<TaxiyaLanguage, string> = { es: "El pasajero ha cancelado el viaje. No vayas a recogerlo.", en: "The passenger cancelled the ride. Do not go to the pickup.", ru: "Пассажир отменил поездку. Ехать к нему не нужно.", fr: "Le passager a annulé la course. N’allez pas le chercher.", de: "Der Fahrgast hat storniert. Fahr nicht zum Abholort.", it: "Il passeggero ha annullato la corsa. Non andare a prenderlo.", zh: "乘客已取消行程，请不要前往接客。" };
+const LET_GO: Record<TaxiyaLanguage, { button: string; ask: string; done: string; passenger: string }> = {
+  es: { button: "No puedo hacer este viaje", ask: "¿Cancelar este viaje? El pasajero tendrá que pedir otro taxi.", done: "Viaje cancelado. Ya puedes recibir otros pedidos.", passenger: "Pasajero" },
+  en: { button: "I can't do this ride", ask: "Cancel this ride? The passenger will have to order another taxi.", done: "Ride cancelled. You can receive other requests now.", passenger: "Passenger" },
+  ru: { button: "Не могу выполнить поездку", ask: "Отменить эту поездку? Пассажиру придётся заказать другое такси.", done: "Поездка отменена. Можно принимать другие заказы.", passenger: "Пассажир" },
+  fr: { button: "Je ne peux pas faire cette course", ask: "Annuler cette course ? Le passager devra commander un autre taxi.", done: "Course annulée. Vous pouvez recevoir d’autres demandes.", passenger: "Passager" },
+  de: { button: "Ich kann diese Fahrt nicht machen", ask: "Diese Fahrt stornieren? Der Fahrgast muss dann ein anderes Taxi bestellen.", done: "Fahrt storniert. Du kannst wieder Anfragen erhalten.", passenger: "Fahrgast" },
+  it: { button: "Non posso fare questa corsa", ask: "Annullare questa corsa? Il passeggero dovrà chiamare un altro taxi.", done: "Corsa annullata. Puoi ricevere altre richieste.", passenger: "Passeggero" },
+  zh: { button: "我无法完成此行程", ask: "取消此行程？乘客需要重新叫车。", done: "行程已取消，你可以继续接单。", passenger: "乘客" },
+};
+const NOT_ONLINE: Record<TaxiyaLanguage, { papers: string; paused: string }> = {
+  es: { papers: "No puedes conectarte: tu licencia de taxi o uno de tus documentos no está vigente. Revísalo en Documentos.", paused: "No puedes conectarte: TAXIYA ha pausado tu cuenta de conductor. Escríbenos en «Contactar con administración»." },
+  en: { papers: "You cannot go online: your taxi licence or one of your documents is not valid. Check it in Documents.", paused: "You cannot go online: TAXIYA has paused your driver account. Write to us through “Contact administration”." },
+  ru: { papers: "Нельзя выйти на линию: лицензия такси или один из документов недействителен. Проверь в разделе «Документы».", paused: "Нельзя выйти на линию: TAXIYA приостановила твой аккаунт водителя. Напиши нам через «Связаться с администрацией»." },
+  fr: { papers: "Connexion impossible : votre licence de taxi ou un document n’est plus valide. Vérifiez dans Documents.", paused: "Connexion impossible : TAXIYA a suspendu votre compte chauffeur. Écrivez-nous via « Contacter l’administration »." },
+  de: { papers: "Du kannst nicht online gehen: Deine Taxilizenz oder ein Dokument ist nicht gültig. Prüfe es unter Dokumente.", paused: "Du kannst nicht online gehen: TAXIYA hat dein Fahrerkonto pausiert. Schreib uns über „Verwaltung kontaktieren“." },
+  it: { papers: "Non puoi andare online: la licenza taxi o un documento non è valido. Controlla in Documenti.", paused: "Non puoi andare online: TAXIYA ha sospeso il tuo account autista. Scrivici da «Contatta l’amministrazione»." },
+  zh: { papers: "无法上线：你的出租车执照或某份证件已失效。请在“证件”中检查。", paused: "无法上线：TAXIYA 已暂停你的司机账户。请通过“联系管理员”给我们留言。" },
+};
+const PASSENGER_HERE: Record<TaxiyaLanguage, { title: string; text: string; button: string }> = {
+  es: { title: "Tu cuenta es de pasajero", text: "Para trabajar como taxista crea una cuenta de conductor con otro correo.", button: "Crear cuenta de conductor" },
+  en: { title: "This is a passenger account", text: "To work as a taxi driver, create a driver account with another email.", button: "Create driver account" },
+  ru: { title: "Это аккаунт пассажира", text: "Чтобы работать таксистом, создай аккаунт водителя на другую почту.", button: "Создать аккаунт водителя" },
+  fr: { title: "Votre compte est un compte passager", text: "Pour travailler comme taxi, créez un compte chauffeur avec un autre e-mail.", button: "Créer un compte chauffeur" },
+  de: { title: "Das ist ein Fahrgastkonto", text: "Um als Taxifahrer zu arbeiten, erstelle ein Fahrerkonto mit einer anderen E-Mail.", button: "Fahrerkonto erstellen" },
+  it: { title: "Questo è un account passeggero", text: "Per lavorare come tassista crea un account autista con un’altra e-mail.", button: "Crea account autista" },
+  zh: { title: "这是乘客账户", text: "要当出租车司机，请用另一个邮箱创建司机账户。", button: "创建司机账户" },
+};
+// A request older than this was forgotten by the passenger: it is not offered to the driver.
+const STALE_REQUEST_MS = 30 * 60 * 1000;
 const STRIPE_PAYOUTS = process.env.NEXT_PUBLIC_TAXIYA_PAYMENT_MODE === "stripe";
 
 const words = {
@@ -94,15 +126,28 @@ export default function DriverPage() {
   const [myPos, setMyPos] = useState<{ latitude: number; longitude: number; heading: number | null; accuracy: number; at: number } | null>(null);
   const lastGpsSentAt = useRef(0);
   const lastVehicleGpsSentAt = useRef(0);
-  const loadDataInFlight = useRef(false);
+  const loadDataInFlight = useRef<Promise<void> | null>(null);
   const seenOpenTripIds = useRef<Set<string> | null>(null);
+  const offersRef = useRef<HTMLHeadingElement>(null);
+  const knownTrip = useRef<string | null>(null);
+  const closedByMe = useRef<Set<string>>(new Set());
+  const [cancelledNotice, setCancelledNotice] = useState(false);
+  const [passengerName, setPassengerName] = useState<{ tripId: string; name: string } | null>(null);
   const t = words[language];
+  const role = useTaxiyaRole();
+  const readyVehicle = vehicles.find((vehicle) => vehicle.verification_status === "approved" && !vehicle.is_online);
+  const passengerOnly = role === "passenger" && vehicles.length === 0;
   const activeTripId = trips[0]?.id;
   const onlineVehicleIds = vehicles.filter((vehicle) => vehicle.verification_status === "approved" && vehicle.is_online).map((vehicle) => vehicle.id).join(",");
 
-  const loadData = useCallback(async (showLoading = true) => {
-    if (loadDataInFlight.current) return;
-    loadDataInFlight.current = true;
+  const loadData = useCallback(async (showLoading = true, force = false) => {
+    // After a button press the new state must be read for sure, even when a background refresh is running.
+    if (loadDataInFlight.current) {
+      if (!showLoading && !force) return;
+      await loadDataInFlight.current;
+    }
+    let finished = () => {};
+    loadDataInFlight.current = new Promise<void>((resolve) => { finished = resolve; });
     if (showLoading) {
       setLoading(true);
       setMessage("");
@@ -122,8 +167,22 @@ export default function DriverPage() {
       ]);
       if (!vehicleResponse.ok || !tripResponse.ok || !openTripResponse.ok || !ratingResponse.ok) throw new Error(t.error);
       setVehicles(await vehicleResponse.json() as Vehicle[]);
-      setTrips(await tripResponse.json() as Trip[]);
-      setOpenTrips(await openTripResponse.json() as OpenTrip[]);
+      const nextTrips = await tripResponse.json() as Trip[];
+      // The ride was here a moment ago and is gone: tell the driver if the passenger cancelled it.
+      const before = knownTrip.current;
+      knownTrip.current = nextTrips[0]?.id || null;
+      if (before && !nextTrips.some((trip) => trip.id === before) && !closedByMe.current.has(before)) {
+        const check = await fetch(url + "/rest/v1/trips?select=status&id=eq." + encodeURIComponent(before), { headers, cache: "no-store" }).catch(() => null);
+        const row = check?.ok ? (await check.json() as Array<{ status: string }>)[0] : null;
+        if (row?.status === "cancelled") { setCancelledNotice(true); setMessage(""); }
+      }
+      if (nextTrips.length > 0) setCancelledNotice(false);
+      setTrips(nextTrips);
+      const offers = await openTripResponse.json() as OpenTrip[];
+      const isStale = (offer: OpenTrip) => Date.now() - new Date(offer.requested_at).getTime() > STALE_REQUEST_MS;
+      setOpenTrips(offers.filter((offer) => !isStale(offer)));
+      // Free the driver for fresh requests at once instead of holding a forgotten one for two minutes.
+      for (const offer of offers.filter(isStale)) void fetch(url + "/rest/v1/rpc/decline_trip_offer", { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ p_offer_id: offer.offer_id }) }).catch(() => undefined);
       const ratings = await ratingResponse.json() as Array<{ stars: number }>;
       setRatingSummary({ average: ratings.length ? ratings.reduce((sum, item) => sum + item.stars, 0) / ratings.length : 0, count: ratings.length });
     } catch {
@@ -131,7 +190,8 @@ export default function DriverPage() {
       // replace the page with a transient refresh error.
       if (showLoading) setMessage(t.error);
     } finally {
-      loadDataInFlight.current = false;
+      loadDataInFlight.current = null;
+      finished();
       if (showLoading) setLoading(false);
     }
   }, [t]);
@@ -140,6 +200,7 @@ export default function DriverPage() {
 
   useEffect(() => {
     let active = true;
+    if (!STRIPE_PAYOUTS) return;
     async function checkPayoutStatus() {
       const session = await getTaxiyaSession();
       const accessToken = session?.access_token || "";
@@ -262,20 +323,55 @@ export default function DriverPage() {
     const newlyOffered = openTrips.filter((trip) => !seenOpenTripIds.current?.has(trip.trip_id));
     seenOpenTripIds.current = currentIds;
     const online = vehicles.some((vehicle) => vehicle.verification_status === "approved" && vehicle.is_online && vehicle.is_available);
-    if (online && newlyOffered.length > 0) playOfferSound();
-    if (!online || !("Notification" in window) || Notification.permission !== "granted") return;
+    if (!online) return;
+    if (newlyOffered.length > 0) {
+      playAlertSound();
+      setMessage("");
+      // The Accept button must be on screen at once, also on a small phone.
+      window.setTimeout(() => offersRef.current?.parentElement?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+    }
     for (const trip of newlyOffered) {
-      new Notification("TAXIYA · " + t.openRequests, {
-        body: trip.pickup_address + " → " + trip.destination_address,
-        tag: "taxiya-trip-" + trip.trip_id,
-      });
+      void showSystemNotification("TAXIYA · " + t.openRequests, trip.pickup_address + " → " + trip.destination_address, "taxiya-trip-" + trip.trip_id, "/driver");
     }
   }, [openTrips, vehicles, t]);
 
+  useEffect(() => unlockAlertSound(), []);
+  useEffect(() => {
+    if (!cancelledNotice) return;
+    playAlertSound();
+    void showSystemNotification("TAXIYA", pick(language, RIDE_CANCELLED), "taxiya-cancelled", "/driver");
+  }, [cancelledNotice]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // First name of the passenger, so the driver can call out for the right person.
+  useEffect(() => {
+    if (!activeTripId) return;
+    let live = true;
+    void (async () => {
+      const session = await getTaxiyaSession();
+      if (!session) return;
+      const response = await fetch("/api/trips/people?trip_id=" + activeTripId, { headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store" }).catch(() => null);
+      const result = response?.ok ? await response.json().catch(() => null) as { passenger?: { name?: string | null } } | null : null;
+      if (live && result?.passenger?.name) setPassengerName({ tripId: activeTripId, name: result.passenger.name });
+    })();
+    return () => { live = false; };
+  }, [activeTripId]);
+
+  async function letGo(trip: Trip) {
+    if (!window.confirm(LET_GO[language].ask)) return;
+    const session = await getTaxiyaSession();
+    if (!session) { setMessage(SIGNED_OUT); return; }
+    setSaving(trip.id); setMessage("");
+    closedByMe.current.add(trip.id);
+    try {
+      const response = await fetch("/api/trips/driver-cancel", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ trip_id: trip.id }) });
+      if (!response.ok) { closedByMe.current.delete(trip.id); throw new Error(t.tripError); }
+      await loadData(false, true); setMessage(LET_GO[language].done);
+    } catch (error) { setMessage(friendlyError(error, t.tripError)); }
+    finally { setSaving(null); }
+  }
+
   async function toggleAvailability(vehicle: Vehicle) {
-    if (!vehicle.is_online && "Notification" in window && Notification.permission === "default") {
-      void Notification.requestPermission();
-    }
+    if (!vehicle.is_online) askNotificationPermission();
     const session = await getTaxiyaSession();
     if (!session) { setMessage(SIGNED_OUT); return; }
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
@@ -291,8 +387,14 @@ export default function DriverPage() {
       const result = await response.json().catch(() => null);
       if (!response.ok && String((result as { message?: string } | null)?.message || "").includes("DOCUMENTS_NOT_CURRENT")) throw new Error(DOCUMENTS_NOT_CURRENT[language]);
       if (!response.ok && String((result as { message?: string } | null)?.message || "").includes("BALANCE_REQUIRED")) throw new Error(BALANCE_REQUIRED[language]);
+      if (response.ok && result === false && !vehicle.is_online && trips.length === 0) throw new Error(NOT_ONLINE[language].papers);
       if (!response.ok || result !== true) throw new Error(t.saveError);
-      await loadData(); setMessage(t.saved);
+      await loadData(false, true);
+      // The database quietly keeps a paused driver offline: never say "done" without checking the real state.
+      const check = await fetch(url + "/rest/v1/vehicles?select=is_online&id=eq." + encodeURIComponent(vehicle.id), { headers: { apikey: key, Authorization: "Bearer " + session.access_token }, cache: "no-store" }).catch(() => null);
+      const real = check?.ok ? (await check.json() as Array<{ is_online: boolean }>)[0] : null;
+      if (real && real.is_online === vehicle.is_online) throw new Error(vehicle.is_online ? t.saveError : NOT_ONLINE[language].paused);
+      setMessage(t.saved);
     } catch (error) { setMessage(friendlyError(error, t.saveError)); }
     finally { setSaving(null); }
   }
@@ -311,8 +413,8 @@ export default function DriverPage() {
         body: JSON.stringify({ p_trip_id: trip.trip_id, p_vehicle_id: trip.vehicle_id }),
       });
       const result = await response.json().catch(() => null);
-      if (!response.ok || result !== true) throw new Error(t.acceptError);
-      await loadData(); setMessage(t.acceptedRequest);
+      if (!response.ok || result !== true) { await loadData(false); throw new Error(t.acceptError); }
+      await loadData(false, true); setMessage(t.acceptedRequest);
     } catch (error) { setMessage(friendlyError(error, t.acceptError)); }
     finally { setSaving(null); }
   }
@@ -332,7 +434,7 @@ export default function DriverPage() {
       });
       const result = response.ok ? await response.json().catch(() => false) : false;
       if (!response.ok || result !== true) throw new Error(t.declineError);
-      await loadData();
+      await loadData(false, true);
     } catch (error) { setMessage(friendlyError(error, t.declineError)); }
     finally { setSaving(null); }
   }
@@ -350,16 +452,27 @@ export default function DriverPage() {
         body: JSON.stringify({ p_trip_id: trip.id, p_method: method }),
       });
       if (!response.ok || (await response.json().catch(() => false)) !== true) throw new Error(t.tripError);
-      await loadData();
+      await loadData(false, true);
     } catch (error) { setMessage(friendlyError(error, t.tripError)); }
     finally { setSaving(null); }
   }
 
   async function confirmArrival(tripId: string, url: string, key: string, token: string) {
     const headers = { "Content-Type": "application/json", apikey: key, Authorization: "Bearer " + token };
+    // A phone that stands still may not produce a new fix for a long time. The live GPS watcher already
+    // knows where the car is, so after 3 seconds its last fix is used instead of leaving the driver waiting.
     const position = await new Promise<GeolocationPosition>((resolve, reject) => {
       if (!navigator.geolocation) { reject(new Error(t.gpsDenied)); return; }
-      navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error(t.gpsDenied)), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+      const fallback = window.setTimeout(() => { if (latestFix.current) resolve(latestFix.current); }, 3000);
+      navigator.geolocation.getCurrentPosition(
+        (fresh) => { window.clearTimeout(fallback); resolve(fresh); },
+        (error) => {
+          window.clearTimeout(fallback);
+          if (error.code !== error.PERMISSION_DENIED && latestFix.current) { resolve(latestFix.current); return; }
+          reject(new Error(error.code === error.PERMISSION_DENIED ? t.gpsDenied : pick(language, ARRIVAL_WEAK)));
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+      );
     });
     await fetch(url + "/rest/v1/rpc/update_driver_trip_location", { method: "POST", headers, body: JSON.stringify({ p_trip_id: tripId, p_latitude: position.coords.latitude, p_longitude: position.coords.longitude }) });
     const response = await fetch(url + "/rest/v1/rpc/mark_driver_arrived", { method: "POST", headers, body: JSON.stringify({ p_trip_id: tripId, p_accuracy_m: Math.max(0, Math.round(position.coords.accuracy || 0)) }) });
@@ -389,6 +502,7 @@ export default function DriverPage() {
         });
         if (!fareResponse.ok) throw new Error(t.tripError);
       }
+      if (next === "completed") closedByMe.current.add(trip.id);
       const rpcName = next === "completed" ? "complete_driver_trip" : "update_driver_trip_status";
       const rpcBody = next === "completed"
         ? { p_trip_id: trip.id }
@@ -409,7 +523,7 @@ export default function DriverPage() {
         const detail = result && typeof result === "object" && "message" in result ? String((result as {message: unknown}).message) : "";
         throw new Error(detail || t.tripError);
       }
-      await loadData(); setMessage(t.tripSaved);
+      await loadData(false, true); setMessage(t.tripSaved);
     } catch (error) { setMessage(friendlyError(error, t.tripError)); }
     finally { setSaving(null); }
   }
@@ -438,6 +552,8 @@ export default function DriverPage() {
   const statusLabel = (status: Vehicle["verification_status"]) => status === "pending" ? t.pending : status === "approved" ? t.approved : status === "rejected" ? t.rejected : t.suspended;
   const tripStatus = (status: Trip["status"]) => t[status];
 
+  const goOnlineButton = readyVehicle ? <button type="button" disabled={saving !== null} onClick={() => void toggleAvailability(readyVehicle)} className="ty-btn ty-btn-red mt-5 w-full !min-h-[62px] text-lg">{saving === readyVehicle.id ? t.saving : "▶ " + t.enable}</button> : null;
+
   return (
     <TaxiyaShell wide>
       <ReferralClaim />
@@ -459,7 +575,8 @@ export default function DriverPage() {
               : !anyApproved ? "verify"
               : !anyOnline ? "online"
               : openTrips.length > 0 ? "offer" : "wait";
-            const step = driverStep(key, language);
+            const passenger = role === "passenger" && key === "vehicle";
+            const step = passenger ? { ...driverStep(key, language), ...PASSENGER_HERE[language], n: "!" } : driverStep(key, language);
             const href = key === "login" ? "/login" : key === "vehicle" ? "/register?role=driver" : key === "verify" ? "/driver/documents" : null;
             return <div role="status" aria-live="polite" className={"ty-rise order-[-2] mt-6 rounded-[28px] p-5 sm:p-6 " + (key === "offer" ? "bg-[#E2001A] text-white shadow-[0_20px_50px_-15px_rgba(226,0,26,0.8)]" : "border-[3px] border-[#E2001A] bg-[#FFCC00] text-[#14151A]")}>
               <div className="flex items-start gap-4">
@@ -473,11 +590,16 @@ export default function DriverPage() {
                   <p className={"mt-1.5 text-[17px] leading-snug " + (key === "offer" ? "text-white" : "font-semibold text-[#14151A]")}>{step.text}</p>
                 </div>
               </div>
-              {href && <Link href={href} className="ty-btn ty-btn-red mt-5 w-full !min-h-[60px] text-lg">{STEP_BUTTON[key as "login" | "vehicle" | "verify"][language]} →</Link>}
+              {href && <Link href={href} className="ty-btn ty-btn-red mt-5 w-full !min-h-[60px] text-lg">{passenger ? PASSENGER_HERE[language].button : STEP_BUTTON[key as "login" | "vehicle" | "verify"][language]} →</Link>}
+              {key === "online" && goOnlineButton}
             </div>;
           })()}
-          {trips.length === 0 && openTrips.length === 0 && <div className="mt-6"><InstallAppButton language={language} /></div>}
-          {!STRIPE_PAYOUTS && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
+          {cancelledNotice && <div role="alert" className="ty-pop order-[-3] mt-5 rounded-2xl bg-[#E2001A] p-4 text-white">
+            <p className="text-[18px] font-black leading-snug">✕ {RIDE_CANCELLED[language]}</p>
+            <button type="button" onClick={() => setCancelledNotice(false)} className="mt-3 min-h-[44px] rounded-xl bg-white px-5 text-[16px] font-extrabold text-[#14151A]">OK</button>
+          </div>}
+          {!passengerOnly && trips.length === 0 && openTrips.length === 0 && <div className="mt-6"><InstallAppButton language={language} /></div>}
+          {!STRIPE_PAYOUTS && !passengerOnly && <div className="mt-7 rounded-2xl border border-[#E5E5E5] bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div><h2 className="font-extrabold">{PAY_LABEL[language].title}</h2><p className="mt-1 text-sm text-[#625B5B]">{PAY_LABEL[language].text}</p></div>
               <Link href="/driver/payments" className="ty-btn ty-btn-primary text-[17px]">{PAY_LABEL[language].open} →</Link>
@@ -496,8 +618,8 @@ export default function DriverPage() {
             <div className="mt-1 flex items-baseline gap-2"><span className="text-3xl font-black text-[#E2001A]">{ratingSummary.average.toFixed(1)} / 5</span><span className="text-sm text-[#625B5B]">★ · {ratingSummary.count} {t.reviews}</span></div>
           </div>}
           {loading && <p className="mt-8 text-sm text-[#625B5B]">{t.loading}</p>}
-          {!loading && message && <p role="status" className="mt-7 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message === SIGNED_OUT ? <>{t.login} <Link href="/login" className="font-bold text-[#E2001A] underline">→</Link><span className="mt-3 block"><Link href="/register?role=driver" className="inline-block rounded-xl bg-[#E2001A] px-4 py-3 font-bold text-white no-underline">{pick(language, { es: "Registrarme como conductor", en: "Sign up as a driver", ru: "Зарегистрироваться водителем", fr: "M’inscrire comme chauffeur", de: "Als Fahrer registrieren", it: "Registrati come autista", zh: "注册成为司机" })}</Link></span></> : message}</p>}
-          {!loading && vehicles.length === 0 && !message && <div className="mt-7 rounded-2xl bg-[#F1F2F5] p-5"><p className="text-[16px] font-semibold text-[#5B5F6B]">{t.empty}</p><Link href="/register" className="mt-4 inline-block text-sm font-bold text-[#E2001A] hover:underline">{t.register} →</Link></div>}
+          {!loading && !passengerOnly && message && trips.length === 0 && openTrips.length === 0 && <p role="status" className="order-[-2] mt-5 rounded-xl bg-[#fff4e5] p-4 text-[16px] font-semibold leading-6 text-[#80551b]">{message === SIGNED_OUT ? <>{t.login} <Link href="/login" className="font-bold text-[#E2001A] underline">→</Link><span className="mt-3 block"><Link href="/register?role=driver" className="inline-block rounded-xl bg-[#E2001A] px-4 py-3 font-bold text-white no-underline">{pick(language, { es: "Registrarme como conductor", en: "Sign up as a driver", ru: "Зарегистрироваться водителем", fr: "M’inscrire comme chauffeur", de: "Als Fahrer registrieren", it: "Registrati come autista", zh: "注册成为司机" })}</Link></span></> : message}</p>}
+          {!loading && vehicles.length === 0 && !message && role !== "passenger" && <div className="mt-7 rounded-2xl bg-[#F1F2F5] p-5"><p className="text-[16px] font-semibold text-[#5B5F6B]">{t.empty}</p><Link href="/register" className="mt-4 inline-block text-sm font-bold text-[#E2001A] hover:underline">{t.register} →</Link></div>}
           {!loading && vehicles.length > 0 && <div className="mt-7 space-y-4">
             {vehicles.map((vehicle) => <article key={vehicle.id} className="ty-rise rounded-3xl border-2 border-[#EEF0F3] bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -527,8 +649,9 @@ export default function DriverPage() {
               </div>}
             </article>)}
           </div>}
-          <div className={openTrips.length > 0 ? "order-[-1] mt-6" : "mt-10 border-t border-[#E5E5E5] pt-7"}>
-            <h2 className="text-xl font-black">{t.openRequests}</h2>
+          <div hidden={passengerOnly} className={openTrips.length > 0 ? "order-[-1] mt-6" : "mt-10 border-t border-[#E5E5E5] pt-7"}>
+            <h2 ref={offersRef} className={openTrips.length > 0 ? "sr-only" : "text-xl font-black"}>{t.openRequests}</h2>
+            {openTrips.length > 0 && message && <p role="alert" className="mb-3 rounded-xl bg-[#fff4e5] p-3 text-[15px] font-semibold text-[#80551b]">{message}</p>}
             {!loading && openTrips.length === 0 && <p className="mt-4 rounded-2xl bg-[#F1F2F5] p-5 text-[16px] font-semibold text-[#5B5F6B]">{t.noOpenRequests}</p>}
             <div className="mt-4 space-y-4">
               {openTrips.map((trip) => {
@@ -544,16 +667,16 @@ export default function DriverPage() {
                   </div>
                   <p className="mt-4 text-xs font-semibold text-[#80551b]">{t.offerExpires} {new Date(trip.expires_at).toLocaleTimeString(TAXIYA_LOCALES[language])}</p>
                   <div className="mt-4 flex flex-wrap gap-3">
-                    {matchingVehicle ? <button type="button" disabled={saving !== null || trips.length > 0} onClick={() => void acceptTrip(trip)} className="ty-btn ty-btn-primary !min-h-[62px] flex-1 text-lg">{saving === trip.trip_id ? t.accepting : "✓ " + t.accept}</button> : <p className="self-center text-xs text-[#625B5B]">{t.unavailable}</p>}
-                    <button type="button" disabled={saving !== null} onClick={() => void declineTrip(trip)} className="ty-btn ty-btn-ghost !min-h-[62px] text-[16px]">{t.decline}</button>
+                    {matchingVehicle ? <button type="button" disabled={saving !== null || trips.length > 0} onClick={() => void acceptTrip(trip)} className="ty-btn ty-btn-primary !min-h-[62px] w-full flex-[1_1_100%] text-[20px]">{saving === trip.trip_id ? t.accepting : "✓ " + t.accept}</button> : <p className="self-center text-xs text-[#625B5B]">{t.unavailable}</p>}
+                    <button type="button" disabled={saving !== null} onClick={() => void declineTrip(trip)} className="ty-btn ty-btn-ghost !min-h-[52px] flex-1 text-[16px]">{t.decline}</button>
                   </div>
                 </article>;
               })}
             </div>
           </div>
-          <div className={trips.length > 0 ? "order-[-1] mt-6" : "mt-10 border-t border-[#E5E5E5] pt-7"}>
+          <div hidden={passengerOnly} className={trips.length > 0 ? "order-[-1] mt-6" : "mt-10 border-t border-[#E5E5E5] pt-7"}>
             <h2 className="text-xl font-black">{t.trips}</h2>
-            {message && message !== SIGNED_OUT && <p role="alert" className={"mt-4 rounded-xl p-4 text-sm font-bold text-white " + (message === t.tripSaved || message === t.acceptedRequest ? "bg-[#138A36]" : "bg-[#E2001A]")}>{message === t.tripSaved || message === t.acceptedRequest ? "✓ " : ""}{message}</p>}
+            {trips.length > 0 && message && message !== SIGNED_OUT && <p role="alert" className={"mt-4 rounded-xl p-4 text-sm font-bold text-white " + (message === t.tripSaved || message === t.acceptedRequest ? "bg-[#138A36]" : "bg-[#E2001A]")}>{message === t.tripSaved || message === t.acceptedRequest ? "✓ " : ""}{message}</p>}
             <p className="mt-3 flex items-center gap-2.5 rounded-2xl bg-[#F1F2F5] px-4 py-3 text-[15px] font-semibold text-[#14151A]" role="status">{gpsMessage === t.gpsActive ? <span className="ty-live-dot shrink-0" /> : <span className="h-[9px] w-[9px] shrink-0 rounded-full bg-[#F59E0B]" />}{gpsMessage || t.gpsWaiting}{myPos && <span className="ml-auto shrink-0 text-[13px] text-[#5B5F6B]">±{Math.round(myPos.accuracy)} m</span>}</p>
             {!loading && trips.length === 0 && <p className="mt-4 rounded-2xl bg-[#F1F2F5] p-5 text-[16px] font-semibold text-[#5B5F6B]">{t.noTrips}</p>}
             <div className="mt-4 space-y-4">
@@ -566,8 +689,8 @@ export default function DriverPage() {
                   <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.from}</p><p className="mt-1 text-sm font-semibold">{trip.pickup_address}</p></div>
                   <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.to}</p><p className="mt-1 text-sm font-semibold">{trip.destination_address}</p></div>
                 </div>
-                <DriverTripMap trip={trip} me={myPos} language={language} />
-                {!STRIPE_PAYOUTS && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#FFF9E5] p-3 text-sm">
+                {passengerName?.tripId === trip.id && <p className="mt-3 text-[17px] font-black">🙋 {LET_GO[language].passenger}: {passengerName.name}</p>}
+                {!STRIPE_PAYOUTS && trip.status === "in_progress" && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#FFF9E5] p-3 text-sm">
                   <label className="flex flex-wrap items-center gap-2">{PAY_LABEL[language].switchTo}:
                     <select value={trip.payment_method || "in_car_card"} disabled={saving === trip.id} onChange={(e) => void switchPayment(trip, e.target.value as "in_car_card" | "in_car_cash" | "in_car_mixed")} className="rounded-lg border border-[#E8D9D4] bg-white px-2 py-1 font-bold">
                       <option value="in_car_card">{PAY_LABEL[language].card}</option>
@@ -578,6 +701,8 @@ export default function DriverPage() {
                 </div>}
                 {trip.status === "in_progress" && trip.service_type === "taxi" && <label className="mt-5 block text-sm font-bold text-[#625B5B]">{pick(language, FARE_LABEL)}<input type="text" inputMode="decimal" value={fareInput[trip.id] || ""} onChange={(e) => setFareInput((prev) => ({ ...prev, [trip.id]: e.target.value }))} className="mt-2 block w-40 rounded-xl border-2 border-[#E2001A] px-4 py-3 text-2xl font-black text-[#1A1A1A]" /></label>}
                 <button type="button" disabled={saving === trip.id} onClick={() => void advanceTrip(trip)} className={"ty-btn mt-5 w-full !min-h-[66px] text-[20px] " + (trip.status === "in_progress" ? "ty-btn-red" : "ty-btn-primary")}>{saving === trip.id ? t.saving : trip.status === "accepted" ? t.go : trip.status === "driver_arriving" ? t.start : t.complete}</button>
+                <DriverTripMap trip={trip} me={myPos} language={language} />
+                {trip.status !== "in_progress" && <button type="button" disabled={saving === trip.id} onClick={() => void letGo(trip)} className="mt-3 min-h-[48px] w-full rounded-2xl text-[15px] font-bold text-[#5B5F6B] underline underline-offset-4">{LET_GO[language].button}</button>}
               </article>)}
             </div>
           </div>
