@@ -6,6 +6,8 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 import Link from "next/link";
 import ActiveTripHero from "./ActiveTripHero";
+import FareCheck from "./FareCheck";
+import Reservations from "../components/Reservations";
 import { playAlertSound, showSystemNotification, unlockAlertSound } from "@/lib/alerts";
 import { DRIVER_CANCELLED, passengerStep, PAID_IN_CAR, type PassengerStepKey } from "./passenger-step";
 import { TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
@@ -55,6 +57,18 @@ export default function TripsPage() {
   const lastStatus = useRef<{ id: string; status: string } | null>(null);
   const cancelledByMe = useRef<Set<string>>(new Set());
   const [driverCancelled, setDriverCancelled] = useState(false);
+  const [fareDone, setFareDone] = useState<Set<string> | null>(null);
+  const loadFareChecks = useCallback(async () => {
+    const session = await getTaxiyaSession();
+    const response = session ? await fetch("/api/trips/fare-check", { headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store" }).catch(() => null) : null;
+    const result = response?.ok ? await response.json().catch(() => null) as { done?: string[] } | null : null;
+    if (result?.done) setFareDone(new Set(result.done));
+  }, []);
+  useEffect(() => { void Promise.resolve().then(loadFareChecks); }, [loadFareChecks]);
+  const paidCash = (trip: Trip) => trip.payment_method === "in_car_cash" || trip.payment_method === "in_car_mixed";
+  const fareNoted = (id: string) => setFareDone((current) => new Set([...(current || []), id]));
+  // Cash: the amount comes first, then the stars. Rides from before this rule are not asked again.
+  const needsFare = (trip: Trip) => trip.status === "completed" && paidCash(trip) && !ratedTrips.has(trip.id) && fareDone !== null && !fareDone.has(trip.id);
   useEffect(() => unlockAlertSound(), []);
   // Tell the passenger when something changes, also when the phone lies on the table: assigned, on the way, cancelled by the driver.
   useEffect(() => {
@@ -138,6 +152,8 @@ export default function TripsPage() {
     };
   }, [loadTrips]);
 
+
+  const refreshTrips = useCallback(() => void loadTrips(false), [loadTrips]);
 
   async function cancelTrip(trip: Trip) {
     const session = await getTaxiyaSession();
@@ -241,12 +257,15 @@ export default function TripsPage() {
             const current = trips.find((trip) => ["requested", "accepted", "driver_arriving", "in_progress"].includes(trip.status));
             const unrated = trips.some((trip) => trip.status === "completed" && !ratedTrips.has(trip.id));
             const key: PassengerStepKey = current ? current.status as PassengerStepKey : unrated ? "rate" : trips[0]?.status === "completed" ? "done" : "none";
-            return <ActiveTripHero trip={current || null} stepKey={key} language={language} />;
+            return <ActiveTripHero trip={current || null} stepKey={key} language={language}>
+              {current?.status === "in_progress" && paidCash(current) && fareDone && <FareCheck key={current.id} tripId={current.id} riding saved={fareDone.has(current.id)} language={language} onSaved={() => fareNoted(current.id)} />}
+            </ActiveTripHero>;
           })()}
           {driverCancelled && !trips.some((trip) => ["requested", "accepted", "driver_arriving", "in_progress"].includes(trip.status)) && <div role="alert" className="ty-pop mt-4 rounded-2xl bg-[#E2001A] p-5 text-white">
             <p className="text-[19px] font-black leading-snug">{DRIVER_CANCELLED[language].text}</p>
             <Link href="/" className="mt-3 inline-flex min-h-[48px] items-center rounded-xl bg-white px-5 text-[16px] font-extrabold text-[#14151A]">{DRIVER_CANCELLED[language].button} →</Link>
           </div>}
+          <Reservations viewer="passenger" language={language} onStarted={refreshTrips} />
           {loading && <p className="mt-8 text-sm text-[#625B5B]">{t.loading}</p>}
           {!loading && trips.some((trip) => trip.status === "completed" && !ratedTrips.has(trip.id)) && <p role="alert" className="mt-8 rounded-xl border-2 border-[#E2001A] bg-[#FFF5F5] p-4 text-sm font-bold leading-6 text-[#E2001A]">{t.ratingBanner}</p>}
           {!loading && message && <p role="status" className="mt-8 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message}</p>}
@@ -263,7 +282,8 @@ export default function TripsPage() {
               </div>
               <p className="mt-4 text-xs text-[#625B5B]">{new Date(trip.requested_at).toLocaleString(TAXIYA_LOCALES[language])}</p>
               {["requested", "accepted", "driver_arriving"].includes(trip.status) && <div className="mt-4">{cancellationFeeEnabled && <p className="mb-2 text-xs leading-5 text-[#80551b]">{t.cancelFee}</p>}<div className="flex justify-end"><button type="button" disabled={cancelBusy === trip.id} onClick={() => void cancelTrip(trip)} className="rounded-xl border border-[#E5E5E5] px-4 py-2.5 text-sm font-bold text-[#E2001A] disabled:opacity-50">{cancelBusy === trip.id ? t.cancelling : t.cancel}</button></div></div>}
-              {trip.status === "completed" && <div className="mt-4 rounded-xl border border-[#E5E5E5] p-4">
+              {needsFare(trip) && <FareCheck tripId={trip.id} riding={false} saved={false} language={language} onSaved={() => fareNoted(trip.id)} />}
+              {trip.status === "completed" && !needsFare(trip) && <div className="mt-4 rounded-xl border border-[#E5E5E5] p-4">
                 <h3 className="font-extrabold">{t.rateTitle}</h3>
                 {ratedTrips.has(trip.id) ? <p className="mt-2 text-sm text-[#26734D]">{t.alreadyRated}</p> : <form className="mt-3 space-y-3" onSubmit={(event) => void submitRating(event, trip)}>
                   <p className="text-xs text-[#625B5B]">{t.rateHint}</p>
@@ -282,7 +302,8 @@ export default function TripsPage() {
                 </form>}
                 {ratingNotice[trip.id] && ratedTrips.has(trip.id) && <p role="status" className="mt-2 text-sm text-[#26734D]">{ratingNotice[trip.id]}</p>}
               </div>}
-              {trip.status === "completed" && trip.final_fare_cents !== null && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FFCC00] p-4">
+              {/* The driver's amount is shown only after the passenger wrote what the taximeter said. */}
+              {trip.status === "completed" && trip.final_fare_cents !== null && !needsFare(trip) && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FFCC00] p-4">
                 <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.fare}</p><p className="mt-1 text-lg font-black">{(trip.final_fare_cents / 100).toLocaleString(TAXIYA_LOCALES[language], { style: "currency", currency: "EUR" })}</p></div>
                 {String(trip.payment_method || "").startsWith("in_car")
                   ? <span className="text-sm font-extrabold text-[#138A36]">✓ {PAID_IN_CAR[language]}</span>

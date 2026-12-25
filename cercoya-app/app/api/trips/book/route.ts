@@ -16,6 +16,7 @@ type BookingInput = {
   quote_token?: string;
   request_id?: string;
   payment_method?: string;
+  pickup_precise?: boolean;
 };
 
 // Passengers pay the driver in the car: by card on the driver's terminal, or in cash.
@@ -314,6 +315,8 @@ export async function POST(request: Request) {
         pickup_province: body.pickup_province,
         pickup_latitude: body.pickup_latitude,
         pickup_longitude: body.pickup_longitude,
+        // False for a typed address: its map point can be some way from the real door.
+        pickup_precise: body.pickup_precise !== false,
         payment_method: payMethod,
       }, true);
       if (!trip?.id) return fail("Taxi request could not be created.", 502);

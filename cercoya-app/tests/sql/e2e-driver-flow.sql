@@ -241,6 +241,29 @@ begin
   end if;
   if (select rewarded_at from public.driver_referrals where referred_id = rival) is null then raise exception 'E2E 11: referral not marked rewarded'; end if;
 
+  -- 12. Booking for a later day and its chat.
+  perform set_config('request.jwt.claim.role', 'service_role', true);
+  update public.trips set status = 'cancelled' where passenger_id = passenger and status in ('requested','accepted','driver_arriving');
+  insert into public.trip_reservations(id, passenger_id, pickup_at, time_zone, pickup_address, destination_address, pickup_province, pickup_latitude, pickup_longitude, payment_method)
+    values ('0b0b0b0b-0000-4000-8000-000000000001', passenger, now() + interval '3 days', 'Europe/Madrid', 'Hotel Bali', 'Aeropuerto', (select service_province from public.vehicles where driver_id = rival limit 1), 38.54, -0.14, 'in_car_cash');
+  -- These test cars are VTC: they must not get a booking of an official taxi.
+  begin
+    perform public.take_reservation(rival, '0b0b0b0b-0000-4000-8000-000000000001');
+    raise exception 'E2E 12: a VTC took a taxi booking';
+  exception when others then if sqlerrm <> 'NOT_ALLOWED' then raise; end if; end;
+  update public.trip_reservations set status = 'taken', driver_id = rival, vehicle_id = car_r where id = '0b0b0b0b-0000-4000-8000-000000000001';
+  begin
+    perform public.take_reservation(driver, '0b0b0b0b-0000-4000-8000-000000000001');
+    raise exception 'E2E 12: booking taken twice';
+  exception when others then if sqlerrm <> 'ALREADY_TAKEN' then raise; end if; end;
+  if (select count(*) from public.ride_chat_access(rival, null, '0b0b0b0b-0000-4000-8000-000000000001')) <> 1 then raise exception 'E2E 12: driver has no chat'; end if;
+  if (select count(*) from public.ride_chat_access(driver, null, '0b0b0b0b-0000-4000-8000-000000000001')) <> 0 then raise exception 'E2E 12: stranger reads the chat'; end if;
+  begin
+    perform public.start_reservation(rival, '0b0b0b0b-0000-4000-8000-000000000001');
+    raise exception 'E2E 12: started three days early';
+  exception when others then if sqlerrm <> 'TOO_EARLY' then raise; end if; end;
+  if has_table_privilege('authenticated', 'public.ride_messages', 'select') or has_table_privilege('authenticated', 'public.trip_fare_checks', 'select') then raise exception 'E2E 12: chat or fare notes readable from the browser'; end if;
+
   raise notice 'TAXIYA E2E driver flow: all checks passed';
 end;
 $$;

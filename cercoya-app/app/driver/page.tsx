@@ -11,6 +11,8 @@ import { TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/
 import { useCallback, useEffect, useRef, useState } from "react";
 import DocumentStatusBanner from "./DocumentStatusBanner";
 import ReferralClaim from "./ReferralClaim";
+import Reservations from "../components/Reservations";
+import RideChat from "../components/RideChat";
 import DriverTripMap from "./DriverTripMap";
 import { askNotificationPermission, playAlertSound, showSystemNotification, unlockAlertSound } from "@/lib/alerts";
 import { driverStep, STEP_BUTTON, STEP_WORD, type DriverStepKey } from "./next-step";
@@ -356,6 +358,8 @@ export default function DriverPage() {
     return () => { live = false; };
   }, [activeTripId]);
 
+  const refreshRides = useCallback(() => void loadData(false, true), [loadData]);
+
   async function letGo(trip: Trip) {
     if (!window.confirm(LET_GO[language].ask)) return;
     const session = await getTaxiyaSession();
@@ -649,6 +653,7 @@ export default function DriverPage() {
               </div>}
             </article>)}
           </div>}
+          {!passengerOnly && vehicles.some((v) => v.verification_status === "approved") && <Reservations viewer="driver" language={language} onStarted={refreshRides} />}
           <div hidden={passengerOnly} className={openTrips.length > 0 ? "order-[-1] mt-6" : "mt-10 border-t border-[#E5E5E5] pt-7"}>
             <h2 ref={offersRef} className={openTrips.length > 0 ? "sr-only" : "text-xl font-black"}>{t.openRequests}</h2>
             {openTrips.length > 0 && message && <p role="alert" className="mb-3 rounded-xl bg-[#fff4e5] p-3 text-[15px] font-semibold text-[#80551b]">{message}</p>}
@@ -690,6 +695,7 @@ export default function DriverPage() {
                   <div><p className="text-xs font-bold uppercase text-[#625B5B]">{t.to}</p><p className="mt-1 text-sm font-semibold">{trip.destination_address}</p></div>
                 </div>
                 {passengerName?.tripId === trip.id && <p className="mt-3 text-[17px] font-black">🙋 {LET_GO[language].passenger}: {passengerName.name}</p>}
+                <RideChat tripId={trip.id} viewer="driver" language={language} />
                 {!STRIPE_PAYOUTS && trip.status === "in_progress" && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#FFF9E5] p-3 text-sm">
                   <label className="flex flex-wrap items-center gap-2">{PAY_LABEL[language].switchTo}:
                     <select value={trip.payment_method || "in_car_card"} disabled={saving === trip.id} onChange={(e) => void switchPayment(trip, e.target.value as "in_car_card" | "in_car_cash" | "in_car_mixed")} className="rounded-lg border border-[#E8D9D4] bg-white px-2 py-1 font-bold">

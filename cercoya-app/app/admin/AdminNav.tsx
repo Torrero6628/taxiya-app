@@ -6,7 +6,7 @@ import { useAdminText } from "@/lib/admin-text";
 import { LanguagePicker } from "../components/TaxiyaChrome";
 
 const ITEMS: [string, string][] = [
-  ["/admin/verification", "Verificación"], ["/admin/drivers", "Conductores"], ["/admin/balances", "Saldos"], ["/admin/stats", "Estadísticas"], ["/admin/support", "Soporte"],
+  ["/admin/verification", "Verificación"], ["/admin/drivers", "Conductores"], ["/admin/balances", "Saldos"], ["/admin/fares", "Importes"], ["/admin/stats", "Estadísticas"], ["/admin/support", "Soporte"],
   ["/admin/associations", "Asociaciones"], ["/admin/account-deletions", "Eliminaciones"], ["/admin/payments", "Pagos"], ["/admin/taximeters", "Taxímetros"], ["/", "Ir a la web"],
 ];
 

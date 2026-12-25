@@ -9,6 +9,7 @@ import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
 import { useEffect, useRef, useState, type FormEvent, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { kmBetween, placeAt, pointFor } from "@/lib/find-place";
+import { bookingReason, rideText } from "@/lib/ride-text";
 import { translateBookingError } from "@/lib/booking-errors";
 import { useRouter } from "next/navigation";
 import SpainMap, { type NearbyVehicleMarker } from "./components/SpainMap";
@@ -126,7 +127,11 @@ export default function HomeGuided() {
   const [pickup, setPickup] = useState("");
   const [pickupProvince, setPickupProvince] = useState("");
   const [destination, setDestination] = useState("");
-  const [pickupCoordinates, setPickupCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [pickupCoordinates, setPickupCoordinates] = useState<{ latitude: number; longitude: number; typed?: boolean } | null>(null);
+  const [later, setLater] = useState(false);
+  const [bookDay, setBookDay] = useState("");
+  const [bookTime, setBookTime] = useState("10:00");
+  const bookingId = useRef<{ id: string; key: string } | null>(null);
   const [nearbyVehicles, setNearbyVehicles] = useState<NearbyVehicleMarker[]>([]);
   const [locationBusy, setLocationBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -229,10 +234,11 @@ export default function HomeGuided() {
     const session = await getTaxiyaSession();
     if (!session) { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ pickup, destination, pickupProvince })); setNotice(t.loginRequired); return; }
     askNotificationPermission();
+    if (later) { await bookAhead(session.access_token); return; }
     let coords = pickupCoordinates;
     if (!coords && navigator.geolocation) {
       setLocationBusy(true);
-      coords = await new Promise<{ latitude: number; longitude: number } | null>((resolve) => {
+      coords = await new Promise<{ latitude: number; longitude: number; typed?: boolean } | null>((resolve) => {
         navigator.geolocation.getCurrentPosition(
           (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude }),
           () => resolve(null),
@@ -249,7 +255,7 @@ export default function HomeGuided() {
         de: "Du bist weit von der eingegebenen Adresse entfernt.\n\nOK: Abholung an deinem Standort.\nAbbrechen: Abholung bei «" + pickup.trim() + "».",
         it: "Sei lontano dall’indirizzo scritto.\n\nOK: partenza da dove sei ora.\nAnnulla: partenza da «" + pickup.trim() + "».",
         zh: "您距离输入的地址较远。\n\n确定：从您当前位置上车。\n取消：从「" + pickup.trim() + "」上车。",
-      }))))) coords = typed;
+      }))))) coords = { ...typed, typed: true };
       setLocationBusy(false);
       if (coords) setPickupCoordinates(coords);
     }
@@ -321,6 +327,7 @@ export default function HomeGuided() {
             pickup_province: pickupProvince,
             pickup_latitude: coords.latitude,
             pickup_longitude: coords.longitude,
+            pickup_precise: !coords.typed,
             payment_method: payMethod,
           }),
         });
@@ -329,6 +336,39 @@ export default function HomeGuided() {
     } catch (error) {
       setNotice(friendlyError(error, t.requestError));
     } finally { setBusy(false); }
+  }
+
+  /** A taxi for a later day: the address is looked up on the map, the phone's own position is not asked for. */
+  async function bookAhead(token: string) {
+    if (!pickupProvince) { setNotice(L({ es: "Elige la provincia", en: "Choose the province", ru: "Выбери провинцию", fr: "Choisissez la province", de: "Wähle die Provinz", it: "Scegli la provincia", zh: "选择省份" })); return; }
+    if (!bookDay || !bookTime) { setNotice(bookingReason(language, "BAD_TIME")); return; }
+    setBusy(true); setNotice("");
+    try {
+      const point = pickupCoordinates || await pointFor(pickup.trim(), pickupProvince);
+      if (!point) { setNotice(rideText(language, "notFound")); return; }
+      const fields = {
+        local_time: bookDay + "T" + bookTime, pickup_address: pickup.trim(), destination_address: destination.trim(), pickup_province: pickupProvince,
+        pickup_latitude: point.latitude, pickup_longitude: point.longitude, pickup_precise: !!pickupCoordinates && !pickupCoordinates.typed, payment_method: payMethod,
+      };
+      // The same booking sent twice (lost connection) keeps its id, so it is never made twice.
+      const key = JSON.stringify(fields);
+      if (bookingId.current?.key !== key) bookingId.current = { id: crypto.randomUUID(), key };
+      const response = await fetch("/api/reservations", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ action: "create", id: bookingId.current.id, ...fields }) });
+      if (!response.ok) {
+        const failure = await response.json().catch(() => null) as { code?: string } | null;
+        setNotice(bookingReason(language, failure?.code));
+        return;
+      }
+      bookingId.current = null;
+      router.push("/trips");
+    } catch (error) { setNotice(friendlyError(error, rideText(language, "failed"))); }
+    finally { setBusy(false); }
+  }
+
+  function chooseLater() {
+    const day = (days: number) => new Date(Date.now() + days * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+    if (!bookDay) setBookDay(day(1));
+    setLater(true); setService("taxi"); setQuote(null); setNotice("");
   }
 
   async function finishBooking(response: Response) {
@@ -374,6 +414,7 @@ export default function HomeGuided() {
   const officialTaxi = L({ es: "Taxi oficial con taxímetro y licencia", en: "Licensed taxi with official meter", ru: "Официальное такси со счётчиком и лицензией", fr: "Taxi officiel avec compteur et licence", de: "Offizielles Taxi mit Taxameter und Lizenz", it: "Taxi ufficiale con tassametro e licenza", zh: "持牌正规出租车，按计价器收费" });
   const benefits = VTC_ENABLED ? t.benefits : [L({ es: "Taxis oficiales", en: "Official taxis", ru: "Только официальные такси", fr: "Taxis officiels", de: "Offizielle Taxis", it: "Taxi ufficiali", zh: "正规出租车" }), ...t.benefits.slice(1)];
   const ready = pickup.trim().length > 0 && destination.trim().length > 0 && !!pickupProvince;
+  const bookedFor = bookDay && bookTime ? new Date(bookDay + "T" + bookTime + ":00Z").toLocaleString(TAXIYA_LOCALES[language], { timeZone: "UTC", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
   const stepNow = !pickup.trim() ? 1 : !destination.trim() ? 2 : !pickupProvince ? 3 : 4;
   const stepHint = [
     L({ es: "Pulsa «Estoy aquí» o escribe dónde estás", en: "Tap «I'm here» or type where you are", ru: "Нажми «Я здесь» или напиши, где ты", fr: "Appuyez sur «Je suis ici» ou indiquez où vous êtes", de: "Tippe «Ich bin hier» oder gib deinen Standort ein", it: "Tocca «Sono qui» o scrivi dove sei", zh: "点击「我在这里」或输入你的位置" }),
@@ -416,13 +457,31 @@ export default function HomeGuided() {
             </div>
           </div>
 
+          {/* Now or on a later day */}
+          <div className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-[#F1F2F5] p-1" role="radiogroup">
+            {([[false, "🚕 " + rideText(language, "now")], [true, "🗓 " + rideText(language, "later")]] as const).map(([value, label]) => (
+              <button key={String(value)} type="button" role="radio" aria-checked={later === value} onClick={() => value ? chooseLater() : (setLater(false), setNotice(""))} className={`min-h-[52px] rounded-xl text-[17px] font-extrabold ${later === value ? "bg-[#E2001A] text-white shadow-[0_6px_16px_-8px_rgba(0,0,0,0.45)]" : "text-[#5B5F6B]"}`}>{label}</button>
+            ))}
+          </div>
+          {later && <div className="ty-pop mt-3 rounded-3xl border-2 border-[#E2001A] bg-[#FFF8D6] p-4">
+            <div className="grid grid-cols-2 gap-2">
+              <label className="min-w-0 text-[15px] font-extrabold">{rideText(language, "day")}
+                <input id="bookDay" type="date" required value={bookDay} min={new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" })} max={new Date(new Date().getTime() + 60 * 86_400_000).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" })} onChange={(e) => { setBookDay(e.target.value); setNotice(""); }} className="mt-1 block min-h-[54px] w-full min-w-0 appearance-none rounded-xl border-2 border-[#EEF0F3] bg-white px-2 text-[16px] font-bold" />
+              </label>
+              <label className="min-w-0 text-[15px] font-extrabold">{rideText(language, "time")}
+                <input id="bookTime" type="time" required value={bookTime} onChange={(e) => { setBookTime(e.target.value); setNotice(""); }} className="mt-1 block min-h-[54px] w-full min-w-0 appearance-none rounded-xl border-2 border-[#EEF0F3] bg-white px-2 text-[16px] font-bold" />
+              </label>
+            </div>
+            <p className="mt-2 text-[14px] font-medium text-[#5B5F6B]">{rideText(language, "spainTime")}</p>
+          </div>}
+
           {/* Route card */}
           <div className="relative mt-4 overflow-hidden rounded-3xl border-2 border-[#EEF0F3] bg-white">
             <span aria-hidden="true" className="absolute left-[35px] top-[46px] z-10 h-[38px] w-[2px] bg-[repeating-linear-gradient(#C9CDD5_0_4px,transparent_4px_8px)]" />
             <div className={`flex items-center gap-3 border-l-[6px] px-4 py-3 transition-colors duration-500 ${stepNow === 1 ? "border-[#E2001A] bg-[#FFF8D6]" : "border-transparent"}`}>
               <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#E2001A]"><span className="h-2.5 w-2.5 rounded-full bg-[#FFCC00]" /></span>
               <label htmlFor="pickup" className="sr-only">{t.pickup}</label>
-              <input id="pickup" required maxLength={300} autoComplete="street-address" value={pickup} onChange={(e) => { setPickup(e.target.value); setPickupCoordinates(null); setNearbyVehicles([]); setNotice(""); }} placeholder={L({ es: "¿Dónde estás?", en: "Where are you?", ru: "Где ты сейчас?", fr: "Où êtes-vous ?", de: "Wo bist du?", it: "Dove sei?", zh: "你在哪里？" })} className="min-w-0 flex-1 bg-transparent py-2.5 text-[18px] font-semibold outline-none !shadow-none placeholder:font-medium placeholder:text-[#8A8F9C]" />
+              <input id="pickup" required maxLength={300} autoComplete="street-address" value={pickup} onChange={(e) => { setPickup(e.target.value); setPickupCoordinates(null); setNearbyVehicles([]); setNotice(""); }} placeholder={later ? t.pickupPh : L({ es: "¿Dónde estás?", en: "Where are you?", ru: "Где ты сейчас?", fr: "Où êtes-vous ?", de: "Wo bist du?", it: "Dove sei?", zh: "你在哪里？" })} className="min-w-0 flex-1 bg-transparent py-2.5 text-[18px] font-semibold outline-none !shadow-none placeholder:font-medium placeholder:text-[#8A8F9C]" />
               <button type="button" onClick={capturePickupLocation} disabled={locationBusy} className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-extrabold ${pickupCoordinates ? "bg-[#16A34A] text-white" : "bg-[#FFCC00] text-[#111]"} disabled:opacity-60`}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true" className={locationBusy ? "animate-spin" : ""}><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" fill="currentColor" /><path d="M12 1v4M12 19v4M1 12h4M19 12h4" /></svg>
                 {pickupCoordinates ? "GPS ✓" : L({ es: "Estoy aquí", en: "I'm here", ru: "Я здесь", fr: "Je suis ici", de: "Ich bin hier", it: "Sono qui", zh: "我在这里" })}
@@ -443,7 +502,7 @@ export default function HomeGuided() {
           </div>
 
           {/* Service cards */}
-          {!VTC_ENABLED ? (
+          {!VTC_ENABLED || later ? (
             <div className="mt-5 flex items-center gap-4 rounded-3xl border-2 border-[#E2001A] bg-[#FFF8D6] p-4">
               <span className="shrink-0"><TaxiIcon /></span>
               <span><span className="block text-[21px] font-black leading-none">Taxi</span><span className="mt-1 block text-[15px] font-semibold leading-tight text-[#5B5F6B]">{officialTaxi}</span></span>
@@ -488,7 +547,7 @@ export default function HomeGuided() {
           ) : (
             <button type="submit" disabled={busy} className={`ty-btn ty-btn-primary mt-6 w-full !min-h-[64px] !rounded-[22px] text-[20px] ${ready ? "ring-4 ring-[#FFCC00] ring-offset-2 animate-[ty-ready_1100ms_ease-out_infinite]" : ""}`}>
               {busy ? <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-white/30 border-t-white" /> : <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 11l1.5-4.5A3 3 0 0 1 9.4 4.5h5.2a3 3 0 0 1 2.9 2L19 11a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1a2 2 0 0 1-4 0H9a2 2 0 0 1-4 0H4a1 1 0 0 1-1-1v-4a2 2 0 0 1 2-2zm2.1 0h9.8l-1.2-3.6a1 1 0 0 0-1-.7H9.3a1 1 0 0 0-1 .7z" /></svg>}
-              {busy ? t.sending : service === "taxi" ? L({ es: "Pedir Taxi", en: "Request Taxi", ru: "Заказать такси", fr: "Commander un taxi", de: "Taxi bestellen", it: "Chiama taxi", zh: "叫出租车" }) : L({ es: "Ver precio VTC", en: "See VTC price", ru: "Узнать цену VTC", fr: "Voir le prix VTC", de: "VTC-Preis ansehen", it: "Vedi prezzo VTC", zh: "查看 VTC 价格" })}
+              {busy ? t.sending : later ? rideText(language, "bookFor") + " " + bookedFor : service === "taxi" ? L({ es: "Pedir Taxi", en: "Request Taxi", ru: "Заказать такси", fr: "Commander un taxi", de: "Taxi bestellen", it: "Chiama taxi", zh: "叫出租车" }) : L({ es: "Ver precio VTC", en: "See VTC price", ru: "Узнать цену VTC", fr: "Voir le prix VTC", de: "VTC-Preis ansehen", it: "Vedi prezzo VTC", zh: "查看 VTC 价格" })}
             </button>
           )}
           {notice && <p ref={noticeRef} role="status" className="ty-pop mt-4 flex gap-3 rounded-2xl bg-[#FFF4D1] p-4 text-[16px] font-semibold leading-6 text-[#5A3B00]"><span aria-hidden="true" className="text-xl">💡</span><span>{notice}</span></p>}
