@@ -377,7 +377,7 @@ export default function HomeGuided() {
   ][stepNow - 1];
 
   return (
-    <main className="ty-app relative isolate min-h-screen bg-[#FFCC00] text-[#14151A]">
+    <main className="ty-app !pb-0 relative isolate min-h-screen bg-[#FFCC00] text-[#14151A]">
 
       {/* Full-bleed live map behind everything */}
       <div className="fixed inset-x-0 top-0 z-0 h-[48dvh] lg:h-[100dvh]">
@@ -391,7 +391,7 @@ export default function HomeGuided() {
         {/* Desktop headline floating over the map */}
         <section className="pointer-events-none absolute right-6 top-10 hidden max-w-md text-right text-white lg:block">
           <p className="ty-rise ty-chip ml-auto bg-[#E2001A] text-white"><span className="ty-live-dot" />{t.eyebrow}</p>
-          <h1 className="ty-rise ty-rise-1 mt-4 text-6xl font-black leading-[0.95] tracking-[-0.04em] drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)]">{t.heroA}<br /><span className="text-[#FFCC00]">{t.heroB}</span></h1>
+          <h1 className="ty-rise ty-rise-1 mt-4 text-6xl font-black leading-[0.95] tracking-[-0.04em] text-[#14151A] [text-shadow:0_0_14px_#fff,0_0_14px_#fff,0_0_28px_#fff]">{t.heroA}<br /><span className="text-[#E2001A]">{t.heroB}</span></h1>
         </section>
 
         <div className="h-[36dvh] lg:hidden" />
@@ -499,7 +499,7 @@ export default function HomeGuided() {
       </div>
 
       {/* Below the fold: trust, how it works, install */}
-      <div className="relative z-[600] bg-[#FFCC00] lg:mt-10">
+      <div className="relative z-[600] bg-[#FFCC00] pb-28 lg:mt-10 lg:pb-10">
         <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6"><div className="max-w-xl"><InstallAppButton language={language} /></div></div>
 
         <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">

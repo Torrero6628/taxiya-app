@@ -105,7 +105,7 @@ export default function AdminVerificationPage() {
         <h1 className="text-3xl font-black tracking-tight">{A("Verificación de conductores y vehículos")}</h1>
         <p className="mt-2 text-sm leading-6 text-[#64766f]">{A("Revisa los documentos privados. Un vehículo solo puede activarse después de aprobar el permiso correspondiente a Taxi o VTC.")}</p>
         {message && <p role="status" className="mt-5 rounded-xl bg-[#FFF4C2] p-4 text-sm text-[#B8000F]">{A(message)}</p>}
-        {loading ? <p className="mt-7 text-sm">{A("Cargando solicitudes…")}</p> : vehicles.length === 0 ? <p className="mt-7 rounded-xl border border-[#E8D9D4] p-5 text-sm">{A("No hay vehículos pendientes de revisión.")}</p> : <div className="mt-7 space-y-6">
+        {loading ? <p className="mt-7 text-sm">{A("Cargando solicitudes…")}</p> : vehicles.length === 0 && message ? null : vehicles.length === 0 ? <p className="mt-7 rounded-xl border border-[#E8D9D4] p-5 text-sm">{A("No hay vehículos pendientes de revisión.")}</p> : <div className="mt-7 space-y-6">
           {vehicles.map((vehicle) => {
             const vehicleDocs = documents.filter((document) => document.vehicle_id === vehicle.id);
             const permitType = vehicle.service_type === "taxi" ? "taxi_license" : "vtc_authorization";

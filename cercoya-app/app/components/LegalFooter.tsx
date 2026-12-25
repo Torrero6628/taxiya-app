@@ -15,7 +15,7 @@ export default function LegalFooter() {
   }, [language]);
 
   return (
-    <footer lang={language} className="border-t border-slate-200 bg-white px-5 py-5 text-sm text-slate-600">
+    <footer lang={language} className="relative z-10 border-t border-slate-200 bg-white px-5 py-5 text-sm text-slate-600">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
         <span>© 2026 TAXIYA. {pick(language, {
           es: "Todos los derechos reservados. Prohibida la copia o reproducción total o parcial.",
