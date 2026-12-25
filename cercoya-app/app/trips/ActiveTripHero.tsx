@@ -34,14 +34,16 @@ function Stepper({ status, language }: { status: string; language: TaxiyaLanguag
   ];
   const at = Math.max(0, ORDER.indexOf(status as (typeof ORDER)[number]));
   return (
-    <ol className="mt-5 grid grid-cols-5 gap-1.5" aria-label="progress">
+    <><ol className="mt-5 grid grid-cols-5 gap-1.5" aria-label="progress">
       {labels.map((label, i) => (
         <li key={label} className="flex flex-col items-center gap-1.5">
           <span className={`h-2 w-full rounded-full transition-all duration-700 ${i < at ? "bg-[#E2001A]" : i === at ? "bg-[#FFCC00]" : "bg-[#E3E5EA]"}`} />
-          <span className={`text-[12.5px] font-extrabold ${i === at ? "text-[#14151A]" : "text-[#8A8F9C]"}`}>{label}</span>
+          <span className={`sr-only text-[12.5px] font-extrabold sm:not-sr-only ${i === at ? "text-[#14151A]" : "text-[#8A8F9C]"}`}>{label}</span>
         </li>
       ))}
     </ol>
+    {/* Five words do not fit side by side on a phone: only the current step is written there. */}
+    <p className="mt-2.5 text-center text-[15px] font-extrabold text-[#14151A] sm:hidden" aria-hidden="true">{labels[Math.max(0, Math.min(at, labels.length - 1))]}</p></>
   );
 }
 
