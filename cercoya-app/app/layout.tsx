@@ -36,9 +36,9 @@ export const metadata: Metadata = {
     locale: "es_ES",
     title: "TAXIYA · Taxi oficial en España",
     description: "Conductores verificados. Pago al conductor con tarjeta o efectivo. 7 idiomas.",
-    images: [{ url: "/taxiya-icon-512.png", width: 512, height: 512, alt: "TAXIYA" }],
+    images: [{ url: "/taxiya-share.jpg", width: 1200, height: 630, alt: "TAXIYA. Tu taxi oficial en la Costa Blanca" }],
   },
-  twitter: { card: "summary", title: "TAXIYA · Taxi oficial en España", description: "Pide un taxi oficial con taxistas verificados.", images: ["/taxiya-icon-512.png"] },
+  twitter: { card: "summary_large_image", title: "TAXIYA · Taxi oficial en España", description: "Pide un taxi oficial con taxistas verificados.", images: ["/taxiya-share.jpg"] },
   robots: { index: true, follow: true },
   formatDetection: { telephone: false },
 };
