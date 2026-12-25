@@ -442,8 +442,9 @@ export default function DriverPage() {
     <TaxiyaShell wide>
       <ReferralClaim />
       <div className="mx-auto max-w-3xl">
-        <section className="p-2 sm:p-3">
-          <div className="flex items-start justify-between gap-3">
+        {/* A new request (2 minutes to answer) or the current ride goes right under the big hint, never at the bottom of the page. */}
+        <section className="flex flex-col p-2 sm:p-3">
+          <div className="order-[-3] flex items-start justify-between gap-3">
             <div className="min-w-0"><h1 className="text-[26px] font-black leading-tight tracking-[-0.03em] sm:text-[34px]">{t.title}</h1><p className="mt-1 text-[16px] text-[#5B5F6B]">{t.subtitle}</p><div className="mt-4"><DocumentStatusBanner /></div></div>
             <button type="button" onClick={() => void loadData()} disabled={loading} aria-label={t.refresh} className="flex h-12 shrink-0 items-center gap-2 rounded-2xl bg-[#F1F2F5] px-4 text-[15px] font-extrabold text-[#14151A] disabled:opacity-50"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" className={loading ? "animate-spin" : ""}><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" /></svg><span className="hidden sm:inline">{t.refresh}</span></button>
           </div>
@@ -460,7 +461,7 @@ export default function DriverPage() {
               : openTrips.length > 0 ? "offer" : "wait";
             const step = driverStep(key, language);
             const href = key === "login" ? "/login" : key === "vehicle" ? "/register?role=driver" : key === "verify" ? "/driver/documents" : null;
-            return <div role="status" aria-live="polite" className={"ty-rise mt-6 rounded-[28px] p-5 sm:p-6 " + (key === "offer" ? "bg-[#E2001A] text-white shadow-[0_20px_50px_-15px_rgba(226,0,26,0.8)]" : "border-[3px] border-[#E2001A] bg-[#FFCC00] text-[#14151A]")}>
+            return <div role="status" aria-live="polite" className={"ty-rise order-[-2] mt-6 rounded-[28px] p-5 sm:p-6 " + (key === "offer" ? "bg-[#E2001A] text-white shadow-[0_20px_50px_-15px_rgba(226,0,26,0.8)]" : "border-[3px] border-[#E2001A] bg-[#FFCC00] text-[#14151A]")}>
               <div className="flex items-start gap-4">
                 <span className={"relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-2xl font-black " + (key === "offer" ? "bg-[#FFCC00] text-[#E2001A]" : "bg-[#E2001A] text-white")}>
                   {key === "wait" && <><span className="ty-radar" /><span className="ty-radar r2" /></>}
@@ -526,7 +527,7 @@ export default function DriverPage() {
               </div>}
             </article>)}
           </div>}
-          <div className="mt-10 border-t border-[#E5E5E5] pt-7">
+          <div className={openTrips.length > 0 ? "order-[-1] mt-6" : "mt-10 border-t border-[#E5E5E5] pt-7"}>
             <h2 className="text-xl font-black">{t.openRequests}</h2>
             {!loading && openTrips.length === 0 && <p className="mt-4 rounded-2xl bg-[#F1F2F5] p-5 text-[16px] font-semibold text-[#5B5F6B]">{t.noOpenRequests}</p>}
             <div className="mt-4 space-y-4">
@@ -550,7 +551,7 @@ export default function DriverPage() {
               })}
             </div>
           </div>
-          <div className="mt-10 border-t border-[#E5E5E5] pt-7">
+          <div className={trips.length > 0 ? "order-[-1] mt-6" : "mt-10 border-t border-[#E5E5E5] pt-7"}>
             <h2 className="text-xl font-black">{t.trips}</h2>
             {message && message !== SIGNED_OUT && <p role="alert" className={"mt-4 rounded-xl p-4 text-sm font-bold text-white " + (message === t.tripSaved || message === t.acceptedRequest ? "bg-[#138A36]" : "bg-[#E2001A]")}>{message === t.tripSaved || message === t.acceptedRequest ? "✓ " : ""}{message}</p>}
             <p className="mt-3 flex items-center gap-2.5 rounded-2xl bg-[#F1F2F5] px-4 py-3 text-[15px] font-semibold text-[#14151A]" role="status">{gpsMessage === t.gpsActive ? <span className="ty-live-dot shrink-0" /> : <span className="h-[9px] w-[9px] shrink-0 rounded-full bg-[#F59E0B]" />}{gpsMessage || t.gpsWaiting}{myPos && <span className="ml-auto shrink-0 text-[13px] text-[#5B5F6B]">±{Math.round(myPos.accuracy)} m</span>}</p>
