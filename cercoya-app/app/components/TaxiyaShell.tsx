@@ -9,7 +9,7 @@ type Props = { children: ReactNode; wide?: boolean };
 // and one light content card that slides in on each navigation.
 export default function TaxiyaShell({ children, wide = false }: Props) {
   return (
-    <main className="ty-app relative isolate min-h-screen pb-32 text-[#14151A] lg:pb-12">
+    <main className="ty-app relative isolate min-h-screen pb-12 text-[#14151A]">
       <div aria-hidden="true" className="ty-backdrop" />
       <TopBar />
       <div className={`ty-page mx-auto mt-4 px-3 sm:mt-8 sm:px-6 ${wide ? "max-w-6xl" : "max-w-3xl"}`}>

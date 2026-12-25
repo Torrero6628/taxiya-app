@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { legalCopy } from "@/lib/legal-copy";
-import { SOCIAL_ICON_PATHS, SOCIAL_LINKS } from "@/lib/social";
+import { SOCIAL_COLORS, SOCIAL_ICON_PATHS, SOCIAL_LINKS } from "@/lib/social";
 import { pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
 export default function LegalFooter() {
@@ -15,7 +15,7 @@ export default function LegalFooter() {
   }, [language]);
 
   return (
-    <footer lang={language} className="relative z-10 border-t border-slate-200 bg-white px-5 py-5 text-sm text-slate-600">
+    <footer lang={language} className="relative z-10 border-t border-slate-200 bg-white px-5 pb-32 pt-5 lg:pb-5 text-sm text-slate-600">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3">
         <span>© 2026 TAXIYA. {pick(language, {
           es: "Todos los derechos reservados. Prohibida la copia o reproducción total o parcial.",
@@ -32,11 +32,14 @@ export default function LegalFooter() {
           <Link href="/support" className="hover:text-taxiya-red">{t.support}</Link>
         </nav>
         {SOCIAL_LINKS.some((s) => s.href) && (
-          <nav className="flex items-center gap-3" aria-label="TAXIYA social">
+          <nav className="flex flex-wrap items-start gap-4" aria-label="TAXIYA social">
             {SOCIAL_LINKS.filter((s) => s.href).map((s) => (
               <a key={s.id} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label}
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-taxiya-red text-white transition hover:scale-105 hover:bg-taxiya-red-dark">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={SOCIAL_ICON_PATHS[s.id]} /></svg>
+                className="flex min-w-14 flex-col items-center gap-1 text-xs font-bold text-slate-700 transition hover:scale-105">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full text-white shadow-sm" style={{ background: SOCIAL_COLORS[s.id] }}>
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d={SOCIAL_ICON_PATHS[s.id]} /></svg>
+                </span>
+                {s.label}
               </a>
             ))}
           </nav>

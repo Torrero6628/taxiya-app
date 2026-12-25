@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TAXIYA_LANGUAGES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
@@ -105,12 +106,17 @@ export function TopBar({ transparent = false }: { transparent?: boolean }) {
   );
 }
 
+const noSubscription = () => () => {};
+
 export function BottomNav() {
   const pathname = usePathname() || "/";
   const items = useNav();
   const driver = useDriverLook();
-  return (
-    <nav aria-label="TAXIYA" className="fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[1000] lg:hidden">
+  const onClient = useSyncExternalStore(noSubscription, () => true, () => false);
+  if (!onClient) return null;
+  // Placed directly in the page body: above the footer, which itself lies above the fixed map or photo.
+  return createPortal(
+    <nav aria-label="TAXIYA" className="ty-app fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-[1000] lg:hidden">
       <div className={"mx-auto grid max-w-md rounded-[26px] p-1.5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)] " + (driver ? "bg-[#14151A] " : "ty-glass ") + (items.length === 5 ? "grid-cols-5" : items.length === 3 ? "grid-cols-3" : "grid-cols-4")}>
         {items.map(([href, label, icon]) => {
           const active = isActive(pathname, href);
@@ -122,6 +128,7 @@ export function BottomNav() {
           );
         })}
       </div>
-    </nav>
+    </nav>,
+    document.body,
   );
 }
