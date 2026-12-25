@@ -42,5 +42,8 @@ export function bearingDeg(a: LatLng, b: LatLng): number {
 
 // Rough city ETA: straight line × 1.35 road factor at ~28 km/h average, minimum 1 minute.
 export function etaMinutes(km: number): number {
-  return Math.max(1, Math.round(((km * 1.35) / 28) * 60));
+  // Town streets for a short way, motorway for a long one: Benidorm to Alicante airport is about 45 minutes, not two hours.
+  const road = km * 1.35;
+  const speed = Math.min(75, 28 + Math.max(0, road - 5) * 2);
+  return Math.max(1, Math.round((road / speed) * 60));
 }

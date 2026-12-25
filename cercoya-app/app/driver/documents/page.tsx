@@ -108,7 +108,7 @@ export default function DriverDocumentsPage() {
   // One line per required document, so the driver sees at a glance what is still missing.
   const checklist = selectedVehicle ? DRIVER_REQUIRED_DOCUMENTS[selectedVehicle.service_type].map((type) => {
     const latest = documents.find((document) => document.vehicle_id === selectedVehicle.id && document.document_type === type);
-    return { type, status: latest?.review_status ?? "missing" as const };
+    return { type, status: latest?.review_status ?? "missing" as const, notes: latest?.review_status === "rejected" ? latest.review_notes : null };
   }) : [];
   const sentCount = checklist.filter((item) => item.status === "pending" || item.status === "approved").length;
   const needsExpiry = ["driving_license", "dgt_driver_record", "itv", "insurance"].includes(documentType);
@@ -165,7 +165,7 @@ export default function DriverDocumentsPage() {
               {checklist.map((item) => <li key={item.type}>
                 <button type="button" onClick={() => { setDocumentType(item.type); setExpiresOn(""); setNoExpiry(false); }} className={"flex min-h-[44px] w-full items-center gap-3 rounded-xl px-2 text-left text-[15px] font-semibold " + (documentType === item.type ? "bg-white ring-2 ring-[#E2001A]" : "")}>
                   <span aria-hidden="true" className="w-5 shrink-0 text-center">{item.status === "approved" ? "✅" : item.status === "pending" ? "🕓" : item.status === "rejected" ? "❌" : "⬜"}</span>
-                  <span className="min-w-0 flex-1 py-1.5 leading-snug">{t.types[item.type]}{item.status !== "missing" && <span className="mt-0.5 block text-xs font-bold text-[#625B5B]">{t[item.status]}</span>}</span>
+                  <span className="min-w-0 flex-1 py-1.5 leading-snug">{t.types[item.type]}{item.status !== "missing" && <span className="mt-0.5 block text-xs font-bold text-[#625B5B]">{t[item.status]}{item.notes ? ": " + item.notes : ""}</span>}</span>
                 </button>
               </li>)}
             </ul>

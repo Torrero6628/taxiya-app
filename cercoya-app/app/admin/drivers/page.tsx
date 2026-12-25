@@ -96,7 +96,7 @@ export default function AdminDriversPage() {
         {notice && <p role="status" className="mt-4 rounded-xl bg-[#FFCC00]/30 p-3 text-sm">{A(notice)}</p>}
 
         <form onSubmit={suspend} className="mt-6 grid gap-3 rounded-2xl border border-[#F2E7E3] p-4">
-          <label className="text-sm font-bold">{A("ID del conductor")}<input name="driver_id" required pattern="[0-9a-fA-F-]{36}" className={field + " mt-1 font-mono"} /></label>
+          <label className="text-sm font-bold">{A("ID del conductor")}<input name="driver_id" required pattern="[0-9a-fA-F\-]{36}" className={field + " mt-1 font-mono"} /></label>
           <label className="text-sm font-bold">{A("Motivo")}
             <select name="reason" required className={field + " mt-1"}>{Object.entries(reasons).map(([value, label]) => <option key={value} value={value}>{A(label)}</option>)}</select>
           </label>

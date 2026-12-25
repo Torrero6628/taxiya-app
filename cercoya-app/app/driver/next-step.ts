@@ -109,23 +109,3 @@ export const STEP_BUTTON: Record<"login" | "vehicle" | "verify", Record<TaxiyaLa
 export function driverStep(key: DriverStepKey, lang: TaxiyaLanguage): Step {
   return S[key][lang] || S[key].es;
 }
-
-export function playOfferSound() {
-  try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    [0, 0.35, 0.7].forEach((delay) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime + delay);
-      gain.gain.exponentialRampToValueAtTime(0.4, ctx.currentTime + delay + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + 0.28);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(ctx.currentTime + delay);
-      osc.stop(ctx.currentTime + delay + 0.3);
-    });
-    if ("vibrate" in navigator) navigator.vibrate([300, 150, 300]);
-  } catch { /* sound is optional */ }
-}

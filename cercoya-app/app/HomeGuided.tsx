@@ -1,6 +1,7 @@
 "use client";
 
 import { friendlyError } from "@/lib/friendly-error";
+import { askNotificationPermission } from "@/lib/alerts";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
 import { useTaxiyaRole } from "@/lib/use-taxiya-role";
 import { launchProvinces as spanishProvinces } from "@/lib/spanish-coverage";
@@ -111,6 +112,7 @@ const copy = {
 const noSubscription = () => () => undefined;
 
 const DRAFT_KEY = "taxiya_ride_draft";
+const REQUEST_KEY = "taxiya_taxi_request";
 
 export default function HomeGuided() {
   const router = useRouter();
@@ -226,6 +228,7 @@ export default function HomeGuided() {
     }
     const session = await getTaxiyaSession();
     if (!session) { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ pickup, destination, pickupProvince })); setNotice(t.loginRequired); return; }
+    askNotificationPermission();
     let coords = pickupCoordinates;
     if (!coords && navigator.geolocation) {
       setLocationBusy(true);
@@ -301,8 +304,11 @@ export default function HomeGuided() {
         setQuote({ token: quote.quote_token, amount, text: confirmation.split("\n")[1] || "" });
         return;
       } else {
-        const requestId = sessionStorage.getItem("taxiya_taxi_request_id") || crypto.randomUUID();
-        sessionStorage.setItem("taxiya_taxi_request_id", requestId);
+        // The same id is sent again only when this very order is repeated (lost connection); another route or a later order is a new one.
+        const route = [pickup.trim(), destination.trim(), pickupProvince].join("|");
+        const saved = (() => { try { return JSON.parse(sessionStorage.getItem(REQUEST_KEY) || "null") as { id: string; route: string; at: number } | null; } catch { return null; } })();
+        const requestId = saved && saved.route === route && Date.now() - saved.at < 5 * 60_000 ? saved.id : crypto.randomUUID();
+        sessionStorage.setItem(REQUEST_KEY, JSON.stringify({ id: requestId, route, at: Date.now() }));
         response = await fetch("/api/trips/book", {
           method: "POST",
           headers,
@@ -328,8 +334,8 @@ export default function HomeGuided() {
   async function finishBooking(response: Response) {
     if (!response.ok) {
       const result = await response.json().catch(() => ({})) as { error?: string; code?: string };
-      if (result.code === "RATING_REQUIRED") {
-        setNotice(t.ratingRequired);
+      if (result.code === "RATING_REQUIRED" || result.code === "ACTIVE_TRIP") {
+        setNotice(result.code === "ACTIVE_TRIP" ? translateBookingError(result.error, language, t.requestError) : t.ratingRequired);
         window.setTimeout(() => router.push("/trips"), 2500);
         return;
       }
@@ -337,7 +343,7 @@ export default function HomeGuided() {
     }
     const created = await response.json().catch(() => ({})) as { trip_id?: string };
     if (!created.trip_id) throw new Error(t.requestError);
-    sessionStorage.removeItem("taxiya_taxi_request_id");
+    sessionStorage.removeItem(REQUEST_KEY);
     setNotice(t.ready);
     setPickup(""); setDestination(""); setPickupCoordinates(null); setNearbyVehicles([]);
     router.push("/trips");

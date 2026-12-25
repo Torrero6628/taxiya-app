@@ -6,10 +6,11 @@ import { getTaxiyaSession } from "@/lib/taxiya-session";
 
 import Link from "next/link";
 import ActiveTripHero from "./ActiveTripHero";
-import { PAID_IN_CAR, type PassengerStepKey } from "./passenger-step";
+import { playAlertSound, showSystemNotification, unlockAlertSound } from "@/lib/alerts";
+import { DRIVER_CANCELLED, passengerStep, PAID_IN_CAR, type PassengerStepKey } from "./passenger-step";
 import { TAXIYA_LOCALES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "@/lib/use-taxiya-language";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 type Trip = {
   id: string;
@@ -51,6 +52,28 @@ export default function TripsPage() {
   const [ratingDrafts, setRatingDrafts] = useState<Record<string, number>>({});
   const [ratingNotice, setRatingNotice] = useState<Record<string, string>>({});
   const t = words[language];
+  const lastStatus = useRef<{ id: string; status: string } | null>(null);
+  const cancelledByMe = useRef<Set<string>>(new Set());
+  const [driverCancelled, setDriverCancelled] = useState(false);
+  useEffect(() => unlockAlertSound(), []);
+  // Tell the passenger when something changes, also when the phone lies on the table: assigned, on the way, cancelled by the driver.
+  useEffect(() => {
+    const before = lastStatus.current;
+    const now = before && trips.find((trip) => trip.id === before.id);
+    const active = trips.find((trip) => ["requested", "accepted", "driver_arriving", "in_progress"].includes(trip.status));
+    lastStatus.current = active ? { id: active.id, status: active.status } : null;
+    if (!before || !now || now.status === before.status) return;
+    if (now.status === "accepted" || now.status === "driver_arriving") {
+      const step = passengerStep(now.status, language);
+      playAlertSound();
+      void showSystemNotification("TAXIYA · " + step.title, step.text, "taxiya-ride", "/trips");
+    } else if (now.status === "cancelled" && !cancelledByMe.current.has(now.id)) {
+      const timer = window.setTimeout(() => setDriverCancelled(true), 0);
+      playAlertSound();
+      void showSystemNotification("TAXIYA", DRIVER_CANCELLED[language].text, "taxiya-ride", "/trips");
+      return () => window.clearTimeout(timer);
+    }
+  }, [trips, language]);
   const cancellationFeeEnabled = process.env.NEXT_PUBLIC_CANCELLATION_FEE_ENABLED === "true";
 
   const loadTrips = useCallback(async (showLoading = true) => {
@@ -120,8 +143,9 @@ export default function TripsPage() {
     const session = await getTaxiyaSession();
     const accessToken = session?.access_token || "";
     if (!accessToken) { setMessage(t.login); return; }
-    if (!window.confirm(t.cancelConfirm)) return;
+    if (!window.confirm(cancellationFeeEnabled ? t.cancelConfirm : t.cancelConfirm.match(/^[^?？]*[?？]/)?.[0] || t.cancelConfirm)) return;
     setCancelBusy(trip.id);
+    cancelledByMe.current.add(trip.id);
     setMessage("");
     try {
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
@@ -133,7 +157,7 @@ export default function TripsPage() {
         body: JSON.stringify({ trip_id: trip.id, confirm_fee: true }),
       });
       const result = await response.json() as { cancelled?: boolean; fee_charged?: boolean; error?: string };
-      if (!response.ok || !result.cancelled) throw new Error(t.cancelError);
+      if (!response.ok || !result.cancelled) { cancelledByMe.current.delete(trip.id); await loadTrips(false); throw new Error(t.cancelError); }
       await loadTrips(false);
       if (result.fee_charged) setMessage(t.feeCharged);
     } catch (error) {
@@ -216,9 +240,13 @@ export default function TripsPage() {
           {!loading && (!message || trips.length > 0) && (() => {
             const current = trips.find((trip) => ["requested", "accepted", "driver_arriving", "in_progress"].includes(trip.status));
             const unrated = trips.some((trip) => trip.status === "completed" && !ratedTrips.has(trip.id));
-            const key: PassengerStepKey = current ? current.status as PassengerStepKey : unrated ? "rate" : trips.length > 0 ? "done" : "none";
+            const key: PassengerStepKey = current ? current.status as PassengerStepKey : unrated ? "rate" : trips[0]?.status === "completed" ? "done" : "none";
             return <ActiveTripHero trip={current || null} stepKey={key} language={language} />;
           })()}
+          {driverCancelled && !trips.some((trip) => ["requested", "accepted", "driver_arriving", "in_progress"].includes(trip.status)) && <div role="alert" className="ty-pop mt-4 rounded-2xl bg-[#E2001A] p-5 text-white">
+            <p className="text-[19px] font-black leading-snug">{DRIVER_CANCELLED[language].text}</p>
+            <Link href="/" className="mt-3 inline-flex min-h-[48px] items-center rounded-xl bg-white px-5 text-[16px] font-extrabold text-[#14151A]">{DRIVER_CANCELLED[language].button} →</Link>
+          </div>}
           {loading && <p className="mt-8 text-sm text-[#625B5B]">{t.loading}</p>}
           {!loading && trips.some((trip) => trip.status === "completed" && !ratedTrips.has(trip.id)) && <p role="alert" className="mt-8 rounded-xl border-2 border-[#E2001A] bg-[#FFF5F5] p-4 text-sm font-bold leading-6 text-[#E2001A]">{t.ratingBanner}</p>}
           {!loading && message && <p role="status" className="mt-8 rounded-xl bg-[#fff4e5] p-4 text-sm leading-6 text-[#80551b]">{message}</p>}

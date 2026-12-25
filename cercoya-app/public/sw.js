@@ -1,4 +1,4 @@
-const CACHE_NAME = "taxiya-shell-v7";
+const CACHE_NAME = "taxiya-shell-v8";
 const APP_SHELL = [
   "/manifest.webmanifest",
   "/apple-touch-icon.png",
@@ -25,6 +25,20 @@ self.addEventListener("activate", (event) => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((key) => key.startsWith("taxiya-") && key !== CACHE_NAME).map((key) => caches.delete(key)));
     await self.clients.claim();
+  })());
+});
+
+// Tapping a notification brings the open TAXIYA window to the front, or opens the right page.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const path = String(event.notification.data?.url || "/");
+  const target = new URL(path.startsWith("/") ? path : "/", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const open = windows.find((client) => client.url.startsWith(target)) || windows[0];
+    if (!open) { await self.clients.openWindow(target); return; }
+    await open.focus();
+    if (!open.url.startsWith(target) && "navigate" in open) await open.navigate(target).catch(() => undefined);
   })());
 });
 
