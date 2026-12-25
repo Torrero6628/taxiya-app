@@ -34,3 +34,9 @@ test("the password reset key is read once, whatever the language", () => {
 test("the fixed home map never covers the legal links", () => {
   assert.match(read("app/components/LegalFooter.tsx"), /<footer[^>]*relative z-10/);
 });
+
+test("a new request and the current ride come before everything else for the driver", () => {
+  const page = read("app/driver/page.tsx");
+  assert.match(page, /openTrips\.length > 0 \? "order-\[-1\]/);
+  assert.match(page, /trips\.length > 0 \? "order-\[-1\]/);
+});
