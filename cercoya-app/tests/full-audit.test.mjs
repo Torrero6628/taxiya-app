@@ -30,3 +30,7 @@ test("the ready order button never fades out and the map can be touched", () => 
 test("the password reset key is read once, whatever the language", () => {
   assert.match(read("app/reset-password/page.tsx"), /\}, \[\]\); \/\/ Once only/);
 });
+
+test("the fixed home map never covers the legal links", () => {
+  assert.match(read("app/components/LegalFooter.tsx"), /<footer[^>]*relative z-10/);
+});
