@@ -30,8 +30,7 @@ for (const language of ["es", "en", "fr", "ru"]) {
     }
     const terms = locale.terms.clauses.map(([, text]) => text).join(" ");
     assert.match(terms, /5\s*%/);
-    assert.match(terms, /95\s*%/);
-    assert.match(terms, /5 EUR/);
+    assert.doesNotMatch(terms, /5 EUR/); // no cancellation fee is charged
   });
 }
 
