@@ -1,10 +1,10 @@
 // Social links of TAXIYA shown in the site footer.
-// A link left empty ("") is hidden. Fill in WhatsApp, Instagram and Facebook when the accounts exist.
+// A link left empty ("") is hidden. All four accounts exist.
 export const SOCIAL_LINKS: { id: "tiktok" | "whatsapp" | "instagram" | "facebook"; label: string; href: string }[] = [
   { id: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@taxiya.es" },
   { id: "whatsapp", label: "WhatsApp", href: "https://wa.me/34697741047?text=Hola%20TAXIYA" },
   { id: "instagram", label: "Instagram", href: "https://www.instagram.com/taxiya.es/" },
-  { id: "facebook", label: "Facebook", href: "" },
+  { id: "facebook", label: "Facebook", href: "https://www.facebook.com/profile.php?id=61598038590090" },
 ];
 
 /** Each network in its own colour, so people recognise it at a glance. */
