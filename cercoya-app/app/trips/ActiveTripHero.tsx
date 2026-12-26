@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getTaxiyaSession } from "@/lib/taxiya-session";
+import RideChat from "../components/RideChat";
 import LiveTripMap from "../components/LiveTripMap";
 import { useGeocode } from "@/lib/use-geocode";
 import { type TaxiyaLanguage, pick } from "@/lib/use-taxiya-language";
@@ -29,11 +30,11 @@ const ORDER = ["requested", "accepted", "driver_arriving", "in_progress", "compl
 function Stepper({ status, language }: { status: string; language: TaxiyaLanguage }) {
   const L = (v: Record<TaxiyaLanguage, string>) => pick(language, v);
   const labels = [
-    L({ es: "Pedido", en: "Booked", ru: "Заказ", fr: "Demandé", de: "Bestellt", it: "Richiesta", zh: "已下单" }),
-    L({ es: "Aceptado", en: "Accepted", ru: "Принят", fr: "Accepté", de: "Angenommen", it: "Accettata", zh: "已接单" }),
-    L({ es: "En camino", en: "Coming", ru: "Едет", fr: "En route", de: "Kommt", it: "Arriva", zh: "赶来中" }),
-    L({ es: "Viaje", en: "Ride", ru: "Поездка", fr: "Trajet", de: "Fahrt", it: "Corsa", zh: "行程" }),
-    L({ es: "Fin", en: "Done", ru: "Финиш", fr: "Fin", de: "Ende", it: "Fine", zh: "结束" }),
+    L({ es: "Pedido", en: "Booked", ru: "Заказ", fr: "Demandé", de: "Bestellt", it: "Richiesta", zh: "已下单", nl: "Besteld", no: "Bestilt" }),
+    L({ es: "Aceptado", en: "Accepted", ru: "Принят", fr: "Accepté", de: "Angenommen", it: "Accettata", zh: "已接单", nl: "Geaccepteerd", no: "Godtatt" }),
+    L({ es: "En camino", en: "Coming", ru: "Едет", fr: "En route", de: "Kommt", it: "Arriva", zh: "赶来中", nl: "Onderweg", no: "På vei" }),
+    L({ es: "Viaje", en: "Ride", ru: "Поездка", fr: "Trajet", de: "Fahrt", it: "Corsa", zh: "行程", nl: "Rit", no: "Bestill" }),
+    L({ es: "Fin", en: "Done", ru: "Финиш", fr: "Fin", de: "Ende", it: "Fine", zh: "结束", nl: "Klaar", no: "Ferdig" }),
   ];
   const at = Math.max(0, ORDER.indexOf(status as (typeof ORDER)[number]));
   return (
@@ -85,7 +86,7 @@ function useLongSearch(requestedAt: string | null) {
   return late !== null && late === requestedAt;
 }
 
-export default function ActiveTripHero({ trip, stepKey, language }: { trip: HeroTrip | null; stepKey: PassengerStepKey; language: TaxiyaLanguage }) {
+export default function ActiveTripHero({ trip, stepKey, language, children }: { children?: React.ReactNode; trip: HeroTrip | null; stepKey: PassengerStepKey; language: TaxiyaLanguage }) {
   const longSearch = useLongSearch(trip?.status === "requested" ? trip.requested_at : null);
   const step = longSearch ? NO_TAXI_YET[language] : passengerStep(stepKey, language);
   const taxi = useTaxi(trip && ["accepted", "driver_arriving", "in_progress"].includes(trip.status) ? trip.id : null);
@@ -122,6 +123,8 @@ export default function ActiveTripHero({ trip, stepKey, language }: { trip: Hero
           </div>
           {taxi.plate && <span className="shrink-0 whitespace-nowrap rounded-lg border-2 border-[#14151A] px-3 py-2 text-[19px] font-black tracking-wider">{taxi.plate}</span>}
         </div>}
+        {children}
+        {showMap && trip && <RideChat tripId={trip.id} viewer="passenger" language={language} />}
         {(stepKey === "none" || stepKey === "done") && <Link href="/" className="ty-btn ty-btn-red mt-5 w-full !min-h-[60px] text-lg">{BOOK_BUTTON[language]} →</Link>}
       </div>
       {showMap && trip && (

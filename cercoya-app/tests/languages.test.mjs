@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, isTaxiyaLanguage, pick } from "../lib/languages.ts";
+import { TAXIYA_LANGUAGES, TAXIYA_LOCALES, isTaxiyaLanguage, languageOfPhone, pick } from "../lib/languages.ts";
 import { PUSH_MESSAGES, pushLanguage } from "../lib/push.ts";
 import { legalCopy } from "../lib/legal-copy.ts";
 
-test("TAXIYA speaks seven languages", () => {
-  assert.deepEqual([...TAXIYA_LANGUAGES], ["es", "en", "ru", "fr", "de", "it", "zh"]);
+test("TAXIYA speaks nine languages", () => {
+  assert.deepEqual([...TAXIYA_LANGUAGES], ["es", "en", "ru", "fr", "de", "it", "nl", "no", "zh"]);
   for (const code of TAXIYA_LANGUAGES) assert.ok(TAXIYA_LOCALES[code], code);
   assert.equal(isTaxiyaLanguage("de"), true);
   assert.equal(isTaxiyaLanguage("xx"), false);
-  assert.equal(pick("zh", { es: "a", en: "b", ru: "c", fr: "d", de: "e", it: "f", zh: "g" }), "g");
+  assert.equal(pick("zh", { es: "a", en: "b", ru: "c", fr: "d", de: "e", it: "f", zh: "g", nl: "h", no: "i" }), "g");
 });
 
 test("every push message exists in every language", () => {
@@ -31,4 +31,14 @@ test("no page still hard-codes only the first four languages", () => {
     assert.doesNotMatch(source, /language === "ru" \?/, file);
     assert.doesNotMatch(source, /\["es", "en", "ru", "fr"\]/, file);
   }
+});
+
+test("first visit follows the phone language", () => {
+  assert.equal(languageOfPhone(["nb-NO", "en"]), "no");
+  assert.equal(languageOfPhone(["nn"]), "no");
+  assert.equal(languageOfPhone(["nl-BE"]), "nl");
+  assert.equal(languageOfPhone(["ca-ES", "en"]), "es");
+  assert.equal(languageOfPhone(["pl-PL", "de"]), "de");
+  assert.equal(languageOfPhone(["pl-PL"]), "en");
+  assert.equal(languageOfPhone([undefined]), "es");
 });

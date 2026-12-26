@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     siteName: "TAXIYA",
     locale: "es_ES",
     title: "TAXIYA · Taxi oficial en España",
-    description: "Conductores verificados. Pago al conductor con tarjeta o efectivo. 7 idiomas.",
+    description: "Conductores verificados. Pago al conductor con tarjeta o efectivo. 9 idiomas.",
     images: [{ url: "/taxiya-share.jpg", width: 1200, height: 630, alt: "TAXIYA. Tu taxi oficial en la Costa Blanca" }],
   },
   twitter: { card: "summary_large_image", title: "TAXIYA · Taxi oficial en España", description: "Pide un taxi oficial con taxistas verificados.", images: ["/taxiya-share.jpg"] },
@@ -51,7 +51,7 @@ const ORGANIZATION_JSON_LD = {
   logo: SITE_URL + "/taxiya-icon-512.png",
   description: "Plataforma para pedir taxis oficiales con taxistas verificados en España.",
   areaServed: [{ "@type": "Country", name: "España" }, { "@type": "AdministrativeArea", name: "Costa Blanca, Alicante" }],
-  availableLanguage: ["es", "en", "ru", "fr", "de", "it", "zh"],
+  availableLanguage: ["es", "en", "ru", "fr", "de", "it", "nl", "no", "zh"],
   provider: { "@type": "Organization", name: "TAXIYA", url: SITE_URL },
 };
 

@@ -24,7 +24,7 @@ export default function LegalFooter() {
           fr: "Tous droits réservés. Toute copie ou reproduction, totale ou partielle, est interdite.",
           de: "Alle Rechte vorbehalten. Vervielfältigung, auch auszugsweise, ist untersagt.",
           it: "Tutti i diritti riservati. È vietata la copia o riproduzione, totale o parziale.",
-          zh: "版权所有。禁止全部或部分复制或转载。",
+          zh: "版权所有。禁止全部或部分复制或转载。", nl: "Alle rechten voorbehouden. Geheel of gedeeltelijk kopiëren of verveelvoudigen is verboden.", no: "Alle rettigheter forbeholdt. Hel eller delvis kopiering eller gjengivelse er forbudt.",
         })}</span>
         <nav className="flex flex-wrap gap-5" aria-label={t.label}>
           <Link href="/legal/privacy" className="hover:text-taxiya-red">{t.privacy}</Link>

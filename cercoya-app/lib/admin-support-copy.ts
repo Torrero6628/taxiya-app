@@ -147,6 +147,78 @@ export const adminSupportCopy = {
       "invalid": "Проверьте ответ и статус.",
       "save": "Не удалось сохранить ответ. Проверьте права администратора."
     }
+  }, nl: {
+    "admin": "Administratie",
+    "title": "Supportberichten",
+    "subtitle": "Privéberichten van passagiers en chauffeurs.",
+    "loading": "Laden…",
+    "denied": "Beperkte toegang. Dit gedeelte is alleen voor de administratie.",
+    "empty": "Er zijn geen openstaande of eerdere aanvragen.",
+    "response": "Antwoord van de administratie",
+    "state": "Status",
+    "saving": "Opslaan…",
+    "save": "Antwoord opslaan",
+    "dateLocale": "nl-NL",
+    "roles": {
+      "passenger": "Passagier",
+      "driver": "Chauffeur"
+    },
+    "categories": {
+      "question": "Vraag",
+      "complaint": "Klacht",
+      "suggestion": "Suggestie",
+      "technical": "Technisch probleem"
+    },
+    "statuses": {
+      "pending": "In afwachting",
+      "in_review": "In behandeling",
+      "resolved": "Opgelost",
+      "closed": "Gesloten"
+    },
+    "errors": {
+      "connect": "Geen verbinding met Supabase.",
+      "profile": "Het profiel kon niet worden gecontroleerd.",
+      "load": "De aanvragen konden niet worden geladen.",
+      "session": "De sessie kon niet worden gecontroleerd.",
+      "invalid": "Controleer het antwoord en de status.",
+      "save": "Het antwoord kon niet worden opgeslagen. Controleer de beheerdersrechten."
+    }
+  }, no: {
+    "admin": "Administrasjon",
+    "title": "Supportinnboks",
+    "subtitle": "Private henvendelser fra passasjerer og sjåfører.",
+    "loading": "Laster…",
+    "denied": "Begrenset tilgang. Dette området er bare for administrasjonen.",
+    "empty": "Ingen ventende eller tidligere henvendelser.",
+    "response": "Svar fra administrasjonen",
+    "state": "Status",
+    "saving": "Lagrer…",
+    "save": "Lagre svar",
+    "dateLocale": "nb-NO",
+    "roles": {
+      "passenger": "Passasjer",
+      "driver": "Sjåfør"
+    },
+    "categories": {
+      "question": "Spørsmål",
+      "complaint": "Klage",
+      "suggestion": "Forslag",
+      "technical": "Teknisk problem"
+    },
+    "statuses": {
+      "pending": "Venter",
+      "in_review": "Under behandling",
+      "resolved": "Løst",
+      "closed": "Lukket"
+    },
+    "errors": {
+      "connect": "Fikk ikke kontakt med Supabase.",
+      "profile": "Profilen kunne ikke kontrolleres.",
+      "load": "Henvendelsene kunne ikke lastes.",
+      "session": "Økten kunne ikke kontrolleres.",
+      "invalid": "Kontroller svaret og statusen.",
+      "save": "Svaret kunne ikke lagres. Sjekk administratorrettighetene."
+    }
   }
 } as const;
 export type AdminSupportError = keyof typeof adminSupportCopy.es.errors;

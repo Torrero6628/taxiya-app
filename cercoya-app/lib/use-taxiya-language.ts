@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-import { isTaxiyaLanguage, type TaxiyaLanguage } from "./languages";
+import { isTaxiyaLanguage, languageOfPhone, type TaxiyaLanguage } from "./languages";
 
 export { TAXIYA_LANGUAGES, TAXIYA_LOCALES, isTaxiyaLanguage, pick, type TaxiyaLanguage } from "./languages";
 
@@ -11,7 +11,8 @@ const EVENT_NAME = "taxiya-language-change";
 
 function readLanguage(): TaxiyaLanguage {
   const saved = window.localStorage.getItem(STORAGE_KEY);
-  return isTaxiyaLanguage(saved) ? saved : "es";
+  if (isTaxiyaLanguage(saved)) return saved;
+  return languageOfPhone(window.navigator.languages?.length ? window.navigator.languages : [window.navigator.language]);
 }
 
 function subscribe(onStoreChange: () => void) {

@@ -152,27 +152,27 @@ export default function LiveTripMap({ car, pickup = null, destination = null, ph
   const W = (v: Record<TaxiyaLanguage, string>) => pick(language, v);
   const nearby = eta !== null && eta <= 1 && km !== null && km < 0.15;
   const etaTitle = !car
-    ? W({ es: "Esperando GPS del coche…", en: "Waiting for car GPS…", ru: "Ждём GPS машины…", fr: "En attente du GPS…", de: "Warte auf GPS…", it: "In attesa del GPS…", zh: "等待车辆 GPS…" })
+    ? W({ es: "Esperando GPS del coche…", en: "Waiting for car GPS…", ru: "Ждём GPS машины…", fr: "En attente du GPS…", de: "Warte auf GPS…", it: "In attesa del GPS…", zh: "等待车辆 GPS…", nl: "Wachten op gps van de auto…", no: "Venter på bilens GPS…" })
     : eta === null
-    ? W({ es: "En camino", en: "On the way", ru: "В пути", fr: "En route", de: "Unterwegs", it: "In viaggio", zh: "行驶中" })
+    ? W({ es: "En camino", en: "On the way", ru: "В пути", fr: "En route", de: "Unterwegs", it: "In viaggio", zh: "行驶中", nl: "Onderweg", no: "På vei" })
     : nearby
     ? (viewer === "driver"
-        ? W({ es: "Has llegado", en: "You're here", ru: "Ты на месте", fr: "Vous y êtes", de: "Du bist da", it: "Sei arrivato", zh: "你已到达" })
+        ? W({ es: "Has llegado", en: "You're here", ru: "Ты на месте", fr: "Vous y êtes", de: "Du bist da", it: "Sei arrivato", zh: "你已到达", nl: "Je bent er", no: "Du er framme" })
         : phase === "to_pickup"
-        ? W({ es: "¡Ya está aquí!", en: "It's here!", ru: "Машина на месте!", fr: "Il est là !", de: "Ist da!", it: "È arrivato!", zh: "已到达！" })
-        : W({ es: "Llegando", en: "Arriving", ru: "Подъезжаем", fr: "Arrivée", de: "Ankunft", it: "In arrivo", zh: "即将到达" }))
-    : `~${eta} ${W({ es: "min", en: "min", ru: "мин", fr: "min", de: "Min.", it: "min", zh: "分钟" })}`;
+        ? W({ es: "¡Ya está aquí!", en: "It's here!", ru: "Машина на месте!", fr: "Il est là !", de: "Ist da!", it: "È arrivato!", zh: "已到达！", nl: "Hij is er!", no: "Den er her!" })
+        : W({ es: "Llegando", en: "Arriving", ru: "Подъезжаем", fr: "Arrivée", de: "Ankunft", it: "In arrivo", zh: "即将到达", nl: "Aankomst", no: "Fremme" }))
+    : `~${eta} ${W({ es: "min", en: "min", ru: "мин", fr: "min", de: "Min.", it: "min", zh: "分钟", nl: "min", no: "min" })}`;
   const etaSub = nearby && phase === "to_pickup"
-    ? W({ es: "en el punto de recogida", en: "at the pickup point", ru: "у места посадки", fr: "au point de départ", de: "am Abholort", it: "al punto di partenza", zh: "在上车点附近" })
+    ? W({ es: "en el punto de recogida", en: "at the pickup point", ru: "у места посадки", fr: "au point de départ", de: "am Abholort", it: "al punto di partenza", zh: "在上车点附近", nl: "bij de ophaalplek", no: "ved hentestedet" })
     : phase === "to_pickup"
     ? (viewer === "passenger"
-        ? W({ es: "hasta que llegue tu coche", en: "until your car arrives", ru: "до приезда машины", fr: "avant l'arrivée", de: "bis dein Auto da ist", it: "all'arrivo dell'auto", zh: "车辆到达前" })
-        : W({ es: "hasta el pasajero", en: "to the passenger", ru: "до пассажира", fr: "jusqu'au passager", de: "zum Fahrgast", it: "al passeggero", zh: "到乘客处" }))
-    : W({ es: "hasta el destino", en: "to destination", ru: "до места назначения", fr: "jusqu'à destination", de: "bis zum Ziel", it: "alla destinazione", zh: "到目的地" });
+        ? W({ es: "hasta que llegue tu coche", en: "until your car arrives", ru: "до приезда машины", fr: "avant l'arrivée", de: "bis dein Auto da ist", it: "all'arrivo dell'auto", zh: "车辆到达前", nl: "tot je auto er is", no: "til bilen kommer" })
+        : W({ es: "hasta el pasajero", en: "to the passenger", ru: "до пассажира", fr: "jusqu'au passager", de: "zum Fahrgast", it: "al passeggero", zh: "到乘客处", nl: "tot de passagier", no: "til passasjeren" }))
+    : W({ es: "hasta el destino", en: "to destination", ru: "до места назначения", fr: "jusqu'à destination", de: "bis zum Ziel", it: "alla destinazione", zh: "到目的地", nl: "tot de bestemming", no: "til reisemålet" });
 
   return (
     <div className={"relative overflow-hidden rounded-[28px] bg-[#E9ECEF] " + className}>
-      <div ref={el} className="absolute inset-0" role="application" aria-label={W({ es: "Mapa del viaje en directo", en: "Live trip map", ru: "Карта поездки онлайн", fr: "Carte du trajet en direct", de: "Live-Fahrtkarte", it: "Mappa corsa dal vivo", zh: "实时行程地图" })} />
+      <div ref={el} className="absolute inset-0" role="application" aria-label={W({ es: "Mapa del viaje en directo", en: "Live trip map", ru: "Карта поездки онлайн", fr: "Carte du trajet en direct", de: "Live-Fahrtkarte", it: "Mappa corsa dal vivo", zh: "实时行程地图", nl: "Live kaart van de rit", no: "Direktekart for turen" })} />
 
       {/* ETA card */}
       <div className="pointer-events-none absolute left-3 top-3 z-[500] flex items-center gap-3 rounded-2xl bg-[#E2001A] px-4 py-3 text-white shadow-[0_12px_30px_-10px_rgba(0,0,0,0.7)] backdrop-blur">
@@ -184,13 +184,13 @@ export default function LiveTripMap({ car, pickup = null, destination = null, ph
       </div>
       {ageSec !== null && (
         <p className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-full bg-white/90 px-3 py-1 text-[12px] font-bold text-[#14151A] shadow">
-          {stale ? "⚠ " : ""}GPS · {ageSec < 5 ? W({ es: "ahora", en: "now", ru: "сейчас", fr: "maintenant", de: "jetzt", it: "ora", zh: "刚刚" }) : ageSec + " s"}
+          {stale ? "⚠ " : ""}GPS · {ageSec < 5 ? W({ es: "ahora", en: "now", ru: "сейчас", fr: "maintenant", de: "jetzt", it: "ora", zh: "刚刚", nl: "nu", no: "nå" }) : ageSec + " s"}
         </p>
       )}
       {!follow && (
         <button type="button" onClick={() => { fitted.current = ""; setFollow(true); }} className="absolute right-3 top-3 z-[500] flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-extrabold text-[#14151A] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.4)]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.5" fill="currentColor" /></svg>
-          {W({ es: "Centrar", en: "Recenter", ru: "Центр", fr: "Recentrer", de: "Zentrieren", it: "Centra", zh: "居中" })}
+          {W({ es: "Centrar", en: "Recenter", ru: "Центр", fr: "Recentrer", de: "Zentrieren", it: "Centra", zh: "居中", nl: "Centreren", no: "Sentrer" })}
         </button>
       )}
     </div>

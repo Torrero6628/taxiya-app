@@ -14,6 +14,9 @@ export async function resolve(specifier, context, nextResolve) {
   if (specifier === "@/lib/trip-access") {
     return nextResolve(new URL("../lib/trip-access.ts", import.meta.url).href, context);
   }
+  if (specifier === "@/lib/ride-requests" || specifier === "./spanish-coverage") {
+    return nextResolve(new URL("../lib/" + specifier.split("/").pop() + ".ts", import.meta.url).href, context);
+  }
   if (specifier === "@/lib/rate-limit") {
     return nextResolve(new URL("../lib/rate-limit.ts", import.meta.url).href, context);
   }

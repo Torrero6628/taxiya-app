@@ -4,6 +4,9 @@ import { useTaxiyaLanguage } from "./use-taxiya-language";
 // The administration panel is written in Spanish. The owner works in Russian, so every page is
 // also available in Russian. Any text missing here stays in Spanish.
 export const ADMIN_RU: Record<string, string> = {
+  "Importes": "Суммы поездок", "Importes de los viajes": "Суммы поездок", "Lo que puso el taxista y lo que puso el pasajero. En rojo, si no coincide.": "Что вписал таксист и что вписал пассажир. Красным, если не совпадает.",
+  "Todavía no hay viajes terminados.": "Завершённых поездок пока нет.", "Foto del taxímetro": "Фото счётчика", "Sin foto": "Нет фото", "Efectivo": "Наличные", "Tarjeta": "Карта", "Taxista": "Таксист",
+  "Revisado": "Проверено", "Marcar como revisado": "Отметить: проверено", "No se pudieron cargar los importes. Entra como administrador.": "Не удалось загрузить суммы. Войди как администратор.",
   "Verificación": "Проверка водителей", "Conductores": "Водители", "Saldos": "Балансы", "Estadísticas": "Статистика", "Soporte": "Поддержка",
   "Asociaciones": "Ассоциации", "Pagos": "Платежи", "Taxímetros": "Таксометры", "Eliminaciones": "Удаление аккаунтов", "Ir a la web": "На сайт", "Actualizar": "Обновить",
   "Verificación de conductores y vehículos": "Проверка водителей и машин",

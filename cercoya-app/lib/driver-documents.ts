@@ -13,7 +13,7 @@ export const TOO_LARGE: Text = {
   fr: "Le fichier est trop volumineux (4 Mo maximum). Prenez une photo du document au lieu d’envoyer le PDF.",
   de: "Die Datei ist zu groß (maximal 4 MB). Fotografiere das Dokument, statt das PDF hochzuladen.",
   it: "Il file è troppo grande (massimo 4 MB). Scatta una foto del documento invece di caricare il PDF.",
-  zh: "文件过大（最大 4 MB）。请拍摄证件照片，不要上传 PDF。",
+  zh: "文件过大（最大 4 MB）。请拍摄证件照片，不要上传 PDF。", nl: "Het bestand is te groot (maximaal 4 MB). Maak een foto van het document in plaats van de PDF te uploaden.", no: "Filen er for stor (maks 4 MB). Ta bilde av dokumentet i stedet for å laste opp PDF-en.",
 };
 
 const BAD_FORMAT: Text = {
@@ -23,22 +23,22 @@ const BAD_FORMAT: Text = {
   fr: "Ce fichier ne peut pas être ouvert. Utilisez une photo JPG ou PNG, ou un PDF.",
   de: "Diese Datei lässt sich nicht öffnen. Nutze ein JPG- oder PNG-Foto oder ein PDF.",
   it: "Questo file non si apre. Usa una foto JPG o PNG, oppure un PDF.",
-  zh: "无法打开该文件。请使用 JPG 或 PNG 照片，或 PDF。",
+  zh: "无法打开该文件。请使用 JPG 或 PNG 照片，或 PDF。", nl: "Dat bestand kan niet worden geopend. Gebruik een foto (JPG of PNG) of een PDF.", no: "Filen kan ikke åpnes. Bruk et bilde (JPG eller PNG) eller en PDF.",
 };
 const EXPIRED: Text = {
   es: "Este documento está caducado. Sube uno vigente.", en: "This document has expired. Upload a current one.",
   ru: "Срок этого документа истёк. Загрузи действующий.", fr: "Ce document est expiré. Envoyez-en un valide.",
   de: "Dieses Dokument ist abgelaufen. Lade ein gültiges hoch.", it: "Questo documento è scaduto. Caricane uno valido.",
-  zh: "该证件已过期。请上传有效证件。",
+  zh: "该证件已过期。请上传有效证件。", nl: "Dit document is verlopen. Upload een geldig document.", no: "Dokumentet er utløpt. Last opp et gyldig.",
 };
 const CHECK_DATE: Text = {
   es: "Revisa la fecha de caducidad.", en: "Check the expiry date.", ru: "Проверь срок действия.",
-  fr: "Vérifiez la date d’expiration.", de: "Prüfe das Ablaufdatum.", it: "Controlla la data di scadenza.", zh: "请检查到期日期。",
+  fr: "Vérifiez la date d’expiration.", de: "Prüfe das Ablaufdatum.", it: "Controlla la data di scadenza.", zh: "请检查到期日期。", nl: "Controleer de vervaldatum.", no: "Sjekk utløpsdatoen.",
 };
 const SIGN_IN_AGAIN: Text = {
   es: "Tu sesión ha terminado. Inicia sesión de nuevo.", en: "Your session has ended. Sign in again.",
   ru: "Сессия закончилась. Войди заново.", fr: "Votre session est terminée. Reconnectez-vous.",
-  de: "Deine Sitzung ist abgelaufen. Melde dich erneut an.", it: "La sessione è terminata. Accedi di nuovo.", zh: "会话已结束。请重新登录。",
+  de: "Deine Sitzung ist abgelaufen. Melde dich erneut an.", it: "La sessione è terminata. Accedi di nuovo.", zh: "会话已结束。请重新登录。", nl: "Je sessie is beëindigd. Log opnieuw in.", no: "Økten er avsluttet. Logg inn på nytt.",
 };
 const NOT_DRIVER: Text = {
   es: "Esta cuenta es de pasajero. Crea una cuenta de conductor con otro correo.",
@@ -47,7 +47,7 @@ const NOT_DRIVER: Text = {
   fr: "Ce compte est un compte passager. Créez un compte chauffeur avec un autre e-mail.",
   de: "Das ist ein Fahrgastkonto. Erstelle ein Fahrerkonto mit einer anderen E-Mail.",
   it: "Questo è un account passeggero. Crea un account conducente con un’altra e-mail.",
-  zh: "这是乘客账户。请用其他邮箱创建司机账户。",
+  zh: "这是乘客账户。请用其他邮箱创建司机账户。", nl: "Dit is een passagiersaccount. Maak een chauffeursaccount aan met een ander e-mailadres.", no: "Dette er en passasjerkonto. Opprett en sjåførkonto med en annen e-post.",
 };
 
 /** The API answers in English; drivers must read the problem in their own language. */

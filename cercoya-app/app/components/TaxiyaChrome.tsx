@@ -8,7 +8,7 @@ import { TAXIYA_LANGUAGES, type TaxiyaLanguage, pick, useTaxiyaLanguage } from "
 import { useTaxiyaRole } from "@/lib/use-taxiya-role";
 import { TaxiyaPin } from "./TaxiyaLogo";
 
-const LANG_NAME: Record<TaxiyaLanguage, string> = { es: "Español", en: "English", ru: "Русский", fr: "Français", de: "Deutsch", it: "Italiano", zh: "中文" };
+const LANG_NAME: Record<TaxiyaLanguage, string> = { es: "Español", en: "English", ru: "Русский", fr: "Français", de: "Deutsch", it: "Italiano", zh: "中文", nl: "Nederlands", no: "Norsk" };
 
 export function BrandMark({ size = 40 }: { size?: number }) {
   return (
@@ -58,19 +58,19 @@ function useNav(): [string, string, ReactNode][] {
   const role = useTaxiyaRole();
   const L = (v: Record<TaxiyaLanguage, string>) => pick(language, v);
   const items: [string, string, ReactNode][] = [
-    ["/", L({ es: "Pedir", en: "Ride", ru: "Заказ", fr: "Course", de: "Fahrt", it: "Corsa", zh: "叫车" }), <svg key="h" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.6" /></svg>],
-    ["/trips", L({ es: "Viajes", en: "Trips", ru: "Поездки", fr: "Trajets", de: "Fahrten", it: "Viaggi", zh: "行程" }), <svg key="t" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>],
-    ["/driver", L({ es: "Conductor", en: "Driver", ru: "Водитель", fr: "Chauffeur", de: "Fahrer", it: "Autista", zh: "司机" }), <svg key="d" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" aria-hidden="true"><path d="M4 13l2.4-5.2A2.5 2.5 0 0 1 8.7 6.3h8.6a2.5 2.5 0 0 1 2.3 1.5L22 13" /><rect x="2.5" y="12.5" width="21" height="5.5" rx="2" /><circle cx="7.5" cy="18.5" r="1.8" fill="currentColor" /><circle cx="18.5" cy="18.5" r="1.8" fill="currentColor" /></svg>],
-    ["/account", L({ es: "Perfil", en: "Profile", ru: "Профиль", fr: "Profil", de: "Profil", it: "Profilo", zh: "我的" }), <svg key="p" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.3-4.2 4.4-6.4 8-6.4s6.7 2.2 8 6.4" /></svg>],
+    ["/", L({ es: "Pedir", en: "Ride", ru: "Заказ", fr: "Course", de: "Fahrt", it: "Corsa", zh: "叫车", nl: "Rit", no: "Bestill" }), <svg key="h" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.6" /></svg>],
+    ["/trips", L({ es: "Viajes", en: "Trips", ru: "Поездки", fr: "Trajets", de: "Fahrten", it: "Viaggi", zh: "行程", nl: "Ritten", no: "Turer" }), <svg key="t" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>],
+    ["/driver", L({ es: "Conductor", en: "Driver", ru: "Водитель", fr: "Chauffeur", de: "Fahrer", it: "Autista", zh: "司机", nl: "Chauffeur", no: "Sjåfør" }), <svg key="d" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinejoin="round" aria-hidden="true"><path d="M4 13l2.4-5.2A2.5 2.5 0 0 1 8.7 6.3h8.6a2.5 2.5 0 0 1 2.3 1.5L22 13" /><rect x="2.5" y="12.5" width="21" height="5.5" rx="2" /><circle cx="7.5" cy="18.5" r="1.8" fill="currentColor" /><circle cx="18.5" cy="18.5" r="1.8" fill="currentColor" /></svg>],
+    ["/account", L({ es: "Perfil", en: "Profile", ru: "Профиль", fr: "Profil", de: "Profil", it: "Profilo", zh: "我的", nl: "Profiel", no: "Profil" }), <svg key="p" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.3-4.2 4.4-6.4 8-6.4s6.7 2.2 8 6.4" /></svg>],
   ];
   if (role === "passenger") return items.filter(([href]) => href !== "/driver");
   if (role === "driver") {
     const icon = (key: string, path: ReactNode) => <svg key={key} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{path}</svg>;
     return [
-      ["/driver", L({ es: "Trabajo", en: "Work", ru: "Работа", fr: "Travail", de: "Arbeit", it: "Lavoro", zh: "接单" }), items[2][2]],
-      ["/driver/documents", L({ es: "Documentos", en: "Documents", ru: "Документы", fr: "Documents", de: "Dokumente", it: "Documenti", zh: "证件" }), icon("dd", <><path d="M6 3h8l4 4v14H6z" /><path d="M9 12h6M9 16h6" /></>)],
-      ["/driver/payments", L({ es: "Saldo", en: "Balance", ru: "Баланс", fr: "Solde", de: "Guthaben", it: "Saldo", zh: "余额" }), icon("dp", <><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10.5h18M15.5 15h2" /></>)],
-      ["/driver/earnings", L({ es: "Ingresos", en: "Earnings", ru: "Доход", fr: "Gains", de: "Umsatz", it: "Guadagni", zh: "收入" }), icon("de", <path d="M5 20V11M12 20V4M19 20v-6" />)],
+      ["/driver", L({ es: "Trabajo", en: "Work", ru: "Работа", fr: "Travail", de: "Arbeit", it: "Lavoro", zh: "接单", nl: "Werk", no: "Jobb" }), items[2][2]],
+      ["/driver/documents", L({ es: "Documentos", en: "Documents", ru: "Документы", fr: "Documents", de: "Dokumente", it: "Documenti", zh: "证件", nl: "Documenten", no: "Dokumenter" }), icon("dd", <><path d="M6 3h8l4 4v14H6z" /><path d="M9 12h6M9 16h6" /></>)],
+      ["/driver/payments", L({ es: "Saldo", en: "Balance", ru: "Баланс", fr: "Solde", de: "Guthaben", it: "Saldo", zh: "余额", nl: "Saldo", no: "Saldo" }), icon("dp", <><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10.5h18M15.5 15h2" /></>)],
+      ["/driver/earnings", L({ es: "Ingresos", en: "Earnings", ru: "Доход", fr: "Gains", de: "Umsatz", it: "Guadagni", zh: "收入", nl: "Inkomsten", no: "Inntekter" }), icon("de", <path d="M5 20V11M12 20V4M19 20v-6" />)],
       items[3],
     ];
   }
@@ -92,7 +92,7 @@ export function TopBar({ transparent = false }: { transparent?: boolean }) {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link href={role === "driver" ? "/driver" : "/"} className="flex min-w-0 items-center gap-2.5" aria-label="TAXIYA">
           <TaxiyaPin size={40} />
-          <span className="min-w-0"><Wordmark className={driver ? "block text-[24px] leading-none !text-[#FFCC00]" : "text-[28px] leading-none"} />{driver && <span className="mt-1 block text-[11px] font-extrabold uppercase leading-none tracking-[0.14em] text-white">{pick(language, { es: "Conductor", en: "Driver", ru: "Водитель", fr: "Chauffeur", de: "Fahrer", it: "Autista", zh: "司机" })}</span>}</span>
+          <span className="min-w-0"><Wordmark className={driver ? "block text-[24px] leading-none !text-[#FFCC00]" : "text-[28px] leading-none"} />{driver && <span className="mt-1 block text-[11px] font-extrabold uppercase leading-none tracking-[0.14em] text-white">{pick(language, { es: "Conductor", en: "Driver", ru: "Водитель", fr: "Chauffeur", de: "Fahrer", it: "Autista", zh: "司机", nl: "Chauffeur", no: "Sjåfør" })}</span>}</span>
         </Link>
         <nav className="hidden items-center gap-1 rounded-full bg-white/90 p-1 lg:flex">
           {items.map(([href, label]) => (
