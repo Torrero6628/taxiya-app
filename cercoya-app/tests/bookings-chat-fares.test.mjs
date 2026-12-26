@@ -48,8 +48,8 @@ test("chat: bad messages and closed chats are refused before anything is written
   const saved = JSON.parse(calls.at(-1)[2]); assert.equal(saved.body, "hola"); assert.equal(saved.sender_id, P); assert.equal(saved.reservation_id, null);
 });
 
-test("ready phrases exist in all 7 languages", () => {
-  for (const code of QUICK_CODES) assert.equal(QUICK_TEXT[code].filter(Boolean).length, 7);
+test("ready phrases exist in all 9 languages", () => {
+  for (const code of QUICK_CODES) assert.equal(QUICK_TEXT[code].filter(Boolean).length, 9);
 });
 
 test("bookings: the signed-in person is always the one acting, and errors come back as codes", async () => {

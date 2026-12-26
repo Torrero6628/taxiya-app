@@ -30,11 +30,11 @@ const ORDER = ["requested", "accepted", "driver_arriving", "in_progress", "compl
 function Stepper({ status, language }: { status: string; language: TaxiyaLanguage }) {
   const L = (v: Record<TaxiyaLanguage, string>) => pick(language, v);
   const labels = [
-    L({ es: "Pedido", en: "Booked", ru: "Заказ", fr: "Demandé", de: "Bestellt", it: "Richiesta", zh: "已下单" }),
-    L({ es: "Aceptado", en: "Accepted", ru: "Принят", fr: "Accepté", de: "Angenommen", it: "Accettata", zh: "已接单" }),
-    L({ es: "En camino", en: "Coming", ru: "Едет", fr: "En route", de: "Kommt", it: "Arriva", zh: "赶来中" }),
-    L({ es: "Viaje", en: "Ride", ru: "Поездка", fr: "Trajet", de: "Fahrt", it: "Corsa", zh: "行程" }),
-    L({ es: "Fin", en: "Done", ru: "Финиш", fr: "Fin", de: "Ende", it: "Fine", zh: "结束" }),
+    L({ es: "Pedido", en: "Booked", ru: "Заказ", fr: "Demandé", de: "Bestellt", it: "Richiesta", zh: "已下单", nl: "Besteld", no: "Bestilt" }),
+    L({ es: "Aceptado", en: "Accepted", ru: "Принят", fr: "Accepté", de: "Angenommen", it: "Accettata", zh: "已接单", nl: "Geaccepteerd", no: "Godtatt" }),
+    L({ es: "En camino", en: "Coming", ru: "Едет", fr: "En route", de: "Kommt", it: "Arriva", zh: "赶来中", nl: "Onderweg", no: "På vei" }),
+    L({ es: "Viaje", en: "Ride", ru: "Поездка", fr: "Trajet", de: "Fahrt", it: "Corsa", zh: "行程", nl: "Rit", no: "Bestill" }),
+    L({ es: "Fin", en: "Done", ru: "Финиш", fr: "Fin", de: "Ende", it: "Fine", zh: "结束", nl: "Klaar", no: "Ferdig" }),
   ];
   const at = Math.max(0, ORDER.indexOf(status as (typeof ORDER)[number]));
   return (

@@ -389,13 +389,15 @@ const legalCopyBase = {
   }
 } as const satisfies Record<"es" | "en" | "ru" | "fr", LegalLocale>;
 
-// German, Italian and Chinese show the English legal text until a reviewed translation exists.
+// German, Italian, Chinese, Dutch and Norwegian show the English legal text until a reviewed translation exists.
 // The Spanish version is the one that applies.
 const withFooter = (footer: LegalLocale["footer"]) => ({ ...legalCopyBase.en, footer });
 export const legalCopy = {
   ...legalCopyBase,
   de: withFooter({ label: "Rechtliche Informationen und Support", privacy: "Datenschutz", terms: "Nutzungsbedingungen", support: "Verwaltung kontaktieren" }),
   it: withFooter({ label: "Informazioni legali e assistenza", privacy: "Privacy", terms: "Condizioni d'uso", support: "Contatta l'amministrazione" }),
+  nl: withFooter({ label: "Juridische informatie en support", privacy: "Privacy", terms: "Gebruiksvoorwaarden", support: "Contact met de administratie" }),
+  no: withFooter({ label: "Juridisk informasjon og hjelp", privacy: "Personvern", terms: "Vilkår for bruk", support: "Kontakt administrasjonen" }),
   zh: withFooter({ label: "法律信息与客服", privacy: "隐私政策", terms: "使用条款", support: "联系管理员" }),
 } as const satisfies Record<TaxiyaLanguage, LegalLocale>;
 

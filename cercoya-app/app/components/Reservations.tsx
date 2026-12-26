@@ -26,7 +26,7 @@ export default function Reservations({ viewer, language, onStarted }: { viewer: 
     const session = await getTaxiyaSession();
     const response = session ? await fetch("/api/reservations", { headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store" }).catch(() => null) : null;
     const result = response?.ok ? await response.json().catch(() => null) as Lists | null : null;
-    if (!result || result.role !== viewer) return;
+    if (!result || result.role !== viewer || !Array.isArray(result.open) || !Array.isArray(result.mine)) return;
     const tell = (title: string, b: Booking, tag: string) => { playAlertSound(); void showSystemNotification("TAXIYA · " + title, when(b) + " · " + b.pickup, "taxiya-booking-" + tag + b.id, viewer === "driver" ? "/driver" : "/trips"); };
     const old = before.current;
     if (old && viewer === "driver") {

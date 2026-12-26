@@ -49,7 +49,21 @@ const copy = {
     androidTitle: "Installer sur Android",
     desktopTitle: "Installer sur cet appareil",
     close: "Fermer",
-  }, de: {"install":"TAXIYA installieren","installed":"TAXIYA installiert","iosTitle":"Auf dem iPhone installieren","androidTitle":"Auf Android installieren","desktopTitle":"Auf diesem Gerät installieren","close":"Schließen"}, it: {"install":"Installa TAXIYA","installed":"TAXIYA installata","iosTitle":"Installa su iPhone","androidTitle":"Installa su Android","desktopTitle":"Installa su questo dispositivo","close":"Chiudi"}, zh: {"install":"安装 TAXIYA","installed":"TAXIYA 已安装","iosTitle":"在 iPhone 上安装","androidTitle":"在 Android 上安装","desktopTitle":"在此设备上安装","close":"关闭"},
+  }, de: {"install":"TAXIYA installieren","installed":"TAXIYA installiert","iosTitle":"Auf dem iPhone installieren","androidTitle":"Auf Android installieren","desktopTitle":"Auf diesem Gerät installieren","close":"Schließen"}, it: {"install":"Installa TAXIYA","installed":"TAXIYA installata","iosTitle":"Installa su iPhone","androidTitle":"Installa su Android","desktopTitle":"Installa su questo dispositivo","close":"Chiudi"}, zh: {"install":"安装 TAXIYA","installed":"TAXIYA 已安装","iosTitle":"在 iPhone 上安装","androidTitle":"在 Android 上安装","desktopTitle":"在此设备上安装","close":"关闭"}, nl: {
+    install: "TAXIYA installeren",
+    installed: "TAXIYA geïnstalleerd",
+    iosTitle: "Installeren op iPhone",
+    androidTitle: "Installeren op Android",
+    desktopTitle: "Installeren op dit apparaat",
+    close: "Sluiten",
+  }, no: {
+    install: "Installer TAXIYA",
+    installed: "TAXIYA er installert",
+    iosTitle: "Installer på iPhone",
+    androidTitle: "Installer på Android",
+    desktopTitle: "Installer på denne enheten",
+    close: "Lukk",
+  },
 } as const;
 
 const card: Record<Language, { title: string; text: string; button: string; other: string; steps: { ios: string[]; android: string[]; desktop: string[] } }> = {
@@ -59,7 +73,7 @@ const card: Record<Language, { title: string; text: string; button: string; othe
   fr: { title: "TAXIYA sur votre téléphone", text: "Installez-la depuis cette page, gratuitement et en quelques secondes. Sans App Store ni Google Play.", button: "Installer maintenant", other: "Autre téléphone ?", steps: { ios: ["Ouvrez taxiya.es dans Safari", "Appuyez sur le bouton Partager", "Choisissez « Sur l’écran d’accueil » puis Ajouter"], android: ["Ouvrez taxiya.es dans Chrome", "Appuyez sur le menu ⋮ en haut", "Choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil »"], desktop: ["Ouvrez taxiya.es dans Chrome ou Edge", "Cliquez sur l’icône d’installation dans la barre d’adresse"] } },
   de: { title: "TAXIYA auf deinem Handy", text: "Direkt von dieser Seite installieren, kostenlos und in wenigen Sekunden. Ohne App Store oder Google Play.", button: "Jetzt installieren", other: "Anderes Handy?", steps: { ios: ["Öffne taxiya.es in Safari", "Tippe auf „Teilen“", "Wähle „Zum Home-Bildschirm“ und tippe auf Hinzufügen"], android: ["Öffne taxiya.es in Chrome", "Tippe oben auf das Menü ⋮", "Wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“"], desktop: ["Öffne taxiya.es in Chrome oder Edge", "Klicke auf das Installationssymbol in der Adressleiste"] } },
   it: { title: "TAXIYA sul tuo telefono", text: "Si installa da questa pagina, gratis e in pochi secondi. Senza App Store né Google Play.", button: "Installa ora", other: "Altro telefono?", steps: { ios: ["Apri taxiya.es in Safari", "Tocca il pulsante Condividi", "Scegli «Aggiungi alla schermata Home» e tocca Aggiungi"], android: ["Apri taxiya.es in Chrome", "Tocca il menu ⋮ in alto", "Scegli «Installa app» o «Aggiungi a schermata Home»"], desktop: ["Apri taxiya.es in Chrome o Edge", "Clicca l’icona di installazione nella barra degli indirizzi"] } },
-  zh: { title: "把 TAXIYA 装到手机上", text: "直接从本页面安装，免费，只需几秒钟。无需 App Store 或 Google Play。", button: "立即安装", other: "其他手机？", steps: { ios: ["在 Safari 中打开 taxiya.es", "点击「分享」按钮", "选择「添加到主屏幕」，再点「添加」"], android: ["在 Chrome 中打开 taxiya.es", "点击上方的 ⋮ 菜单", "选择「安装应用」或「添加到主屏幕」"], desktop: ["在 Chrome 或 Edge 中打开 taxiya.es", "点击地址栏中的安装图标"] } },
+  zh: { title: "把 TAXIYA 装到手机上", text: "直接从本页面安装，免费，只需几秒钟。无需 App Store 或 Google Play。", button: "立即安装", other: "其他手机？", steps: { ios: ["在 Safari 中打开 taxiya.es", "点击「分享」按钮", "选择「添加到主屏幕」，再点「添加」"], android: ["在 Chrome 中打开 taxiya.es", "点击上方的 ⋮ 菜单", "选择「安装应用」或「添加到主屏幕」"], desktop: ["在 Chrome 或 Edge 中打开 taxiya.es", "点击地址栏中的安装图标"] } }, nl: { title: "Neem TAXIYA mee op je telefoon", text: "Installeer direct vanaf deze pagina, gratis en in een paar seconden. Zonder App Store of Google Play.", button: "Nu installeren", other: "Andere telefoon?", steps: { ios: ["Open taxiya.es in Safari", "Tik op de deelknop", "Kies ‘Zet op beginscherm’ en tik op Voeg toe"], android: ["Open taxiya.es in Chrome", "Tik bovenaan op het menu ⋮", "Kies ‘App installeren’ of ‘Toevoegen aan startscherm’"], desktop: ["Open taxiya.es in Chrome of Edge", "Klik op het installatiepictogram in de adresbalk"] } }, no: { title: "Ha TAXIYA på telefonen", text: "Installer rett fra denne siden, gratis og på noen sekunder. Uten App Store eller Google Play.", button: "Installer nå", other: "Annen telefon?", steps: { ios: ["Åpne taxiya.es i Safari", "Trykk på Del-knappen", "Velg «Legg til på Hjem-skjerm» og trykk Legg til"], android: ["Åpne taxiya.es i Chrome", "Trykk på menyen ⋮ øverst", "Velg «Installer appen» eller «Legg til på startsiden»"], desktop: ["Åpne taxiya.es i Chrome eller Edge", "Klikk på installasjonsikonet i adressefeltet"] } },
 };
 
 export default function InstallAppButton({ language }: { language: Language }) {

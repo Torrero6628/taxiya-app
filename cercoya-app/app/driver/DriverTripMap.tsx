@@ -57,11 +57,11 @@ export default function DriverTripMap({ trip, me, language }: Props) {
           </a>
         </div>
       ) : (
-        <p className="mt-3 rounded-2xl bg-[#F1F2F5] p-3 text-[15px] font-semibold text-[#5B5F6B]">{L({ es: "Buscando la dirección en el mapa…", en: "Finding the address on the map…", ru: "Ищем адрес на карте…", fr: "Recherche de l'adresse…", de: "Adresse wird gesucht…", it: "Ricerca indirizzo…", zh: "正在地图上查找地址…" })}</p>
+        <p className="mt-3 rounded-2xl bg-[#F1F2F5] p-3 text-[15px] font-semibold text-[#5B5F6B]">{L({ es: "Buscando la dirección en el mapa…", en: "Finding the address on the map…", ru: "Ищем адрес на карте…", fr: "Recherche de l'adresse…", de: "Adresse wird gesucht…", it: "Ricerca indirizzo…", zh: "正在地图上查找地址…", nl: "Adres op de kaart zoeken…", no: "Finner adressen på kartet…" })}</p>
       )}
       <p className="mt-2 text-center text-[13px] font-semibold text-[#8A8F9C]">{toDestination
-        ? L({ es: "Navegación hasta el destino", en: "Navigation to destination", ru: "Навигация до места назначения", fr: "Navigation vers la destination", de: "Navigation zum Ziel", it: "Navigazione alla destinazione", zh: "导航至目的地" })
-        : L({ es: "Navegación hasta el pasajero", en: "Navigation to the passenger", ru: "Навигация до пассажира", fr: "Navigation vers le passager", de: "Navigation zum Fahrgast", it: "Navigazione al passeggero", zh: "导航至乘客处" })}</p>
+        ? L({ es: "Navegación hasta el destino", en: "Navigation to destination", ru: "Навигация до места назначения", fr: "Navigation vers la destination", de: "Navigation zum Ziel", it: "Navigazione alla destinazione", zh: "导航至目的地", nl: "Navigatie naar de bestemming", no: "Navigasjon til reisemålet" })
+        : L({ es: "Navegación hasta el pasajero", en: "Navigation to the passenger", ru: "Навигация до пассажира", fr: "Navigation vers le passager", de: "Navigation zum Fahrgast", it: "Navigazione al passeggero", zh: "导航至乘客处", nl: "Navigatie naar de passagier", no: "Navigasjon til passasjeren" })}</p>
     </div>
   );
 }

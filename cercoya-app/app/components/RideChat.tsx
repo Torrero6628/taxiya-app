@@ -32,7 +32,7 @@ export default function RideChat({ tripId, reservationId, viewer, language }: { 
     const session = await getTaxiyaSession();
     const response = session ? await fetch("/api/chat?" + query, { headers: { Authorization: "Bearer " + session.access_token }, cache: "no-store" }).catch(() => null) : null;
     const result = response?.ok ? await response.json().catch(() => null) as { open: boolean; messages: Message[] } | null : null;
-    if (!result) return;
+    if (!Array.isArray(result?.messages)) return;
     setMessages(result.messages); setIsOpen(result.open);
     const newest = result.messages.filter((m) => !m.mine).at(-1);
     if (last.current === null) {

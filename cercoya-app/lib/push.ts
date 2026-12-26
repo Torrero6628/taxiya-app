@@ -10,31 +10,31 @@ export const PUSH_MESSAGES: Record<PushKind, Record<PushLanguage, { title: strin
     es: { title: "Nueva solicitud de viaje", body: "Ábrela y acéptala antes de que caduque." },
     en: { title: "New ride request", body: "Open it and accept before it expires." },
     ru: { title: "Новый заказ", body: "Откройте и примите, пока он не истёк." },
-    fr: { title: "Nouvelle course", body: "Ouvrez et acceptez avant l'expiration." }, de: {"title":"Neue Fahrtanfrage","body":"Öffne sie und nimm sie an, bevor sie abläuft."}, it: {"title":"Nuova richiesta di corsa","body":"Aprila e accettala prima che scada."}, zh: {"title":"新订单","body":"请在过期前打开并接单。"},
+    fr: { title: "Nouvelle course", body: "Ouvrez et acceptez avant l'expiration." }, de: {"title":"Neue Fahrtanfrage","body":"Öffne sie und nimm sie an, bevor sie abläuft."}, it: {"title":"Nuova richiesta di corsa","body":"Aprila e accettala prima che scada."}, zh: {"title":"新订单","body":"请在过期前打开并接单。"}, nl: { title: "Nieuwe ritaanvraag", body: "Open en accepteer voordat hij verloopt." }, no: { title: "Ny turforespørsel", body: "Åpne og godta før den utløper." },
   },
   driver_assigned: {
     es: { title: "Conductor asignado", body: "Tu conductor ha aceptado el viaje." },
     en: { title: "Driver assigned", body: "Your driver accepted the trip." },
     ru: { title: "Заказ принят водителем", body: "Открой TAXIYA, чтобы посмотреть поездку." },
-    fr: { title: "Chauffeur assigné", body: "Votre chauffeur a accepté la course." }, de: {"title":"Fahrer zugewiesen","body":"Dein Fahrer hat die Fahrt angenommen."}, it: {"title":"Autista assegnato","body":"Il tuo autista ha accettato la corsa."}, zh: {"title":"司机已接单","body":"你的司机已接受行程。"},
+    fr: { title: "Chauffeur assigné", body: "Votre chauffeur a accepté la course." }, de: {"title":"Fahrer zugewiesen","body":"Dein Fahrer hat die Fahrt angenommen."}, it: {"title":"Autista assegnato","body":"Il tuo autista ha accettato la corsa."}, zh: {"title":"司机已接单","body":"你的司机已接受行程。"}, nl: { title: "Chauffeur gevonden", body: "Je chauffeur heeft de rit geaccepteerd." }, no: { title: "Sjåfør funnet", body: "Sjåføren har godtatt turen." },
   },
   driver_arriving: {
     es: { title: "Tu conductor está llegando", body: "Prepárate en el punto de recogida." },
     en: { title: "Your driver is arriving", body: "Get ready at the pickup point." },
     ru: { title: "Водитель подъезжает", body: "Будьте готовы на точке посадки." },
-    fr: { title: "Votre chauffeur arrive", body: "Soyez prêt au point de prise en charge." }, de: {"title":"Dein Fahrer kommt","body":"Mach dich am Abholpunkt bereit."}, it: {"title":"Il tuo autista sta arrivando","body":"Preparati al punto di partenza."}, zh: {"title":"司机即将到达","body":"请在上车点做好准备。"},
+    fr: { title: "Votre chauffeur arrive", body: "Soyez prêt au point de prise en charge." }, de: {"title":"Dein Fahrer kommt","body":"Mach dich am Abholpunkt bereit."}, it: {"title":"Il tuo autista sta arrivando","body":"Preparati al punto di partenza."}, zh: {"title":"司机即将到达","body":"请在上车点做好准备。"}, nl: { title: "Je chauffeur komt eraan", body: "Sta klaar op de ophaalplek." }, no: { title: "Sjåføren er på vei", body: "Gjør deg klar på hentestedet." },
   },
   trip_completed: {
     es: { title: "Viaje completado", body: "Valora el viaje con 1 a 5 estrellas." },
     en: { title: "Trip completed", body: "Rate the trip from 1 to 5 stars." },
     ru: { title: "Поездка завершена", body: "Оцените поездку от 1 до 5 звёзд." },
-    fr: { title: "Course terminée", body: "Notez la course de 1 à 5 étoiles." }, de: {"title":"Fahrt beendet","body":"Bewerte die Fahrt mit 1 bis 5 Sternen."}, it: {"title":"Corsa completata","body":"Valuta la corsa da 1 a 5 stelle."}, zh: {"title":"行程已完成","body":"请为行程评 1 至 5 星。"},
+    fr: { title: "Course terminée", body: "Notez la course de 1 à 5 étoiles." }, de: {"title":"Fahrt beendet","body":"Bewerte die Fahrt mit 1 bis 5 Sternen."}, it: {"title":"Corsa completata","body":"Valuta la corsa da 1 a 5 stelle."}, zh: {"title":"行程已完成","body":"请为行程评 1 至 5 星。"}, nl: { title: "Rit voltooid", body: "Beoordeel de rit met 1 tot 5 sterren." }, no: { title: "Turen er fullført", body: "Vurder turen med 1 til 5 stjerner." },
   },
   trip_cancelled: {
     es: { title: "Viaje cancelado", body: "El viaje ha sido cancelado." },
     en: { title: "Trip cancelled", body: "The trip was cancelled." },
     ru: { title: "Поездка отменена", body: "Поездка была отменена." },
-    fr: { title: "Course annulée", body: "La course a été annulée." }, de: {"title":"Fahrt storniert","body":"Die Fahrt wurde storniert."}, it: {"title":"Corsa annullata","body":"La corsa è stata annullata."}, zh: {"title":"行程已取消","body":"行程已被取消。"},
+    fr: { title: "Course annulée", body: "La course a été annulée." }, de: {"title":"Fahrt storniert","body":"Die Fahrt wurde storniert."}, it: {"title":"Corsa annullata","body":"La corsa è stata annullata."}, zh: {"title":"行程已取消","body":"行程已被取消。"}, nl: { title: "Rit geannuleerd", body: "De rit is geannuleerd." }, no: { title: "Turen er avbestilt", body: "Turen ble avbestilt." },
   },
 };
 
